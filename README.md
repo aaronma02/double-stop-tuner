@@ -3,8 +3,9 @@
 A polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops). It also shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
 
 - Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick.
-- Each note gets its own needle. The interval is named, with its distance from pure and from equal temperament and its beat rate.
-- Adjustable A4 (400–480 Hz), a live spectrum with each note's harmonics marked, and a demo that steps through different intervals
+- Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color. The interval is named, with its distance from pure and from equal temperament and its beat rate.
+- A piano keyboard lights up the notes it hears. Tap a key for a reference tone, or turn on Sustain to hold one or two tones to tune against.
+- Settings: adjustable A4 (400–480 Hz) and a demo that steps through different intervals
 
 It's one self-contained `index.html` with no build step. The microphone needs a secure page (https or a local file), so GitHub Pages works.
 
