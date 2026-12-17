@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
-<title>Double-stop tuner</title>
-<meta name="description" content="A polyphonic tuner for stringed instruments. It tunes single notes and any two notes at once (double stops), including octaves, graphs each note's pitch over time, and shows how pure the interval is.">
+<title>Tritone</title>
+<meta name="description" content="Tritone is a polyphonic tuner for stringed instruments. It tunes single notes and any two notes at once (double stops), including octaves, graphs each note's pitch over time, and shows how pure the interval is.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet">
@@ -104,7 +104,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
 <body>
 <div class="app">
  <header class="top">
-  <div class="t"><h1>Double-stop tuner</h1><div class="st" id="msg">Tap play to listen. Play one note or two.</div></div>
+  <div class="t"><h1>Tritone</h1><div class="st" id="msg">Tap play to listen. Play one note or two.</div></div>
   <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
   <button class="ib go" id="go" aria-label="Start listening"><svg viewBox="0 0 24 24" id="goI"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
  </header>

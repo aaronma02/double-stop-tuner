@@ -1,6 +1,6 @@
-# Double-stop tuner
+# Tritone
 
-A polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops). It also shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
+Tritone is a polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops). It also shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
 
 - Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick.
 - Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color. The interval is named, with its distance from pure and from equal temperament and its beat rate.
