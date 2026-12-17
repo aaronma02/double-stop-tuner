@@ -4,7 +4,7 @@ A polyphonic tuner for stringed instruments. It tunes single notes and two strin
 
 - Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick.
 - Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color. The interval is named, with its distance from pure and from equal temperament and its beat rate.
-- A piano keyboard lights up the notes it hears. Tap a key for a reference tone, or turn on Sustain to hold one or two tones to tune against.
+- A reference-tone pad: 12 note buttons in a ring around an octave selector and a sustain toggle. Tap a note to hear it in the chosen octave, or turn on Sustain to hold one or more tones to tune against.
 - Settings: adjustable A4 (400–480 Hz) and a demo that steps through different intervals
 
 It's one self-contained `index.html` with no build step. The microphone needs a secure page (https or a local file), so GitHub Pages works.

@@ -65,28 +65,21 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
 .ival.off .v{color:var(--mute);font-weight:600}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ink);margin-left:6px;vertical-align:1px}
 
-/* keyboard */
-.kb{background:var(--soft);padding:6px 0 env(safe-area-inset-bottom)}
-.kbbar{display:flex;align-items:center;gap:8px;padding:0 10px 6px}
-.ov{position:relative;flex:1;height:30px;border-radius:6px;overflow:hidden;background:var(--bk);touch-action:none;cursor:pointer}
-.ov i{position:absolute;top:0;bottom:0}
-.ov .w{background:var(--wk);border-right:1px solid var(--line)}
-.ov .b{background:var(--bk);height:58%;z-index:1}
-.ov .lo{background:var(--lo)}.ov .hi{background:var(--hi)}
-.ov .win{position:absolute;top:0;bottom:0;border:2px solid var(--hi);border-radius:5px;background:rgba(127,127,127,.18);z-index:2;pointer-events:none}
-.sus{height:36px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);font-size:14px;font-weight:600}
-.sus[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.keys{overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain}
-.keys::-webkit-scrollbar{display:none}
-.kin{position:relative;height:clamp(110px,18dvh,150px)}
-.key{position:absolute;top:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;user-select:none;-webkit-user-select:none;font-weight:600}
-.key.w{width:46px;height:100%;background:var(--wk);border:1px solid var(--line);border-top:0;border-radius:0 0 6px 6px;color:var(--wkt);font-size:13px;padding-bottom:8px}
-.key.b{width:30px;height:60%;background:var(--bk);color:#cfcfd4;border-radius:0 0 5px 5px;z-index:1;font-size:11px;line-height:1.15;padding-bottom:6px;text-align:center}
-.key.lo{background:var(--lo);color:#fff;border-color:var(--lo)}
-.key.hi{background:var(--hi);color:#fff;border-color:var(--hi)}
-.key.pl{box-shadow:inset 0 -5px 0 var(--ink)}
-.key.b.pl{box-shadow:inset 0 -5px 0 #fff}
-.key small{font-size:10px;opacity:.75}
+/* reference-tone pad */
+.pad{background:var(--soft);padding:12px 6px calc(12px + env(safe-area-inset-bottom));--w:clamp(50px,min(15.4vw,9.5dvh),84px)}
+.pr{display:flex;justify-content:center;gap:4px}
+.pr+.pr{margin-top:calc(var(--w)*-0.28 + 4px)}
+.hx{width:var(--w);height:calc(var(--w)*1.12);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
+ background:light-dark(#e6e6ea,#232328);display:flex;flex-direction:column;align-items:center;justify-content:center;
+ touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .1s}
+.hx b{font:900 calc(var(--w)*.34)/1 Inter,sans-serif;letter-spacing:-.02em}
+.hx span{font-size:calc(var(--w)*.17);font-weight:600;color:var(--mute);line-height:1.2;min-height:1.2em}
+.hx:focus-visible{outline:0;background:light-dark(#cfcfd6,#3a3a42)}
+.hx.op b{font-size:calc(var(--w)*.42)}
+.hx.oc{background:transparent;cursor:default}
+.hx.pl,.hx.s[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hx.pl span,.hx.s[aria-pressed=true] span{color:inherit;opacity:.75}
+@media(prefers-reduced-motion:reduce){.hx{transition:none}}
 
 /* settings sheet */
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:9}
@@ -133,10 +126,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
   <div><div class="k">Beats</div><div class="v"><span id="iBeat">–</span><span class="dot" id="dot" hidden></span></div></div>
  </section>
 
- <section class="kb">
-  <div class="kbbar"><div class="ov" id="ov" aria-label="Keyboard overview"></div><button class="sus" id="sus" aria-pressed="false">Sustain</button></div>
-  <div class="keys" id="keys"><div class="kin" id="kin"></div></div>
- </section>
+ <section class="pad" id="pad" aria-label="Reference tones"></section>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -145,7 +135,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
  <div class="row"><div><div class="lbl">Reference pitch</div><div class="sub">A4 in hertz</div></div>
   <div class="stp"><button id="aDn" aria-label="Lower A4">−</button><input id="aref" type="number" min="400" max="480" step="0.5" value="440" aria-label="A4 in hertz"><button id="aUp" aria-label="Raise A4">+</button></div></div>
  <div class="row"><div><div class="lbl">Demo</div><div class="sub" id="demoS">Two synthetic strings drifting in and out of tune</div></div><button class="btn" id="demo">Play demo</button></div>
- <div class="row"><div class="about"><b>How to read it.</b> Each note gets its own graph: the line is its pitch over the last few seconds, newest at the top, with in tune at the centre line. The strip below names the interval between the two notes, how far it is from pure (beatless) and from equal temperament, and how fast it beats. Tap a key to hear a reference tone; turn on Sustain to hold one or two tones while you tune against them.<br><br><b>Octaves, twelfths and double octaves</b> are found from the faint second partial hiding in each shared one, so they appear once they're a cent or two out, and hold as in tune when you hit them exactly. Unisons read as one note: tune those by the beats. Range is about E1 to C7.</div></div>
+ <div class="row"><div class="about"><b>How to read it.</b> Each note gets its own graph: the line is its pitch over the last few seconds, newest at the top, with in tune at the centre line. The strip below names the interval between the two notes, how far it is from pure (beatless) and from equal temperament, and how fast it beats. Tap a note on the pad to hear it as a reference tone in the octave shown in the middle (octave 4 starts at middle C); turn on Sustain to hold one or more tones while you tune against them.<br><br><b>Octaves, twelfths and double octaves</b> are found from the faint second partial hiding in each shared one, so they appear once they're a cent or two out, and hold as in tune when you hit them exactly. Unisons read as one note: tune those by the beats. Range is about E1 to C7.</div></div>
 </div>
 
 <script>
@@ -341,9 +331,9 @@ const DEMO=[[62,69],[57,69],[60,64],[64,72],[55,65],[57,60],[62,67],[50,74],[65,
 const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
-const S={aref:440};
+const S={aref:440,oct:4};
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct}))}catch(e){}};
 const etF=m=>S.aref*2**((m-69)/12);
 const toMidi=f=>69+12*Math.log2(f/S.aref);
 const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='st'+(err?' err':'')};
@@ -388,7 +378,7 @@ function startDemo(){
 }
 $('demo').onclick=()=>{if(demo){stopAll();msg('Demo stopped.');return}startDemo();closeSheet()};
 
-/* reference tones from the keyboard */
+/* reference tones from the pad */
 const tones=new Map();let sustain=false;
 function toneOn(m){
  ensureCtx();if(tones.has(m))return;
@@ -396,13 +386,12 @@ function toneOn(m){
  [1,.35,.18,.1,.05].forEach((a,h)=>im[h+1]=a);
  o.setPeriodicWave(ac.createPeriodicWave(re,im));o.frequency.value=etF(m);
  g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(0.16,ac.currentTime+0.03);
- o.connect(g);g.connect(ac.destination);o.start();tones.set(m,{o,g});keyEl[m]?.classList.add('pl');
+ o.connect(g);g.connect(ac.destination);o.start();tones.set(m,{o,g});markPads();
 }
 function toneOff(m){
- const t=tones.get(m);if(!t)return;tones.delete(m);keyEl[m]?.classList.remove('pl');
+ const t=tones.get(m);if(!t)return;tones.delete(m);markPads();
  const n=ac.currentTime;t.g.gain.cancelScheduledValues(n);t.g.gain.setValueAtTime(t.g.gain.value,n);t.g.gain.linearRampToValueAtTime(0,n+0.25);t.o.stop(n+0.3);
 }
-$('sus').onclick=()=>{sustain=!sustain;$('sus').setAttribute('aria-pressed',sustain);if(!sustain)[...tones.keys()].forEach(toneOff)};
 
 /* ---------- tracking ---------- */
 let tracks=[];
@@ -456,7 +445,6 @@ function render(){
   $('ival').classList.add('off');$('iName').textContent=v.length?'Add a second note':'–';
   $('iJust').textContent=$('iEq').textContent=$('iBeat').textContent='–';$('iJust').style.color='';beat=0;$('dot').hidden=true;
  }
- keysLit(v);
 }
 
 /* ---------- graphs: pitch over time, newest at the top ---------- */
@@ -501,51 +489,31 @@ function drawG(s,now){
 }
 function trim(now){const lim=now-((cvs[0].clientHeight||800)/PXS+1)*1000;for(const H of hist)while(H.length&&H[0].t<lim)H.shift()}
 
-/* ---------- keyboard ---------- */
-const LOWK=21,HIGHK=108,WW=46,BW=30,isB=m=>[1,3,6,8,10].includes(pc(m)),keyEl={};
-let wx={},nW=0;
-for(let m=LOWK;m<=HIGHK;m++)if(!isB(m))wx[m]=nW++;
-const kin=$('kin');kin.style.width=nW*WW+'px';
-let kh='';
-for(let m=LOWK;m<=HIGHK;m++){
- if(!isB(m)){const[L]=NN[pc(m)];kh+=`<div class="key w" data-m="${m}" style="left:${wx[m]*WW}px">${L}${pc(m)===0?`<small>${oct(m)}</small>`:''}</div>`}
- else{const l=wx[m-1]*WW+WW-BW/2,sh=NN[pc(m-1)][0]+'♯',fl=NN[pc(m+1)][0]+'♭';kh+=`<div class="key b" data-m="${m}" style="left:${l}px">${sh}<br>${fl}</div>`}
-}
-kin.innerHTML=kh;
-kin.querySelectorAll('.key').forEach(k=>keyEl[+k.dataset.m]=k);
-const kxC=m=>isB(m)?wx[m-1]*WW+WW:wx[m]*WW+WW/2;
-kin.addEventListener('pointerdown',e=>{const k=e.target.closest('.key');if(!k)return;const m=+k.dataset.m;
+/* ---------- reference-tone pad: notes in a ring around octave and sustain ---------- */
+const ALT=['B♯','D♭','','D♯','F♭','E♯','G♭','','G♯','','A♯','C♭'];
+const ROWS=[[0,1,2,3,4],[11,'dn','oc','up','sus',5],[10,9,8,7,6]];
+const padEl={};
+$('pad').innerHTML=ROWS.map(r=>'<div class="pr">'+r.map(x=>{
+ if(x==='dn')return'<button class="hx op" id="ocDn" aria-label="Octave down"><b>−</b><span></span></button>';
+ if(x==='up')return'<button class="hx op" id="ocUp" aria-label="Octave up"><b>+</b><span></span></button>';
+ if(x==='oc')return'<div class="hx oc"><b id="ocN"></b><span>octave</span></div>';
+ if(x==='sus')return'<button class="hx s" id="sus" aria-pressed="false"><b>∞</b><span>sustain</span></button>';
+ return`<button class="hx n" data-pc="${x}" aria-label="Play ${NN[x].join('')}"><b>${NN[x].join('')}</b><span>${ALT[x]}</span></button>`}).join('')+'</div>').join('');
+$('pad').querySelectorAll('.n').forEach(b=>padEl[+b.dataset.pc]=b);
+function markPads(){const on=new Set([...tones.keys()].map(pc));for(let p=0;p<12;p++)padEl[p].classList.toggle('pl',on.has(p))}
+const showOct=()=>{$('ocN').textContent=S.oct;$('ocDn').disabled=S.oct<=1;$('ocUp').disabled=S.oct>=7};
+if(!(S.oct>=1&&S.oct<=7))S.oct=4;showOct();
+$('ocDn').onclick=()=>{S.oct=Math.max(1,S.oct-1);showOct();save()};
+$('ocUp').onclick=()=>{S.oct=Math.min(7,S.oct+1);showOct();save()};
+$('sus').onclick=()=>{sustain=!sustain;$('sus').setAttribute('aria-pressed',sustain);if(!sustain)[...tones.keys()].forEach(toneOff)};
+$('pad').addEventListener('pointerdown',e=>{const k=e.target.closest('.n');if(!k)return;e.preventDefault();
+ const m=12*(S.oct+1)+(+k.dataset.pc);
  if(sustain){tones.has(m)?toneOff(m):toneOn(m);return}
  toneOn(m);const up=()=>{toneOff(m);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
  addEventListener('pointerup',up);addEventListener('pointercancel',up)});
-kin.addEventListener('contextmenu',e=>e.preventDefault());
-/* overview strip */
-const ov=$('ov');let oh='';
-for(let m=LOWK;m<=HIGHK;m++){const fw=100/nW;
- oh+=isB(m)?`<i class="b" data-m="${m}" style="left:${(wx[m-1]+1)*fw-fw*0.3}%;width:${fw*0.6}%"></i>`:`<i class="w" data-m="${m}" style="left:${wx[m]*fw}%;width:${fw}%"></i>`}
-ov.innerHTML=oh+'<div class="win" id="win"></div>';
-const ovEl={};ov.querySelectorAll('i').forEach(i=>ovEl[+i.dataset.m]=i);
-const keysBox=$('keys');let touched=0;
-function syncWin(){const W=nW*WW,v=keysBox.clientWidth;$('win').style.left=keysBox.scrollLeft/W*100+'%';$('win').style.width=Math.min(100,v/W*100)+'%'}
-keysBox.addEventListener('scroll',syncWin,{passive:true});
-['pointerdown','wheel','touchstart'].forEach(ev=>keysBox.addEventListener(ev,()=>touched=performance.now(),{passive:true}));
-const ovGo=e=>{const r=ov.getBoundingClientRect(),fr=(e.clientX-r.left)/r.width;keysBox.scrollLeft=fr*nW*WW-keysBox.clientWidth/2;touched=performance.now()};
-ov.addEventListener('pointerdown',e=>{ov.setPointerCapture(e.pointerId);ovGo(e);ov.onpointermove=ovGo});
-ov.addEventListener('pointerup',()=>ov.onpointermove=null);
-let lit=[];
-function keysLit(v){
- const want=v.map((t,i)=>({m:Math.round(toMidi(t.f)),cl:v.length===2?(i?'hi':'lo'):(slots[1]===t?'hi':'lo')}));
- for(const{m,cl}of lit){keyEl[m]?.classList.remove(cl);ovEl[m]?.classList.remove(cl)}
- for(const{m,cl}of want){keyEl[m]?.classList.add(cl);ovEl[m]?.classList.add(cl)}
- lit=want;
- /* follow the notes unless the player just moved the keyboard */
- if(want.length&&performance.now()-touched>4000){
-  const ms=want.map(w=>w.m).filter(m=>m>=LOWK&&m<=HIGHK);if(!ms.length)return;
-  const mid=(kxC(Math.min(...ms))+kxC(Math.max(...ms)))/2,v=keysBox.clientWidth,sl=keysBox.scrollLeft;
-  if(mid<sl+v*0.25||mid>sl+v*0.75)keysBox.scrollTo({left:mid-v/2,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
- }
-}
-requestAnimationFrame(()=>{keysBox.scrollLeft=kxC(60)-keysBox.clientWidth/2;syncWin()});
+$('pad').addEventListener('keydown',e=>{const k=e.target.closest('.n');if(!k||(e.key!=='Enter'&&e.key!==' '))return;e.preventDefault();
+ const m=12*(S.oct+1)+(+k.dataset.pc);tones.has(m)?toneOff(m):toneOn(m);if(!sustain)setTimeout(()=>toneOff(m),900)});
+$('pad').addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ---------- settings ---------- */
 const openSheet=()=>{$('sheet').classList.add('open');$('scrim').classList.add('open');$('aref').value=S.aref;$('shX').focus()};
@@ -575,7 +543,6 @@ function loop(now){
  drawG(0,now);drawG(1,now);
 }
 render();
-addEventListener('resize',syncWin);
 requestAnimationFrame(loop);
 }
 </script>
