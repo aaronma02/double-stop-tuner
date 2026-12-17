@@ -2,11 +2,10 @@
 
 A polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops). It also shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
 
-- **Strings mode:** violin, viola, cello, double bass, guitar, bass guitar, ukulele, mandolin, each string with its own needle
-- **Chromatic mode:** any one or two notes, including fingered double stops
-- **Pure fifths:** tune the violin family in beatless 3:2 fifths from the A string
-- Adjustable A4 (400–480 Hz), a live spectrum with harmonics marked, and a built-in demo
+- Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick.
+- Each note gets its own needle. The interval is named, with its distance from pure and from equal temperament and its beat rate.
+- Adjustable A4 (400–480 Hz), a live spectrum with each note's harmonics marked, and a demo that steps through different intervals
 
 It's one self-contained `index.html` with no build step. The microphone needs a secure page (https or a local file), so GitHub Pages works.
 
-Known limit: unisons and octaves share every partial, so they read as one note. Tune those by ear using the beats.
+Known limit: in unisons, octaves and twelfths, every partial of the upper note sits on a partial of the lower one, so they read as one note. Tune those by ear using the beats.

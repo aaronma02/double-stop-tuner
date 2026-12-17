@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Double-stop tuner</title>
-<meta name="description" content="A polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops), and shows how pure the interval between them is.">
+<meta name="description" content="A polyphonic tuner for stringed instruments. It tunes single notes and any two notes at once (double stops), names the interval, and shows how pure it is.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
@@ -27,10 +27,6 @@ input[type=number]{width:76px;text-align:center}
 button{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
 button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0;background:transparent;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.chk input{width:20px;height:20px;accent-color:var(--hi)}
 .sq{width:44px;padding:0}
 .msg{min-height:1.5em;color:var(--mute);font-size:14px;margin:0 0 12px}
 .msg.err{color:var(--hi)}
@@ -44,18 +40,7 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .on .meter i{opacity:1}
 .scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
 
-/* strings mode */
-.strings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
-.str{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;transition:border-color .2s,box-shadow .2s}
-.str .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
-.str b{font:700 30px/1 Sora,Inter,sans-serif}
-.str .hz{font-size:13px;color:var(--mute)}
-.str .c{font:600 20px/1 Sora,Inter,sans-serif;margin-top:10px;color:var(--mute)}
-.str.on{border-color:var(--col)}.str.on .c{color:var(--col)}
-.str.ok{box-shadow:0 0 0 3px var(--ok)}.str.ok .c{color:var(--ok)}
-.str .w{font-size:13px;color:var(--mute);min-height:1.4em}
-
-/* chromatic mode */
+/* note readouts */
 .voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
 .voice{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;--col:var(--lo)}
 .voice.v1{--col:var(--hi)}
@@ -83,34 +68,29 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .how{color:var(--mute);font-size:14px;margin-top:22px;max-width:75ch}
 .how b{color:var(--ink)}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){.meter i,.str{transition:none}}
+@media(prefers-reduced-motion:reduce){.meter i{transition:none}}
 </style>
 </head>
 <body>
 <div class="wrap">
 <h1>Double-stop tuner</h1>
-<p class="sub">Tunes one string or two at once. Bow or pluck a pair of strings and each gets its own needle, with how pure the interval between them is.</p>
+<p class="sub">Play any note or any double stop, open or fingered, on any instrument. Each note gets its own needle, and the interval between them is named and measured against pure.</p>
 
 <div class="bar">
- <label>Instrument <select id="inst"></select></label>
- <div class="seg" role="group" aria-label="Mode"><button id="mStr" aria-pressed="true">Strings</button><button id="mChr" aria-pressed="false">Chromatic</button></div>
  <label>A4 <button class="sq" id="aDn" aria-label="Lower A4">−</button><input id="aref" type="number" min="400" max="480" step="0.5" value="440"><button class="sq" id="aUp" aria-label="Raise A4">+</button> Hz</label>
- <label class="chk" id="pureL"><input type="checkbox" id="pure"> Pure fifths</label>
  <button id="go" class="primary">Start microphone</button>
  <button id="demo">Play demo</button>
 </div>
-<p class="msg" id="msg">Press Start microphone, then play one or two strings.</p>
+<p class="msg" id="msg">Press Start microphone, then play one note or a double stop.</p>
 
-<section id="strings" class="strings"></section>
-
-<section id="voices" class="voices" hidden>
+<section id="voices" class="voices">
  <div class="voice v0" id="v0"><div class="lab">Lower note</div><div class="nm"><b>–</b><span></span></div><div class="meter"><i></i></div><div class="scale"><span>−50¢</span><span>0</span><span>+50¢</span></div><div class="hz"></div></div>
  <div class="voice v1" id="v1"><div class="lab">Upper note</div><div class="nm"><b>–</b><span></span></div><div class="meter"><i></i></div><div class="scale"><span>−50¢</span><span>0</span><span>+50¢</span></div><div class="hz"></div></div>
 </section>
 
 <section class="ival off" id="ival">
  <div><div class="k">Interval</div><div class="big" id="iName">Play two notes</div></div>
- <div><div class="k" id="iJustK">From pure</div><div class="v" id="iJust">–</div></div>
+ <div><div class="k">From pure</div><div class="v" id="iJust">–</div></div>
  <div><div class="k">From equal temperament</div><div class="v" id="iEq">–</div></div>
  <div><div class="k">Beats</div><div class="v"><span id="iBeat">–</span><span class="dot" id="dot" hidden></span></div></div>
 </section>
@@ -120,7 +100,7 @@ button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
  <canvas id="spec"></canvas>
 </section>
 
-<p class="how"><b>Tips.</b> Unisons and octaves share every partial, so they read as one note: tune those by the beats. Fifths and fourths read best with a steady, even bow on both strings. Turn on <b>Pure fifths</b> to tune violin, viola, cello or mandolin in beatless 3:2 fifths from the A string, the way most string players do.</p>
+<p class="how"><b>Tips.</b> Unisons, octaves and twelfths (an octave plus a fifth) put every partial of the upper note on top of the lower one, so they read as one note: tune those by the beats. Everything else, from seconds to compound intervals, is detected anywhere from about E1 (41 Hz) to C7 (2.1 kHz). Notes read best with a steady, even bow or a clean pluck on both strings. To tune open strings in pure fifths, play them together and bring <b>From pure</b> to zero.</p>
 </div>
 
 <script>
@@ -167,6 +147,9 @@ const Eng=(()=>{
     const a=Math.log(mag[k-1]+1e-12),b=Math.log(m),c=Math.log(mag[k+1]+1e-12),d=a-2*b+c,p=d<0?0.5*(a-c)/d:0;
     pk.push({f:(k+p)*df,a:Math.exp(b-0.25*(a-c)*p)})}}
   if(!pk.length)return out;
+  /* drop window sidelobes: small peaks right beside a much larger one */
+  pk=pk.filter((p,i)=>{for(let j=i-1;j>=0&&p.f-pk[j].f<8*df;j--)if(pk[j].a>p.a*20)return false;
+   for(let j=i+1;j<pk.length&&pk[j].f-p.f<8*df;j++)if(pk[j].a>p.a*20)return false;return true});
   pk.sort((x,y)=>y.a-x.a);pk=pk.slice(0,60);
   const top=pk.slice(0,24);
   pk.sort((x,y)=>x.f-y.f);
@@ -201,13 +184,20 @@ const Eng=(()=>{
    const need=ri>=2&&Math.abs(cents(r,ri))<35?0.5:o.pairGain;
    if(bps-best.s>=need*best.s)notes=bp.slice().sort((a,b)=>a.f-b.f);
   }
-  /* refine each f0 from its own low partials, skipping partials both notes share */
-  const shared=new Set();
-  if(notes.length===2){const s0=new Set(notes[0].m.map(x=>x.j));for(const x of notes[1].m)if(s0.has(x.j))shared.add(x.j)}
-  out.notes=notes.map(n=>{
-   let use=n.m.filter(x=>x.h<=6&&!shared.has(x.j));if(!use.length)use=n.m;
+  /* refine each f0 from its own partials, skipping any that sit close enough to the
+     other note's partials to be smeared together (shared, or within the window's main lobe) */
+  const clear=(f,o)=>{if(!o)return true;const k=Math.max(1,Math.round(f/o.f));return Math.min(Math.abs(f-k*o.f),Math.abs(f-(k+1)*o.f),Math.abs(f-(k-1||1)*o.f))>6*df};
+  const refine=(n,o)=>{
+   const ok=n.m.filter(x=>clear(pk[x.j].f,o));
+   let use=ok.filter(x=>x.h<=6);if(use.length<2)use=ok.filter(x=>x.h<=12);if(!use.length)use=ok.length?ok:n.m;
    let num=0,den=0;for(const x of use){const w=pk[x.j].v/x.h;num+=w*pk[x.j].f/x.h;den+=w}
-   return{f:num/den,fr:n.fr,score:n.s,h:n.m.map(x=>x.h)}});
+   return num/den};
+  /* two passes: refine, re-match partials at the refined pitch, refine again */
+  for(let pass=0;pass<2;pass++){
+   const fs=notes.map((n,i)=>refine(n,notes.length===2?notes[1-i]:null));
+   notes=notes.map((n,i)=>pass?{...n,f:fs[i]}:{...match(fs[i]),s:n.s});
+  }
+  out.notes=notes.map(n=>({f:n.f,fr:n.fr,score:n.s,h:n.m.map(x=>x.h)}));
   return out;
  }
  return{analyze};
@@ -218,71 +208,27 @@ window.__tuner=Eng;
 const NN=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
 const nm=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1);
 const nmHTML=m=>NN[((m%12)+12)%12]+'<sub>'+(Math.floor(m/12)-1)+'</sub>';
-const INST=[
- {id:'violin',n:'Violin',s:[55,62,69,76],pure:1},
- {id:'viola',n:'Viola',s:[48,55,62,69],pure:1},
- {id:'cello',n:'Cello',s:[36,43,50,57],pure:1},
- {id:'bass',n:'Double bass',s:[28,33,38,43],pure:1},
- {id:'guitar',n:'Guitar',s:[40,45,50,55,59,64]},
- {id:'bassg',n:'Bass guitar',s:[28,33,38,43]},
- {id:'uke',n:'Ukulele',s:[67,60,64,69]},
- {id:'mando',n:'Mandolin',s:[55,62,69,76],pure:1},
- {id:'any',n:'Any instrument',s:[]}];
+const DEMO=[[62,69],[60,64],[64,72],[55,65],[57,60],[62,67],[65,74],[43,62]];
 const IV=['Unison','Minor second','Major second','Minor third','Major third','Perfect fourth','Tritone','Perfect fifth','Minor sixth','Major sixth','Minor seventh','Major seventh','Octave'];
 const CMP={13:'Minor ninth',14:'Major ninth',15:'Minor tenth',16:'Major tenth',17:'Perfect eleventh',18:'Augmented eleventh',19:'Perfect twelfth',20:'Minor thirteenth',21:'Major thirteenth',24:'Two octaves'};
 const JUST=[[1,1],[16,15],[9,8],[6,5],[5,4],[4,3],[45,32],[3,2],[8,5],[5,3],[16,9],[15,8]];
 
 /* ---------- state ---------- */
 const $=i=>document.getElementById(i);
-const S={inst:'violin',mode:'str',aref:440,pure:false};
+const S={aref:440};
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('dst',JSON.stringify(S))}catch(e){}};
-const inst=()=>INST.find(x=>x.id===S.inst)||INST[0];
 const etF=m=>S.aref*2**((m-69)/12);
-function targets(){
- const I=inst();
- const t=I.s.map(m=>({m,f:etF(m)}));
- if(S.pure&&I.pure&&t.length){
-  const step=I.s[1]-I.s[0],r=step===7?3/2:4/3;
-  let ri=I.s.findIndex(m=>m%12===9);if(ri<0)ri=I.s.length-1;
-  t.forEach((x,i)=>x.f=etF(I.s[ri])*r**(i-ri));
- }
- return t;
-}
-function range(){
- const I=inst();
- if(!I.s.length)return{fmin:38,fmax:2100};
- const lo=Math.min(...I.s),hi=Math.max(...I.s);
- return S.mode==='str'?{fmin:etF(lo-3),fmax:etF(hi+3)}:{fmin:etF(lo-3),fmax:Math.min(2100,etF(hi+26))};
-}
+const RANGE={fmin:38,fmax:2100};
 
 /* ---------- UI build ---------- */
-$('inst').innerHTML=INST.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
-function buildStrings(){
- const T=targets();
- $('strings').innerHTML=T.map((t,i)=>`<div class="str" id="s${i}"><div class="top"><b>${nmHTML(t.m)}</b><span class="hz">${t.f.toFixed(2)} Hz</span></div><div class="meter"><i></i></div><div class="c">–</div><div class="w"></div></div>`).join('');
-}
-function syncUI(){
- const I=inst();
- if(!I.s.length&&S.mode==='str')S.mode='chr';
- $('inst').value=S.inst;$('aref').value=S.aref;$('pure').checked=S.pure;
- $('pureL').hidden=!I.pure;
- $('mStr').setAttribute('aria-pressed',S.mode==='str');$('mChr').setAttribute('aria-pressed',S.mode==='chr');
- $('mStr').disabled=!I.s.length;
- $('strings').hidden=S.mode!=='str';$('voices').hidden=S.mode!=='chr';
- $('iJustK').textContent='From pure';
- buildStrings();tracks=[];save();
-}
-$('inst').onchange=e=>{S.inst=e.target.value;if(inst().s.length&&!S.modeSet)S.mode='str';syncUI();if(demo)startDemo()};
-$('mStr').onclick=()=>{S.mode='str';S.modeSet=1;syncUI()};
-$('mChr').onclick=()=>{S.mode='chr';S.modeSet=1;syncUI()};
+function syncUI(){$('aref').value=S.aref;tracks=[];save()}
 const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;syncUI()};
 $('aref').onchange=e=>setA(e.target.value);
 $('aDn').onclick=()=>setA(S.aref-1);$('aUp').onclick=()=>setA(S.aref+1);
-$('pure').onchange=e=>{S.pure=e.target.checked;syncUI()};
 
 /* ---------- audio ---------- */
-let ac=null,an=null,src=[],buf=null,mic=null,demo=false,running=false;
+let demoI=0,ac=null,an=null,src=[],buf=null,mic=null,demo=false,running=false;
 const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
 function ensureCtx(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=16384;
@@ -299,15 +245,12 @@ $('go').onclick=async()=>{
  try{
   mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const s=ac.createMediaStreamSource(mic);s.connect(an);src.push(s);
-  running=true;$('go').textContent='Stop microphone';msg('Listening. Play one or two strings.');
+  running=true;$('go').textContent='Stop microphone';msg('Listening. Play one note or a double stop.');
  }catch(e){msg('Microphone was refused or is unavailable ('+(e.name||e)+'). Allow microphone access for this page and try again.',1)}
 };
 function startDemo(){
  stopAll();ensureCtx();demo=true;running=true;
- const T=targets(),I=inst();
- let pair;
- if(T.length>=2){const k=Math.max(0,Math.floor(T.length/2)-1);pair=[T[k].f,T[k+1].f]}
- else pair=[etF(62),etF(69)];
+ const D=DEMO[demoI++%DEMO.length],pair=D.map(etF);
  const out=ac.createGain();out.gain.value=0.06;out.connect(ac.destination);src.push(out);
  const shapes=[[1,.55,.6,.3,.35,.2,.22,.1,.12,.08,.07,.05],[1,.7,.4,.45,.2,.25,.12,.1,.06,.07,.04,.03]];
  pair.forEach((f,i)=>{
@@ -319,7 +262,7 @@ function startDemo(){
   const g=ac.createGain();g.gain.value=0.22;o.connect(g);g.connect(an);g.connect(out);
   o.start();lfo.start();src.push(o,lfo,g,d);
  });
- $('demo').textContent='Stop demo';msg('Demo: two strings drifting in and out of tune.');
+ $('demo').textContent='Stop demo';msg('Demo: '+nm(D[0])+' and '+nm(D[1])+' drifting in and out of tune. Stop and play again for another interval.');
 }
 $('demo').onclick=()=>{if(demo){stopAll();running=false;msg('Demo stopped.');return}startDemo()};
 
@@ -343,25 +286,12 @@ const fmtC=c=>(c>0?'+':c<0?'−':'±')+Math.abs(c).toFixed(1)+'¢';
 const word=c=>Math.abs(c)<=2?'In tune':c<0?'Flat':'Sharp';
 let beat=0,beatPh=0;
 function render(vis){
- const col=['var(--lo)','var(--hi)'];
- if(S.mode==='str'){
-  const T=targets(),as=T.map(()=>null);
-  vis.forEach((t,vi)=>{let bi=-1,bd=160;T.forEach((s,i)=>{const d=Math.abs(1200*Math.log2(t.f/s.f));if(d<bd){bd=d;bi=i}});
-   if(bi>=0&&(!as[bi]||bd<as[bi].d))as[bi]={t,d:bd,vi}});
-  T.forEach((s,i)=>{const el=$('s'+i),a=as[i];
-   if(!el)return;
-   if(a){const c=1200*Math.log2(a.t.f/s.f);el.classList.add('on');el.classList.toggle('ok',Math.abs(c)<=2);
-    el.style.setProperty('--col',col[a.vi]);el.querySelector('i').style.setProperty('--c',Math.max(-50,Math.min(50,c)));
-    el.querySelector('.c').textContent=fmtC(c);el.querySelector('.w').textContent=word(c)+' · '+a.t.f.toFixed(2)+' Hz'}
-   else{el.classList.remove('on','ok');el.querySelector('.c').textContent='–';el.querySelector('.w').textContent=''}});
- }else{
   [0,1].forEach(i=>{const el=$('v'+i),t=vis.length===1?(i===0?vis[0]:null):vis[i];
    if(t){const mf=69+12*Math.log2(t.f/S.aref),m=Math.round(mf),c=(mf-m)*100;
     el.classList.add('on');el.classList.toggle('ok',Math.abs(c)<=2);
     el.querySelector('b').innerHTML=nmHTML(m);el.querySelector('.nm span').textContent=fmtC(c);
     el.querySelector('i').style.setProperty('--c',Math.max(-50,Math.min(50,c)));el.querySelector('.hz').textContent=t.f.toFixed(2)+' Hz · '+word(c)}
    else{el.classList.remove('on','ok');el.querySelector('.nm span').textContent='';el.querySelector('.hz').textContent=''}});
- }
  if(vis.length===2){
   const [a,b]=vis,c=1200*Math.log2(b.f/a.f),n=Math.round(c/100),oc=Math.floor(n/12),bs=((n%12)+12)%12;
   const [p0,q]=JUST[bs],p=p0*2**oc;
@@ -409,8 +339,7 @@ function loop(now){
  if(!running||!an||now-last<50)return;
  last=now;
  an.getFloatTimeDomainData(buf);
- const rg=range();
- const r=Eng.analyze(buf,ac.sampleRate,{...rg,gate:0.0008,pairGain:0.2});
+ const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,pairGain:0.2});
  lastR=r;lastVis=track(r.notes);
  render(lastVis);drawSpec(r,lastVis);
  $('lvl').textContent='Input '+(r.rms>0?Math.round(20*Math.log10(r.rms)):'–∞')+' dB';
