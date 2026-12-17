@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Double-stop tuner</title>
+<meta name="description" content="A polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops), and shows how pure the interval between them is.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#f3e7d8,#1d1210);--panel:light-dark(#fbf4ea,#2a1b17);--line:light-dark(#d9c4ad,#4a332b);
+ --ink:light-dark(#2a1712,#f6ece4);--mute:light-dark(#6e5546,#bba395);
+ --lo:light-dark(#0b7a6c,#6fd3c3);--hi:light-dark(#c2410c,#ff9a76);--ok:light-dark(#3f8f1f,#b5ef7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:20px 16px 40px}
+h1{font:700 clamp(30px,5vw,46px)/1.05 Sora,Inter,sans-serif;margin:8px 0 6px}
+.sub{color:var(--mute);margin:0 0 18px;max-width:62ch}
+button,select,input{font:inherit;color:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+.bar label{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px}
+select,input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:10px;height:44px;padding:0 10px;font-size:16px;color:var(--ink)}
+input[type=number]{width:76px;text-align:center}
+button{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chk input{width:20px;height:20px;accent-color:var(--hi)}
+.sq{width:44px;padding:0}
+.msg{min-height:1.5em;color:var(--mute);font-size:14px;margin:0 0 12px}
+.msg.err{color:var(--hi)}
+
+/* meters */
+.meter{position:relative;height:46px;border-radius:10px;background:
+ linear-gradient(90deg,transparent calc(50% - 1px),var(--mute) calc(50% - 1px) calc(50% + 1px),transparent calc(50% + 1px)),
+ linear-gradient(90deg,transparent 48%,color-mix(in srgb,var(--ok) 28%,transparent) 48% 52%,transparent 52%),
+ repeating-linear-gradient(90deg,var(--line) 0 1px,transparent 1px 10%),var(--bg);border:1px solid var(--line);overflow:hidden}
+.meter i{position:absolute;top:4px;bottom:4px;width:4px;margin-left:-2px;border-radius:2px;left:calc(50% + var(--c,0)*1%);background:var(--col,var(--ink));opacity:0;transition:left .12s linear,opacity .2s}
+.on .meter i{opacity:1}
+.scale{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-top:4px}
+
+/* strings mode */
+.strings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.str{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;transition:border-color .2s,box-shadow .2s}
+.str .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.str b{font:700 30px/1 Sora,Inter,sans-serif}
+.str .hz{font-size:13px;color:var(--mute)}
+.str .c{font:600 20px/1 Sora,Inter,sans-serif;margin-top:10px;color:var(--mute)}
+.str.on{border-color:var(--col)}.str.on .c{color:var(--col)}
+.str.ok{box-shadow:0 0 0 3px var(--ok)}.str.ok .c{color:var(--ok)}
+.str .w{font-size:13px;color:var(--mute);min-height:1.4em}
+
+/* chromatic mode */
+.voices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.voice{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px;--col:var(--lo)}
+.voice.v1{--col:var(--hi)}
+.voice .lab{font-size:14px;color:var(--mute)}
+.voice .nm{display:flex;align-items:baseline;gap:14px;margin:4px 0 12px}
+.voice .nm b{font:700 clamp(56px,10vw,84px)/1 Sora,Inter,sans-serif;color:var(--col)}
+.voice .nm b sub{font-size:.4em;color:var(--mute);vertical-align:baseline}
+.voice .nm span{font:600 26px/1 Sora,Inter,sans-serif}
+.voice .hz{color:var(--mute);font-size:14px}
+.voice:not(.on) .nm b{color:var(--line)}
+.voice.ok .nm span{color:var(--ok)}
+
+/* interval */
+.ival{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:grid;grid-template-columns:minmax(0,1.3fr) repeat(3,minmax(0,1fr));gap:14px;align-items:center}
+.ival .k{font-size:13px;color:var(--mute)}
+.ival .v{font:600 22px/1.2 Sora,Inter,sans-serif}
+.ival .big{font:700 26px/1.15 Sora,Inter,sans-serif}
+.ival.off{opacity:.55}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--hi);margin-left:8px;vertical-align:middle}
+@media(max-width:640px){.ival{grid-template-columns:1fr 1fr}.ival>div:first-child{grid-column:1/-1}}
+
+.spec{margin-top:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 12px}
+.spec canvas{display:block;width:100%;height:190px}
+.spec .k{font-size:13px;color:var(--mute);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.how{color:var(--mute);font-size:14px;margin-top:22px;max-width:75ch}
+.how b{color:var(--ink)}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.meter i,.str{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Double-stop tuner</h1>
+<p class="sub">Tunes one string or two at once. Bow or pluck a pair of strings and each gets its own needle, with how pure the interval between them is.</p>
+
+<div class="bar">
+ <label>Instrument <select id="inst"></select></label>
+ <div class="seg" role="group" aria-label="Mode"><button id="mStr" aria-pressed="true">Strings</button><button id="mChr" aria-pressed="false">Chromatic</button></div>
+ <label>A4 <button class="sq" id="aDn" aria-label="Lower A4">−</button><input id="aref" type="number" min="400" max="480" step="0.5" value="440"><button class="sq" id="aUp" aria-label="Raise A4">+</button> Hz</label>
+ <label class="chk" id="pureL"><input type="checkbox" id="pure"> Pure fifths</label>
+ <button id="go" class="primary">Start microphone</button>
+ <button id="demo">Play demo</button>
+</div>
+<p class="msg" id="msg">Press Start microphone, then play one or two strings.</p>
+
+<section id="strings" class="strings"></section>
+
+<section id="voices" class="voices" hidden>
+ <div class="voice v0" id="v0"><div class="lab">Lower note</div><div class="nm"><b>–</b><span></span></div><div class="meter"><i></i></div><div class="scale"><span>−50¢</span><span>0</span><span>+50¢</span></div><div class="hz"></div></div>
+ <div class="voice v1" id="v1"><div class="lab">Upper note</div><div class="nm"><b>–</b><span></span></div><div class="meter"><i></i></div><div class="scale"><span>−50¢</span><span>0</span><span>+50¢</span></div><div class="hz"></div></div>
+</section>
+
+<section class="ival off" id="ival">
+ <div><div class="k">Interval</div><div class="big" id="iName">Play two notes</div></div>
+ <div><div class="k" id="iJustK">From pure</div><div class="v" id="iJust">–</div></div>
+ <div><div class="k">From equal temperament</div><div class="v" id="iEq">–</div></div>
+ <div><div class="k">Beats</div><div class="v"><span id="iBeat">–</span><span class="dot" id="dot" hidden></span></div></div>
+</section>
+
+<section class="spec">
+ <div class="k"><span>Spectrum, with each detected note's harmonics marked</span><span id="lvl"></span></div>
+ <canvas id="spec"></canvas>
+</section>
+
+<p class="how"><b>Tips.</b> Unisons and octaves share every partial, so they read as one note: tune those by the beats. Fifths and fourths read best with a steady, even bow on both strings. Turn on <b>Pure fifths</b> to tune violin, viola, cello or mandolin in beatless 3:2 fifths from the A string, the way most string players do.</p>
+</div>
+
+<script>
+{
+/* ---------- analysis engine ---------- */
+const Eng=(()=>{
+ let M=0,N0=0,rev,cs,sn,re,im,win,mag;
+ function setup(N){
+  N0=N;M=1;while(M<N*2)M<<=1;
+  const bits=Math.round(Math.log2(M));rev=new Uint32Array(M);
+  for(let i=0;i<M;i++){let r=0,x=i;for(let b=0;b<bits;b++){r=(r<<1)|(x&1);x>>=1}rev[i]=r}
+  cs=new Float64Array(M/2);sn=new Float64Array(M/2);
+  for(let k=0;k<M/2;k++){cs[k]=Math.cos(2*Math.PI*k/M);sn[k]=-Math.sin(2*Math.PI*k/M)}
+  re=new Float64Array(M);im=new Float64Array(M);
+  win=new Float64Array(N);for(let i=0;i<N;i++)win[i]=0.5-0.5*Math.cos(2*Math.PI*i/(N-1));
+ }
+ function fft(){
+  for(let i=0;i<M;i++){const j=rev[i];if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+  for(let size=2;size<=M;size<<=1){const h=size>>1,st=M/size;
+   for(let i=0;i<M;i+=size)for(let j=0,k=0;j<h;j++,k+=st){
+    const a=i+j,b=a+h,wr=cs[k],wi=sn[k],tr=re[b]*wr-im[b]*wi,ti=re[b]*wi+im[b]*wr;
+    re[b]=re[a]-tr;im[b]=im[a]-ti;re[a]+=tr;im[a]+=ti}}
+ }
+ const cents=(a,b)=>1200*Math.log2(a/b);
+ function analyze(buf,sr,o){
+  const N=buf.length;if(N!==N0)setup(N);
+  let mean=0;for(let i=0;i<N;i++)mean+=buf[i];mean/=N;
+  let ss=0;for(let i=0;i<N;i++){const x=buf[i]-mean;ss+=x*x;re[i]=x*win[i];im[i]=0}
+  for(let i=N;i<M;i++){re[i]=0;im[i]=0}
+  const rms=Math.sqrt(ss/N);
+  fft();
+  const df=sr/M,fTop=Math.min(sr*0.45,6000),kTop=Math.floor(fTop/df);
+  if(!mag||mag.length!==kTop+2)mag=new Float32Array(kTop+2);
+  const sc=4/N;for(let k=0;k<=kTop+1;k++)mag[k]=Math.hypot(re[k],im[k])*sc;
+  const out={rms,mag,df,notes:[],peaks:[]};
+  if(rms<o.gate)return out;
+  const kLo=Math.max(2,Math.floor(o.fmin*0.85/df));
+  let mx=0;for(let k=kLo;k<kTop;k++)if(mag[k]>mx)mx=mag[k];
+  const sl=Array.from(mag.subarray(kLo,kTop)).sort((a,b)=>a-b),med=sl[sl.length>>1];
+  const thr=Math.max(mx*0.003,med*8,1e-7);
+  let pk=[];
+  for(let k=kLo;k<kTop;k++){const m=mag[k];
+   if(m>thr&&m>mag[k-1]&&m>=mag[k+1]){
+    const a=Math.log(mag[k-1]+1e-12),b=Math.log(m),c=Math.log(mag[k+1]+1e-12),d=a-2*b+c,p=d<0?0.5*(a-c)/d:0;
+    pk.push({f:(k+p)*df,a:Math.exp(b-0.25*(a-c)*p)})}}
+  if(!pk.length)return out;
+  pk.sort((x,y)=>y.a-x.a);pk=pk.slice(0,60);
+  const top=pk.slice(0,24);
+  pk.sort((x,y)=>x.f-y.f);
+  for(const p of pk)p.v=Math.sqrt(p.a)/Math.sqrt(1+p.f/1500);
+  out.peaks=pk;
+  const F=pk.map(p=>p.f);
+  const near=t=>{let lo=0,hi=F.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(F[m]<t)lo=m;else hi=m}return Math.abs(F[lo]-t)<=Math.abs(F[hi]-t)?lo:hi};
+  const match=f0=>{const m=[];let pres=0,ex=0;
+   for(let h=1;h<=16;h++){const t=h*f0;if(t>fTop)break;const j=near(t),ok=Math.abs(F[j]-t)<Math.max(t*0.025,1.5*df);
+    if(h<=6){ex++;if(ok)pres++}
+    if(ok&&!m.some(x=>x.j===j))m.push({j,h})}
+   const fr=ex?pres/ex:0;let s=0;for(const x of m)s+=pk[x.j].v;
+   return{f:f0,m,fr,fq:fr*fr,s:s*fr*fr,pres}};
+  const cand=[];
+  for(const p of top)for(let h=1;h<=8;h++){const f=p.f/h;if(f<o.fmin||f>o.fmax)continue;if(cand.some(c=>Math.abs(cents(c,f))<12))continue;cand.push(f)}
+  const C=cand.map(match).filter(c=>c.pres>0).sort((a,b)=>b.s-a.s).slice(0,32);
+  if(!C.length)return out;
+  const best=C[0];
+  /* score every pair jointly: a peak explained by both notes counts once */
+  const stamp=new Int32Array(pk.length),val=new Float64Array(pk.length);let st=0,bp=null,bps=0;
+  for(let i=0;i<C.length;i++)for(let k=i+1;k<C.length;k++){
+   const A=C[i],B=C[k];if(A.fr<0.5||B.fr<0.5)continue;if(Math.abs(cents(A.f,B.f))<60)continue;
+   st++;for(const x of A.m){stamp[x.j]=st;val[x.j]=A.fq}
+   let s=A.s,uB=0;for(const x of B.m){if(stamp[x.j]===st)s+=pk[x.j].v*Math.max(0,B.fq-A.fq);else{s+=pk[x.j].v*B.fq;uB++}}
+   const sB=new Set(B.m.map(x=>x.j));let uA=0;for(const x of A.m)if(!sB.has(x.j))uA++;
+   if(uA<2||uB<2)continue;
+   if(s>bps){bps=s;bp=[A,B]}}
+  let notes=[best];
+  if(bp){
+   /* a second note sitting on a harmonic of the first must explain much more to count */
+   const lo=Math.min(bp[0].f,bp[1].f),hi=Math.max(bp[0].f,bp[1].f),r=hi/lo,ri=Math.round(r);
+   const need=ri>=2&&Math.abs(cents(r,ri))<35?0.5:o.pairGain;
+   if(bps-best.s>=need*best.s)notes=bp.slice().sort((a,b)=>a.f-b.f);
+  }
+  /* refine each f0 from its own low partials, skipping partials both notes share */
+  const shared=new Set();
+  if(notes.length===2){const s0=new Set(notes[0].m.map(x=>x.j));for(const x of notes[1].m)if(s0.has(x.j))shared.add(x.j)}
+  out.notes=notes.map(n=>{
+   let use=n.m.filter(x=>x.h<=6&&!shared.has(x.j));if(!use.length)use=n.m;
+   let num=0,den=0;for(const x of use){const w=pk[x.j].v/x.h;num+=w*pk[x.j].f/x.h;den+=w}
+   return{f:num/den,fr:n.fr,score:n.s,h:n.m.map(x=>x.h)}});
+  return out;
+ }
+ return{analyze};
+})();
+window.__tuner=Eng;
+
+/* ---------- music helpers ---------- */
+const NN=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'];
+const nm=m=>NN[((m%12)+12)%12]+(Math.floor(m/12)-1);
+const nmHTML=m=>NN[((m%12)+12)%12]+'<sub>'+(Math.floor(m/12)-1)+'</sub>';
+const INST=[
+ {id:'violin',n:'Violin',s:[55,62,69,76],pure:1},
+ {id:'viola',n:'Viola',s:[48,55,62,69],pure:1},
+ {id:'cello',n:'Cello',s:[36,43,50,57],pure:1},
+ {id:'bass',n:'Double bass',s:[28,33,38,43],pure:1},
+ {id:'guitar',n:'Guitar',s:[40,45,50,55,59,64]},
+ {id:'bassg',n:'Bass guitar',s:[28,33,38,43]},
+ {id:'uke',n:'Ukulele',s:[67,60,64,69]},
+ {id:'mando',n:'Mandolin',s:[55,62,69,76],pure:1},
+ {id:'any',n:'Any instrument',s:[]}];
+const IV=['Unison','Minor second','Major second','Minor third','Major third','Perfect fourth','Tritone','Perfect fifth','Minor sixth','Major sixth','Minor seventh','Major seventh','Octave'];
+const CMP={13:'Minor ninth',14:'Major ninth',15:'Minor tenth',16:'Major tenth',17:'Perfect eleventh',18:'Augmented eleventh',19:'Perfect twelfth',20:'Minor thirteenth',21:'Major thirteenth',24:'Two octaves'};
+const JUST=[[1,1],[16,15],[9,8],[6,5],[5,4],[4,3],[45,32],[3,2],[8,5],[5,3],[16,9],[15,8]];
+
+/* ---------- state ---------- */
+const $=i=>document.getElementById(i);
+const S={inst:'violin',mode:'str',aref:440,pure:false};
+try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('dst',JSON.stringify(S))}catch(e){}};
+const inst=()=>INST.find(x=>x.id===S.inst)||INST[0];
+const etF=m=>S.aref*2**((m-69)/12);
+function targets(){
+ const I=inst();
+ const t=I.s.map(m=>({m,f:etF(m)}));
+ if(S.pure&&I.pure&&t.length){
+  const step=I.s[1]-I.s[0],r=step===7?3/2:4/3;
+  let ri=I.s.findIndex(m=>m%12===9);if(ri<0)ri=I.s.length-1;
+  t.forEach((x,i)=>x.f=etF(I.s[ri])*r**(i-ri));
+ }
+ return t;
+}
+function range(){
+ const I=inst();
+ if(!I.s.length)return{fmin:38,fmax:2100};
+ const lo=Math.min(...I.s),hi=Math.max(...I.s);
+ return S.mode==='str'?{fmin:etF(lo-3),fmax:etF(hi+3)}:{fmin:etF(lo-3),fmax:Math.min(2100,etF(hi+26))};
+}
+
+/* ---------- UI build ---------- */
+$('inst').innerHTML=INST.map(x=>`<option value="${x.id}">${x.n}</option>`).join('');
+function buildStrings(){
+ const T=targets();
+ $('strings').innerHTML=T.map((t,i)=>`<div class="str" id="s${i}"><div class="top"><b>${nmHTML(t.m)}</b><span class="hz">${t.f.toFixed(2)} Hz</span></div><div class="meter"><i></i></div><div class="c">–</div><div class="w"></div></div>`).join('');
+}
+function syncUI(){
+ const I=inst();
+ if(!I.s.length&&S.mode==='str')S.mode='chr';
+ $('inst').value=S.inst;$('aref').value=S.aref;$('pure').checked=S.pure;
+ $('pureL').hidden=!I.pure;
+ $('mStr').setAttribute('aria-pressed',S.mode==='str');$('mChr').setAttribute('aria-pressed',S.mode==='chr');
+ $('mStr').disabled=!I.s.length;
+ $('strings').hidden=S.mode!=='str';$('voices').hidden=S.mode!=='chr';
+ $('iJustK').textContent='From pure';
+ buildStrings();tracks=[];save();
+}
+$('inst').onchange=e=>{S.inst=e.target.value;if(inst().s.length&&!S.modeSet)S.mode='str';syncUI();if(demo)startDemo()};
+$('mStr').onclick=()=>{S.mode='str';S.modeSet=1;syncUI()};
+$('mChr').onclick=()=>{S.mode='chr';S.modeSet=1;syncUI()};
+const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;syncUI()};
+$('aref').onchange=e=>setA(e.target.value);
+$('aDn').onclick=()=>setA(S.aref-1);$('aUp').onclick=()=>setA(S.aref+1);
+$('pure').onchange=e=>{S.pure=e.target.checked;syncUI()};
+
+/* ---------- audio ---------- */
+let ac=null,an=null,src=[],buf=null,mic=null,demo=false,running=false;
+const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='msg'+(err?' err':'')};
+function ensureCtx(){
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=16384;
+  const z=ac.createGain();z.gain.value=0;an.connect(z);z.connect(ac.destination);buf=new Float32Array(an.fftSize)}
+ if(ac.state==='suspended')ac.resume();
+}
+function stopAll(){for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
+ if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}demo=false;
+ $('go').textContent='Start microphone';$('demo').textContent='Play demo'}
+$('go').onclick=async()=>{
+ if(mic){stopAll();running=false;msg('Microphone off.');return}
+ stopAll();ensureCtx();
+ if(!navigator.mediaDevices?.getUserMedia){msg('This browser can’t use the microphone here. Open the page over https or from a local file in Chrome, Edge, Firefox or Safari.',1);return}
+ try{
+  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const s=ac.createMediaStreamSource(mic);s.connect(an);src.push(s);
+  running=true;$('go').textContent='Stop microphone';msg('Listening. Play one or two strings.');
+ }catch(e){msg('Microphone was refused or is unavailable ('+(e.name||e)+'). Allow microphone access for this page and try again.',1)}
+};
+function startDemo(){
+ stopAll();ensureCtx();demo=true;running=true;
+ const T=targets(),I=inst();
+ let pair;
+ if(T.length>=2){const k=Math.max(0,Math.floor(T.length/2)-1);pair=[T[k].f,T[k+1].f]}
+ else pair=[etF(62),etF(69)];
+ const out=ac.createGain();out.gain.value=0.06;out.connect(ac.destination);src.push(out);
+ const shapes=[[1,.55,.6,.3,.35,.2,.22,.1,.12,.08,.07,.05],[1,.7,.4,.45,.2,.25,.12,.1,.06,.07,.04,.03]];
+ pair.forEach((f,i)=>{
+  const o=ac.createOscillator(),re=new Float32Array(13),im=new Float32Array(13);
+  shapes[i].forEach((a,h)=>im[h+1]=a);
+  o.setPeriodicWave(ac.createPeriodicWave(re,im));o.frequency.value=f;
+  const lfo=ac.createOscillator(),d=ac.createGain();lfo.frequency.value=i?0.07:0.05;d.gain.value=i?-14:18;
+  lfo.connect(d);d.connect(o.detune);
+  const g=ac.createGain();g.gain.value=0.22;o.connect(g);g.connect(an);g.connect(out);
+  o.start();lfo.start();src.push(o,lfo,g,d);
+ });
+ $('demo').textContent='Stop demo';msg('Demo: two strings drifting in and out of tune.');
+}
+$('demo').onclick=()=>{if(demo){stopAll();running=false;msg('Demo stopped.');return}startDemo()};
+
+/* ---------- tracking ---------- */
+let tracks=[];
+function track(notes){
+ for(const t of tracks)t.hit=false;
+ for(const n of notes){
+  let b=null,bd=70;for(const t of tracks){if(t.hit)continue;const d=Math.abs(1200*Math.log2(n.f/t.f));if(d<bd){bd=d;b=t}}
+  if(b){b.f=bd>25?n.f:b.f*(n.f/b.f)**0.4;b.hits++;b.miss=0;b.hit=true;b.h=n.h}
+  else tracks.push({f:n.f,hits:1,miss:0,hit:true,h:n.h});
+ }
+ for(const t of tracks)if(!t.hit)t.miss++;
+ tracks=tracks.filter(t=>t.miss<=5);
+ tracks.sort((a,b)=>b.hits-a.hits);if(tracks.length>3)tracks.length=3;
+ return tracks.filter(t=>t.hits>=2&&t.miss<=3).slice(0,2).sort((a,b)=>a.f-b.f);
+}
+
+/* ---------- render ---------- */
+const fmtC=c=>(c>0?'+':c<0?'−':'±')+Math.abs(c).toFixed(1)+'¢';
+const word=c=>Math.abs(c)<=2?'In tune':c<0?'Flat':'Sharp';
+let beat=0,beatPh=0;
+function render(vis){
+ const col=['var(--lo)','var(--hi)'];
+ if(S.mode==='str'){
+  const T=targets(),as=T.map(()=>null);
+  vis.forEach((t,vi)=>{let bi=-1,bd=160;T.forEach((s,i)=>{const d=Math.abs(1200*Math.log2(t.f/s.f));if(d<bd){bd=d;bi=i}});
+   if(bi>=0&&(!as[bi]||bd<as[bi].d))as[bi]={t,d:bd,vi}});
+  T.forEach((s,i)=>{const el=$('s'+i),a=as[i];
+   if(!el)return;
+   if(a){const c=1200*Math.log2(a.t.f/s.f);el.classList.add('on');el.classList.toggle('ok',Math.abs(c)<=2);
+    el.style.setProperty('--col',col[a.vi]);el.querySelector('i').style.setProperty('--c',Math.max(-50,Math.min(50,c)));
+    el.querySelector('.c').textContent=fmtC(c);el.querySelector('.w').textContent=word(c)+' · '+a.t.f.toFixed(2)+' Hz'}
+   else{el.classList.remove('on','ok');el.querySelector('.c').textContent='–';el.querySelector('.w').textContent=''}});
+ }else{
+  [0,1].forEach(i=>{const el=$('v'+i),t=vis.length===1?(i===0?vis[0]:null):vis[i];
+   if(t){const mf=69+12*Math.log2(t.f/S.aref),m=Math.round(mf),c=(mf-m)*100;
+    el.classList.add('on');el.classList.toggle('ok',Math.abs(c)<=2);
+    el.querySelector('b').innerHTML=nmHTML(m);el.querySelector('.nm span').textContent=fmtC(c);
+    el.querySelector('i').style.setProperty('--c',Math.max(-50,Math.min(50,c)));el.querySelector('.hz').textContent=t.f.toFixed(2)+' Hz · '+word(c)}
+   else{el.classList.remove('on','ok');el.querySelector('.nm span').textContent='';el.querySelector('.hz').textContent=''}});
+ }
+ if(vis.length===2){
+  const [a,b]=vis,c=1200*Math.log2(b.f/a.f),n=Math.round(c/100),oc=Math.floor(n/12),bs=((n%12)+12)%12;
+  const [p0,q]=JUST[bs],p=p0*2**oc;
+  const name=n<=12?IV[n]:(CMP[n]||IV[bs]+' + '+oc+(oc>1?' octaves':' octave'));
+  const dj=c-1200*Math.log2(p/q),de=c-n*100;
+  $('ival').classList.remove('off');
+  $('iName').textContent=name+' · '+p+':'+q;
+  $('iJust').textContent=fmtC(dj);$('iJust').style.color=Math.abs(dj)<=2?'var(--ok)':'';
+  $('iEq').textContent=fmtC(de);
+  if(p+q<=13){beat=Math.abs(q*b.f-p*a.f);$('iBeat').textContent=beat<0.05?'none':beat.toFixed(1)+' per second';$('dot').hidden=beat>12}
+  else{beat=0;$('iBeat').textContent='too faint to hear';$('dot').hidden=true}
+ }else{
+  $('ival').classList.add('off');$('iName').textContent=vis.length?'Play a second string too':'Play two notes';
+  $('iJust').textContent=$('iEq').textContent=$('iBeat').textContent='–';$('iJust').style.color='';beat=0;$('dot').hidden=true;
+ }
+}
+const cv=$('spec'),cx=cv.getContext('2d'),probe=document.createElement('span');
+probe.hidden=true;document.body.appendChild(probe);
+function drawSpec(r,vis){
+ const w=cv.clientWidth,h=cv.clientHeight,dpr=devicePixelRatio||1;
+ if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+ cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,w,h);
+ const g=k=>{probe.style.color='var('+k+')';return getComputedStyle(probe).color};
+ const f0=40,f1=5000,X=f=>w*Math.log(f/f0)/Math.log(f1/f0);
+ cx.font='12px Inter,sans-serif';cx.fillStyle=g('--mute');cx.strokeStyle=g('--line');cx.lineWidth=1;
+ for(const f of[50,100,200,500,1000,2000,4000]){const x=X(f);cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,h-16);cx.stroke();cx.fillText(f>=1000?f/1000+'k':f,x+3,h-3)}
+ if(!r)return;
+ const{mag,df}=r,top=-10,bot=-90,Y=db=>(h-18)*(top-db)/(top-bot);
+ cx.beginPath();cx.moveTo(0,h-18);
+ for(let px=0;px<=w;px+=1.5){const fa=f0*(f1/f0)**(px/w),fb=f0*(f1/f0)**((px+1.5)/w);let m=0;
+  for(let k=Math.floor(fa/df);k<=Math.ceil(fb/df)&&k<mag.length;k++)if(mag[k]>m)m=mag[k];
+  const db=Math.max(bot,20*Math.log10(m+1e-9));cx.lineTo(px,Math.min(h-18,Y(db)))}
+ cx.lineTo(w,h-18);cx.closePath();
+ cx.fillStyle=g('--line');cx.fill();
+ const cols=[g('--lo'),g('--hi')];
+ vis.forEach((t,i)=>{cx.fillStyle=cx.strokeStyle=cols[i];cx.lineWidth=2;
+  for(let k=1;k*t.f<f1;k++){const x=X(k*t.f);cx.globalAlpha=k===1?1:0.55;cx.beginPath();cx.moveTo(x,k===1?14:22);cx.lineTo(x,h-18);cx.stroke()}
+  cx.globalAlpha=1;const m=Math.round(69+12*Math.log2(t.f/S.aref));cx.font='600 12px Inter,sans-serif';cx.fillText(nm(m),X(t.f)+4,12+i*14)});
+}
+let last=0,lastR=null,lastVis=[],prevT=0;
+function loop(now){
+ requestAnimationFrame(loop);
+ const dt=(now-prevT)/1000;prevT=now;
+ if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.25+0.75*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
+ if(!running||!an||now-last<50)return;
+ last=now;
+ an.getFloatTimeDomainData(buf);
+ const rg=range();
+ const r=Eng.analyze(buf,ac.sampleRate,{...rg,gate:0.0008,pairGain:0.2});
+ lastR=r;lastVis=track(r.notes);
+ render(lastVis);drawSpec(r,lastVis);
+ $('lvl').textContent='Input '+(r.rms>0?Math.round(20*Math.log10(r.rms)):'–∞')+' dB';
+}
+syncUI();drawSpec(null,[]);
+new ResizeObserver(()=>drawSpec(lastR,lastVis)).observe(cv);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
