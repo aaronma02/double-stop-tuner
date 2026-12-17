@@ -93,6 +93,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
 .stp{display:flex;align-items:center;gap:6px}
 .stp button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);font-size:20px;font-weight:700}
 .stp input{width:84px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font:700 16px Inter,sans-serif}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
+.seg button{height:44px;padding:0 14px;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sel{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Inter,sans-serif;padding:0 10px}
+.gw .ax .tn{color:var(--ink);font-weight:600}
 .btn{height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;white-space:nowrap;flex:none}
 .about{font-size:14px;color:var(--mute);line-height:1.5}
 .about b{color:var(--ink)}
@@ -115,14 +120,14 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
  </section>
 
  <section class="graphs">
-  <div class="gw"><canvas id="g0"></canvas><div class="idle" id="i0">Play a note</div><div class="ax"><span>−50</span><span>+50</span></div></div>
-  <div class="gw"><canvas id="g1"></canvas><div class="idle" id="i1">Play a second note for a double stop</div><div class="ax"><span>−50</span><span>+50</span></div></div>
+  <div class="gw"><canvas id="g0"></canvas><div class="idle" id="i0">Play a note</div><div class="ax"><span>−50</span><span class="tn" id="tnL"></span><span>+50</span></div></div>
+  <div class="gw"><canvas id="g1"></canvas><div class="idle" id="i1">Play a second note for a double stop</div><div class="ax"><span>−50</span><span class="tn" id="tnR"></span><span>+50</span></div></div>
  </section>
 
  <section class="ival off" id="ival">
   <div><div class="k">Interval</div><div class="v" id="iName">–</div></div>
-  <div><div class="k">From pure</div><div class="v" id="iJust">–</div></div>
-  <div><div class="k">From equal</div><div class="v" id="iEq">–</div></div>
+  <div><div class="k" id="iJustK">Pure</div><div class="v" id="iJust">–</div></div>
+  <div><div class="k" id="iEqK">Equal</div><div class="v" id="iEq">–</div></div>
   <div><div class="k">Beats</div><div class="v"><span id="iBeat">–</span><span class="dot" id="dot" hidden></span></div></div>
  </section>
 
@@ -134,8 +139,12 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
  <h2><span id="shT">Settings</span><button class="ib" id="shX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button></h2>
  <div class="row"><div><div class="lbl">Reference pitch</div><div class="sub">A4 in hertz</div></div>
   <div class="stp"><button id="aDn" aria-label="Lower A4">−</button><input id="aref" type="number" min="400" max="480" step="0.5" value="440" aria-label="A4 in hertz"><button id="aUp" aria-label="Raise A4">+</button></div></div>
+ <div class="row"><div><div class="lbl">Tuning</div><div class="sub" id="tunS"></div></div>
+  <div class="seg" role="group" aria-label="Tuning"><button id="tEq" aria-pressed="true">Equal</button><button id="tPy" aria-pressed="false">Pythagorean</button></div></div>
+ <div class="row" id="keyRow"><div><div class="lbl">Key</div><div class="sub">Sets which notes are sharps and which are flats</div></div>
+  <select class="sel" id="key" aria-label="Key"></select></div>
  <div class="row"><div><div class="lbl">Demo</div><div class="sub" id="demoS">Two synthetic strings drifting in and out of tune</div></div><button class="btn" id="demo">Play demo</button></div>
- <div class="row"><div class="about"><b>How to read it.</b> Each note gets its own graph: the line is its pitch over the last few seconds, newest at the top, with in tune at the centre line. The strip below names the interval between the two notes, how far it is from pure (beatless) and from equal temperament, and how fast it beats. Tap a note on the pad to hear it as a reference tone in the octave shown in the middle (octave 4 starts at middle C); turn on Sustain to hold one or more tones while you tune against them.<br><br><b>Octaves, twelfths and double octaves</b> are found from the faint second partial hiding in each shared one, so they appear once they're a cent or two out, and hold as in tune when you hit them exactly. Unisons read as one note: tune those by the beats. Range is about E1 to C7.</div></div>
+ <div class="row"><div class="about"><b>How to read it.</b> Each note gets its own graph: the line is its pitch over the last few seconds, newest at the top, with in tune at the centre line. The strip below names the interval between the two notes, how far it is from pure (beatless) and from the selected tuning, and how fast it beats. Tap a note on the pad to hear it as a reference tone in the octave shown in the middle (octave 4 starts at middle C); turn on Sustain to hold one or more tones while you tune against them.<br><br><b>Pythagorean tuning</b> builds every note from pure 3:2 fifths, with A4 fixed: each step around the circle of fifths moves a note about 2¢ from equal (E is +2¢, D −2¢, G −3.9¢, C −5.9¢), and thirds and sixths come out wide (a major third is 81:64, 408¢). Sharps and flats differ (G♯ is 23.5¢ above A♭), so the key decides which spelling each note gets.<br><br><b>Octaves, twelfths and double octaves</b> are found from the faint second partial hiding in each shared one, so they appear once they're a cent or two out, and hold as in tune when you hit them exactly. Unisons read as one note: tune those by the beats. Range is about E1 to C7.</div></div>
 </div>
 
 <script>
@@ -331,11 +340,37 @@ const DEMO=[[62,69],[57,69],[60,64],[64,72],[55,65],[57,60],[62,67],[50,74],[65,
 const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
-const S={aref:440,oct:4};
+const S={aref:440,oct:4,tun:'eq',key:0};
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun:S.tun,key:S.key}))}catch(e){}};
 const etF=m=>S.aref*2**((m-69)/12);
 const toMidi=f=>69+12*Math.log2(f/S.aref);
+
+/* ---------- tuning systems ----------
+   Pythagorean: every note is a chain of pure 3:2 fifths from A (A4 fixed). On the line of fifths
+   (F=-1 C=0 G=1 D=2 A=3 ...) a note at position x sits (x-3) x 1.955 cents from equal temperament.
+   The key decides each note's spelling, and so which point on the line it is (lineOf). */
+const PF=1200*Math.log2(1.5)-700;
+const KEYS=[['C',0],['G',1],['D',2],['A',3],['E',4],['B',5],['F♯',6],['D♭',-5],['A♭',-4],['E♭',-3],['B♭',-2],['F',-1]];
+const pyth=()=>S.tun==='pyth';
+/* spelling: the key's own scale notes keep the key's spelling (E♯ in F♯ major); any other note takes the
+   fewest accidentals, then the spelling nearest the key on the line of fifths, sharps in sharp keys on a tie */
+function lineOf(p){const t=S.key;let best=null;
+ for(let x=-17;x<=17;x++){if((((7*x)%12)+12)%12!==p)continue;
+  if(x>=t-1&&x<=t+5)return x;
+  const sc=Math.abs(Math.floor((x+1)/7))*1000+Math.abs(x-t)*10+((x>t)===(t>=0)?0:1);
+  if(!best||sc<best.sc)best={x,sc}}
+ return best.x}
+const offC=p=>pyth()?(lineOf(p)-3)*PF:0;
+const tgtF=m=>etF(m)*2**(offC(pc(m))/1200);
+function spell(m){
+ if(!pyth()){const[L,A]=NN[pc(m)];return[L,A,oct(m)]}
+ const x=lineOf(pc(m)),L='FCGDAEB'[(((x+1)%7)+7)%7],a=Math.floor((x+1)/7);
+ return[L,a>0?'♯'.repeat(a):'♭'.repeat(-a),Math.floor((m-a)/12)-1]}
+const nm2=m=>spell(m).join('');
+/* nearest target note in the current tuning, and the cents away from it */
+function noteOf(f){const mf=toMidi(f),m0=Math.round(mf);let b=null;
+ for(const m of[m0-1,m0,m0+1]){const c=(mf-m)*100-offC(pc(m));if(!b||Math.abs(c)<Math.abs(b.c))b={m,c}}return b}
 const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='st'+(err?' err':'')};
 
 /* ---------- audio ---------- */
@@ -386,7 +421,7 @@ function toneOn(m){
  ensureCtx();if(tones.has(m))return;
  const o=ac.createOscillator(),g=ac.createGain(),re=new Float32Array(6),im=new Float32Array(6);
  [1,.35,.18,.1,.05].forEach((a,h)=>im[h+1]=a);
- o.setPeriodicWave(ac.createPeriodicWave(re,im));o.frequency.value=etF(m);
+ o.setPeriodicWave(ac.createPeriodicWave(re,im));o.frequency.value=tgtF(m);
  g.gain.setValueAtTime(0,ac.currentTime);g.gain.linearRampToValueAtTime(0.16,ac.currentTime+0.03);
  o.connect(g);g.connect(ac.destination);o.start();tones.set(m,{o,g});markPads();
 }
@@ -424,28 +459,34 @@ function render(){
  for(let s=0;s<2;s++){
   const t=slots[s],h=$('h'+s),nn=h.querySelector('.nn'),[cb,fb]=h.querySelectorAll('.nums b');
   $('i'+s).hidden=!!t||hist[s].some(p=>!p.gap);
-  if(t){const mf=toMidi(t.f),m=Math.round(mf),c=(mf-m)*100;cur[s]={m,c,merged:t.merged};
-   const[L,A]=NN[pc(m)];
-   nn.innerHTML=`<span class="l">${L}</span>${A?`<span class="ac">${A}</span>`:''}<sub>${oct(m)}</sub>`;
+  if(t){const{m,c}=noteOf(t.f);cur[s]={m,c,merged:t.merged};
+   const[L,A,O]=spell(m);
+   nn.innerHTML=`<span class="l">${L}</span>${A?`<span class="ac">${A}</span>`:''}<sub>${O}</sub>`;
    cb.textContent=fmtC(c);fb.textContent=t.f.toFixed(1);
    h.classList.add('on');h.classList.toggle('ok',Math.abs(c)<=2)}
   else{cur[s]=null;h.classList.remove('on','ok')}
  }
  const v=slots.filter(Boolean).sort((a,b)=>a.f-b.f);
  if(v.length===2){
-  const[a,b]=v,c=1200*Math.log2(b.f/a.f),n=Math.round(c/100),oc=Math.floor(n/12),bs=((n%12)+12)%12;
+  const[a,b]=v,c=1200*Math.log2(b.f/a.f),na=noteOf(a.f),nb=noteOf(b.f),n=Math.max(0,nb.m-na.m),oc=Math.floor(n/12),bs=((n%12)+12)%12;
   const gcd=(x,y)=>y?gcd(y,x%y):x,[p1,q1]=JUST[bs],g0=gcd(p1*2**oc,q1),p=p1*2**oc/g0,q=q1/g0;
   const name=n<=12?IV[n]:(CMP[n]||IV[bs]+' + '+oc+(oc>1?' octaves':' octave'));
-  const dj=c-1200*Math.log2(p/q),de=c-n*100;
+  const dj=c-1200*Math.log2(p/q);
   $('ival').classList.remove('off');
-  $('iName').textContent=name+' · '+p+':'+q;
+  $('iName').textContent=name;
+  $('iJustK').textContent='Pure '+p+':'+q;
   $('iJust').textContent=fmtC(dj)+'¢';$('iJust').style.color=Math.abs(dj)<=2?'var(--lo)':'';
-  $('iEq').textContent=fmtC(de)+'¢';
+  if(pyth()){/* Pythagorean interval: d fifths apart on the line, 3^d x 2^e */
+   const d=lineOf(pc(nb.m))-lineOf(pc(na.m)),T=100*n+d*PF,e=Math.round(T/1200-d*Math.log2(3));
+   const P=(d>=0?3**d:1)*2**Math.max(e,0),Q=(d<0?3**-d:1)*2**Math.max(-e,0),dp=c-T;
+   $('iEqK').textContent='Pythagorean '+P+':'+Q;$('iEq').textContent=fmtC(dp)+'¢';$('iEq').style.color=Math.abs(dp)<=2?'var(--lo)':''}
+  else{const de=c-n*100;$('iEqK').textContent='Equal';$('iEq').textContent=fmtC(de)+'¢';$('iEq').style.color=Math.abs(de)<=2?'var(--lo)':''}
   if(p+q<=13){beat=b.merged?0:Math.abs(q*b.f-p*a.f);$('iBeat').textContent=b.merged?'none':beat<0.05?'none':beat.toFixed(1)+'/s';$('dot').hidden=beat>12||beat===0}
   else{beat=0;$('iBeat').textContent='faint';$('dot').hidden=true}
  }else{
   $('ival').classList.add('off');$('iName').textContent=v.length?'Add a second note':'–';
-  $('iJust').textContent=$('iEq').textContent=$('iBeat').textContent='–';$('iJust').style.color='';beat=0;$('dot').hidden=true;
+  $('iJust').textContent=$('iEq').textContent=$('iBeat').textContent='–';$('iJust').style.color=$('iEq').style.color='';beat=0;$('dot').hidden=true;
+  $('iJustK').textContent='Pure';$('iEqK').textContent=pyth()?'Pythagorean':'Equal';
  }
 }
 
@@ -457,7 +498,7 @@ function sizeC(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math
 function drawG(s,now){
  const c=cvs[s],[w,h,d]=sizeC(c),x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
  const C={line:col('--line'),ink:col('--ink'),mute:col('--mute'),v:col(s?'--hi':'--lo')};
- const top=16,bot=h-22,X=cc=>w/2+Math.max(-50,Math.min(50,cc))/50*(w/2-10);
+ const top=16,bot=h-40,X=cc=>w/2+Math.max(-50,Math.min(50,cc))/50*(w/2-10);
  /* grid */
  x.lineWidth=1;x.strokeStyle=C.line;
  for(let g=-40;g<=40;g+=10){if(!g)continue;x.globalAlpha=g%50===0||Math.abs(g)===20||Math.abs(g)===40?1:.55;x.beginPath();x.moveTo(X(g)+.5,top);x.lineTo(X(g)+.5,bot);x.stroke()}
@@ -484,7 +525,7 @@ function drawG(s,now){
   x.beginPath();sg.forEach((p,i)=>i?x.lineTo(X(p.c),Y(p.t)):x.moveTo(X(p.c),Y(p.t)));
   x.strokeStyle=C.v;x.lineWidth=2.5;x.lineJoin='round';x.stroke();
   const last=sg[sg.length-1],yl=Y(last.t);
-  if(yl>top+30&&yl<bot-8){x.fillStyle=C.mute;x.font='600 12px Inter,sans-serif';x.fillText(nm(last.m),6,yl-4)}
+  if(yl>top+30&&yl<bot-8){x.fillStyle=C.mute;x.font='600 12px Inter,sans-serif';x.fillText(nm2(last.m),6,yl-4)}
  }
  x.restore();
  if(cu)tri(X(cu.c),top-9,true,C.v);
@@ -522,8 +563,21 @@ const openSheet=()=>{$('sheet').classList.add('open');$('scrim').classList.add('
 const closeSheet=()=>{$('sheet').classList.remove('open');$('scrim').classList.remove('open')};
 $('gear').onclick=openSheet;$('shX').onclick=closeSheet;$('scrim').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();
- for(const[m,t]of tones)t.o.frequency.value=etF(m)};
+const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();$('tnR').textContent='A = '+S.aref;
+ retune()};
+function retune(){for(const[m,t]of tones)t.o.frequency.value=tgtF(m)}
+$('key').innerHTML=KEYS.map(([n,x])=>`<option value="${x}">${n}</option>`).join('');
+function showTun(){
+ if(!['eq','pyth'].includes(S.tun))S.tun='eq';if(!KEYS.some(k=>k[1]===S.key))S.key=0;
+ $('tEq').setAttribute('aria-pressed',!pyth());$('tPy').setAttribute('aria-pressed',pyth());
+ $('keyRow').hidden=!pyth();$('key').value=S.key;
+ $('tunS').textContent=pyth()?'Pure 3:2 fifths from A':'12 equal semitones';
+ $('tnL').textContent=pyth()?'Pythagorean · '+KEYS.find(k=>k[1]===S.key)[0]:'Equal';
+ $('tnR').textContent='A = '+S.aref;
+ retune();render()}
+$('tEq').onclick=()=>{S.tun='eq';save();showTun()};
+$('tPy').onclick=()=>{S.tun='pyth';save();showTun()};
+$('key').onchange=e=>{S.key=+e.target.value;save();showTun()};
 $('aref').onchange=e=>setA(e.target.value);$('aDn').onclick=()=>setA(S.aref-1);$('aUp').onclick=()=>setA(S.aref+1);
 
 /* ---------- main loop ---------- */
@@ -539,13 +593,13 @@ function loop(now){
   const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,pairGain:0.2,hint:tracks.filter(t=>t.hits>=2&&now-t.real<3000).map(t=>t.f)});
   assign(track(r.notes));
   for(let s=0;s<2;s++){const t=slots[s];
-   if(t){const mf=toMidi(t.f),m=Math.round(mf);hist[s].push({t:vt,c:(mf-m)*100,m})}
+   if(t){const{m,c}=noteOf(t.f);hist[s].push({t:vt,c,m})}
    else hist[s].push({t:vt,gap:true})}
   trim(vt);render();
  }
  drawG(0,vt);drawG(1,vt);
 }
-render();
+showTun();
 requestAnimationFrame(loop);
 }
 </script>
