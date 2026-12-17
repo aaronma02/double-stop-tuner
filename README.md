@@ -8,4 +8,6 @@ A polyphonic tuner for stringed instruments. It tunes single notes and two strin
 
 It's one self-contained `index.html` with no build step. The microphone needs a secure page (https or a local file), so GitHub Pages works.
 
-Known limit: in unisons, octaves and twelfths, every partial of the upper note sits on a partial of the lower one, so they read as one note. Tune those by ear using the beats.
+Octaves, twelfths and double octaves are detected too. Every partial of the upper note sits almost on a partial of the lower one, so the tuner fits one and two sine waves to each shared partial and finds the faint second one, using the partials the notes don't share as a control against vibrato. These intervals show up once they're about 1–2 cents out. When one is dead in tune it holds and reads in tune.
+
+Known limit: unisons read as one note. Tune those by ear using the beats.
