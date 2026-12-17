@@ -339,6 +339,8 @@ const toMidi=f=>69+12*Math.log2(f/S.aref);
 const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='st'+(err?' err':'')};
 
 /* ---------- audio ---------- */
+let vt=0;/* graph clock (ms): only advances while listening, so a pause freezes the graphs */
+const breakTraces=()=>{for(const H of hist)H.push({t:vt,gap:true});tracks=[];slots[0]=slots[1]=null};
 let ac=null,an=null,src=[],buf=null,mic=null,demo=false,running=false,demoI=0;
 function ensureCtx(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=16384;
@@ -356,11 +358,11 @@ $('go').onclick=async()=>{
  try{
   mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const s=ac.createMediaStreamSource(mic);s.connect(an);src.push(s);
-  running=true;setGo(true);msg('Listening');
+  running=true;setGo(true);msg('');breakTraces();
  }catch(e){msg(e.name==='NotFoundError'?'No microphone found.':'Microphone blocked. Allow it for this page.',1)}
 };
 function startDemo(){
- stopAll();ensureCtx();demo=true;running=true;setGo(true);
+ stopAll();ensureCtx();demo=true;running=true;setGo(true);breakTraces();
  const D=DEMO[demoI++%DEMO.length],pair=D.map(etF);
  const out=ac.createGain();out.gain.value=0.06;out.connect(ac.destination);src.push(out);
  const shapes=[[1,.55,.6,.3,.35,.2,.22,.1,.12,.08,.07,.05],[1,.7,.4,.45,.2,.25,.12,.1,.06,.07,.04,.03]];
@@ -411,7 +413,7 @@ function track(notes){
 const slots=[null,null],hist=[[],[]];
 function assign(vis){
  for(let s=0;s<2;s++)if(slots[s]&&!vis.includes(slots[s]))slots[s]=null;
- for(const t of vis){if(slots.includes(t))continue;const s=slots[0]?1:0;slots[s]=t;hist[s].push({t:performance.now(),gap:true})}
+ for(const t of vis){if(slots.includes(t))continue;const s=slots[0]?1:0;slots[s]=t;hist[s].push({t:vt,gap:true})}
  if(slots[0]&&slots[1]&&slots[0].f>slots[1].f){slots.reverse();hist.reverse()}
 }
 
@@ -529,6 +531,7 @@ let last=0,prevT=0;
 function loop(now){
  requestAnimationFrame(loop);
  const dt=(now-prevT)/1000;prevT=now;
+ if(running)vt+=Math.min(dt,0.25)*1000;
  if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.2+0.8*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
  if(running&&an&&now-last>=50){
   last=now;
@@ -536,11 +539,11 @@ function loop(now){
   const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,pairGain:0.2,hint:tracks.filter(t=>t.hits>=2&&now-t.real<3000).map(t=>t.f)});
   assign(track(r.notes));
   for(let s=0;s<2;s++){const t=slots[s];
-   if(t){const mf=toMidi(t.f),m=Math.round(mf);hist[s].push({t:now,c:(mf-m)*100,m})}
-   else hist[s].push({t:now,gap:true})}
-  trim(now);render();
+   if(t){const mf=toMidi(t.f),m=Math.round(mf);hist[s].push({t:vt,c:(mf-m)*100,m})}
+   else hist[s].push({t:vt,gap:true})}
+  trim(vt);render();
  }
- drawG(0,now);drawG(1,now);
+ drawG(0,vt);drawG(1,vt);
 }
 render();
 requestAnimationFrame(loop);
