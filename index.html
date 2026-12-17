@@ -29,8 +29,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
 .top{display:flex;align-items:center;gap:6px;padding:8px 12px 4px}
 .top .t{flex:1;min-width:0}
 .top h1{font:800 17px/1.2 Inter,sans-serif;margin:0;letter-spacing:-.01em}
-.top .st{font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .st.err{color:var(--hi)}
+.top .st{display:none;font-size:13px;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .st.err{display:block}
 .ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
 .ib svg{width:26px;height:26px;fill:currentColor}
 .ib.go svg{width:30px;height:30px}
@@ -104,7 +104,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
 <body>
 <div class="app">
  <header class="top">
-  <div class="t"><h1>Tritone.</h1><div class="st" id="msg">Tap play to listen. Play one note or two.</div></div>
+  <div class="t"><h1>Tritone.</h1><div class="st" id="msg" role="status"></div></div>
   <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
   <button class="ib go" id="go" aria-label="Start listening"><svg viewBox="0 0 24 24" id="goI"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
  </header>
@@ -357,7 +357,7 @@ $('go').onclick=async()=>{
   mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
   const s=ac.createMediaStreamSource(mic);s.connect(an);src.push(s);
   running=true;setGo(true);msg('Listening');
- }catch(e){msg('Microphone blocked ('+(e.name||e)+'). Allow it for this page.',1)}
+ }catch(e){msg(e.name==='NotFoundError'?'No microphone found.':'Microphone blocked. Allow it for this page.',1)}
 };
 function startDemo(){
  stopAll();ensureCtx();demo=true;running=true;setGo(true);
