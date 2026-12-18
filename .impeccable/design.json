@@ -164,14 +164,6 @@
    "css": ".ds-key-bk{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;width:56px;height:48px;background:rgba(0,120,191,.14);color:#1d1d4f;border:2px solid #1d1d4f;border-radius:0;font-weight:800;font-size:18px;cursor:pointer}.ds-key-bk:active{background:#006aa8;border-color:#006aa8;color:#fff}.ds-key-bk:focus-visible{outline:3px solid #1d1d4f;outline-offset:2px}"
   },
   {
-   "name": "Solid Button",
-   "kind": "button",
-   "refersTo": "button-solid",
-   "description": "Midnight action button (Play demo).",
-   "html": "<button class=\"ds-btn\">Play demo</button>",
-   "css": ".ds-btn{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;height:44px;padding:0 16px;background:#1d1d4f;color:#f3efe6;border:0;border-radius:0;font-weight:800;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.ds-btn:hover{background:#2c2c6e}.ds-btn:active{background:#121238}.ds-btn:focus-visible{outline:3px solid #1d1d4f;outline-offset:2px}"
-  },
-  {
    "name": "Sustain Toggle",
    "kind": "chip",
    "description": "Holds reference tones; square marker turns pink when on.",

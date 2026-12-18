@@ -135,9 +135,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .seg button+button{border-left:var(--rule)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .sel{height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:800 16px Archivo,sans-serif;padding:0 10px}
-.btn{height:44px;padding:0 16px;background:var(--ink);color:var(--paper);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:14px;white-space:nowrap;flex:none}
-.about{font-size:14px;line-height:1.5;max-width:68ch}
-.about b{font-weight:800}
 @media(prefers-reduced-motion:reduce){.sheet{transition:none}}
 [hidden]{display:none!important}
 </style>
@@ -179,8 +176,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="seg" role="group" aria-label="Tuning"><button id="tEq" aria-pressed="true">Equal</button><button id="tPy" aria-pressed="false">Pythagorean</button></div></div>
  <div class="row" id="keyRow"><div><div class="lbl">Key</div><div class="sub">Sets which notes are sharps and which are flats</div></div>
   <select class="sel" id="key" aria-label="Key"></select></div>
- <div class="row"><div><div class="lbl">Demo</div><div class="sub" id="demoS">Two synthetic strings drifting in and out of tune</div></div><button class="btn" id="demo">Play demo</button></div>
- <div class="row"><div class="about"><b>How to read it.</b> Each note gets its own graph: the line is its pitch over the last few seconds, newest at the top, with in tune at the centre line. The pink interval panel names the interval between the two notes, how far it is from pure (beatless) and from the selected tuning, and how fast it beats. Tap a note on the pad to hear it as a reference tone in the octave shown on the pad (octave 4 starts at middle C); turn on Sustain to hold one or more tones while you tune against them.<br><br><b>Pythagorean tuning</b> builds every note from pure 3:2 fifths, with A4 fixed: each step around the circle of fifths moves a note about 2¢ from equal (E is +2¢, D −2¢, G −3.9¢, C −5.9¢), and thirds and sixths come out wide (a major third is 81:64, 408¢). Sharps and flats differ (G♯ is 23.5¢ above A♭), so the key decides which spelling each note gets.<br><br><b>Octaves, twelfths and double octaves</b> are found from the faint second partial hiding in each shared one, so they appear once they're a cent or two out, and hold as in tune when you hit them exactly. Unisons read as one note: tune those by the beats. Range is about E1 to C7.</div></div>
 </div>
 
 <script>
@@ -372,7 +367,6 @@ const nm=m=>NN[pc(m)].join('')+oct(m);
 const IV=['Unison','Minor second','Major second','Minor third','Major third','Perfect fourth','Tritone','Perfect fifth','Minor sixth','Major sixth','Minor seventh','Major seventh','Octave'];
 const CMP={13:'Minor ninth',14:'Major ninth',15:'Minor tenth',16:'Major tenth',17:'Perfect eleventh',18:'Augmented eleventh',19:'Perfect twelfth',20:'Minor thirteenth',21:'Major thirteenth',24:'Two octaves'};
 const JUST=[[1,1],[16,15],[9,8],[6,5],[5,4],[4,3],[45,32],[3,2],[8,5],[5,3],[16,9],[15,8]];
-const DEMO=[[62,69],[57,69],[60,64],[64,72],[55,65],[57,60],[62,67],[50,74],[65,74],[43,62]];
 const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
@@ -414,7 +408,7 @@ const msg=(t,err)=>{msgT=t;$('msg').textContent=t||stDef();$('msg').className='s
 /* ---------- audio ---------- */
 let vt=0;/* graph clock (ms): only advances while listening, so a pause freezes the graphs */
 const breakTraces=()=>{for(const H of hist)H.push({t:vt,gap:true});tracks=[];slots[0]=slots[1]=null};
-let ac=null,an=null,src=[],buf=null,mic=null,demo=false,running=false,demoI=0;
+let ac=null,an=null,src=[],buf=null,mic=null,running=false;
 function ensureCtx(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=16384;
   const z=ac.createGain();z.gain.value=0;an.connect(z);z.connect(ac.destination);buf=new Float32Array(an.fftSize)}
@@ -423,7 +417,7 @@ function ensureCtx(){
 const PLAY='<path d="M7 4.5v15l12.5-7.5z"/>',STOP='<path d="M6 6h12v12H6z"/>';
 function setGo(on){$('goI').innerHTML=on?STOP:PLAY;$('go').setAttribute('aria-label',on?'Stop':'Start listening')}
 function stopAll(){for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
- if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}demo=false;running=false;setGo(false);$('demo').textContent='Play demo'}
+ if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}running=false;setGo(false)}
 $('go').onclick=async()=>{
  if(running){stopAll();msg('Stopped. Tap play to listen again.');return}
  stopAll();ensureCtx();
@@ -434,25 +428,6 @@ $('go').onclick=async()=>{
   running=true;setGo(true);msg('');breakTraces();
  }catch(e){msg(e.name==='NotFoundError'?'No microphone found.':'Microphone blocked. Allow it for this page.',1)}
 };
-function startDemo(){
- stopAll();ensureCtx();demo=true;running=true;setGo(true);breakTraces();
- const D=DEMO[demoI++%DEMO.length],pair=D.map(etF);
- const out=ac.createGain();out.gain.value=0.06;out.connect(ac.destination);src.push(out);
- const shapes=[[1,.55,.6,.3,.35,.2,.22,.1,.12,.08,.07,.05],[1,.7,.4,.45,.2,.25,.12,.1,.06,.07,.04,.03]];
- pair.forEach((f,i)=>{
-  const o=ac.createOscillator(),re=new Float32Array(13),im=new Float32Array(13);
-  shapes[i].forEach((a,h)=>im[h+1]=a);
-  o.setPeriodicWave(ac.createPeriodicWave(re,im));o.frequency.value=f;
-  const lfo=ac.createOscillator(),d=ac.createGain();lfo.frequency.value=i?0.07:0.05;d.gain.value=i?-14:18;
-  lfo.connect(d);d.connect(o.detune);
-  const g=ac.createGain();g.gain.value=0.22;o.connect(g);g.connect(an);g.connect(out);
-  o.start();lfo.start();src.push(o,lfo,g,d);
- });
- $('demo').textContent='Stop demo';msg('Demo: '+nm(D[0])+' and '+nm(D[1]));
- $('demoS').textContent='Playing '+nm(D[0])+' and '+nm(D[1])+'. Play again for another interval.';
-}
-$('demo').onclick=()=>{if(demo){stopAll();msg('Demo stopped.');return}startDemo();closeSheet()};
-
 /* reference tones from the pad */
 const tones=new Map();let sustain=false;
 function toneOn(m){

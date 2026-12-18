@@ -64,12 +64,6 @@ components:
     backgroundColor: "{colors.low-note-blue}"
     textColor: "#ffffff"
     rounded: "{rounded.none}"
-  button-solid:
-    backgroundColor: "{colors.midnight-ink}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.none}"
-    height: "44px"
-    padding: "0 16px"
   start-stop:
     backgroundColor: "{colors.midnight-ink}"
     textColor: "{colors.fluoro-pink}"
@@ -142,7 +136,7 @@ Every corner is square (0px): keys, panels, inputs, buttons and the sheet. Conta
 - **Start/stop:** a 44px midnight square with a pink play or stop glyph, at the right end of the masthead.
 - **Graph:** a 2px midnight frame around a 5px blue halftone ground. It has faint cent rules every 10, an in-tune band of ±2 cents in the note's ink, a 2px midnight centre line with triangle end marks, and the overprinted trace.
 - **Interval panel:** a pink field. The interval name comes first, then three columns (Pure, Equal or Pythagorean, Beats). A value within 2 cents is knocked out as a paper chip with blue text.
-- **Settings sheet:** a cream page sliding up from the bottom, with a sticky pink title band, 2px rules between rows, square segmented controls (the selected option filled midnight) and a solid midnight button.
+- **Settings sheet:** a cream page sliding up from the bottom, with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight).
 
 ## Do's and Don'ts
 

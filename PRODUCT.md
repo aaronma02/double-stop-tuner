@@ -24,7 +24,7 @@ Used while playing, so both hands are busy and the screen is read at a distance.
 - Interval strip: interval name, distance from pure, distance from the selected tuning, beat rate.
 - Reference-tone pad: 12 notes, an octave selector and a Sustain toggle that holds one or more tones.
 - Tuning: equal temperament or Pythagorean (built from pure 3:2 fifths with A4 fixed); a key setting decides sharps and flats.
-- Settings: A4 from 400 to 480 Hz, tuning, key, and a demo that steps through intervals.
+- Settings: A4 from 400 to 480 Hz, tuning and key.
 - Known limit: unisons read as one note.
 - Every current feature must stay in any redesign.
 - Must work offline: no dependence on outside servers at runtime, fonts included.
