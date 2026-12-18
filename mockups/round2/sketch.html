@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tritone, sketchbook draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.app{height:100vh;min-height:600px;container-type:inline-size}
+.in{position:relative;height:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;overflow:hidden}
+.in *{box-sizing:border-box}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.top{position:relative;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px}
+.top h1{margin:0;flex:none;line-height:1}
+.top .st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.heads{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.h{padding:10px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.nn{display:flex;align-items:flex-end;line-height:.9;font-size:clamp(56px,16cqi,96px)}
+.nn .o{font-size:.36em;margin:0 0 .06em 3px;line-height:1}
+.nums{display:flex;gap:14px;margin-top:6px}
+.nums div{display:flex;flex-direction:column}
+.nums .v{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.nums .kl{font-size:12px;margin-top:4px}
+.gr{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0}
+.gw{position:relative;overflow:hidden;min-height:0}
+.gw svg.t{position:absolute;inset:0;width:100%;height:100%}
+.gw .ax{position:absolute;left:8px;right:8px;bottom:6px;display:flex;justify-content:space-between;font-size:12px}
+.iv{position:relative;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 14px}
+.iv .nm{font-size:24px;line-height:1.05}
+.iv .viz{grid-column:1/-1}
+.mt{grid-column:1/-1;display:flex;gap:16px;font-size:14px;flex-wrap:wrap}
+.pad{position:relative;padding:12px 12px 16px;display:flex;flex-direction:column;gap:6px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.k{height:48px;font-size:18px}
+.row{display:flex;gap:6px}
+.oct{flex:1;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 4px}
+.oct .v{text-align:center;line-height:1}
+.oct .v span{display:block;font-size:11px;margin-top:3px}
+.sus{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:10px}
+.side{display:contents}
+@container (min-width:900px){
+ .in{grid-template-columns:repeat(2,minmax(0,1fr)) 420px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .top{grid-column:1/-1}
+ .heads{grid-column:1/3;grid-row:2}
+ .iv{grid-column:3;grid-row:2;align-content:center;padding:16px 20px}
+ .iv .nm{font-size:30px}
+ .gr{grid-column:1/-1;grid-row:3}
+ .pad{grid-column:1/-1;grid-row:4;flex-direction:row;align-items:stretch}
+ .keys{flex:1;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .row{flex:0 0 400px}
+ .k,.oct,.sus{height:56px}
+}
+@media (prefers-reduced-motion:reduce){.in *{animation:none!important;transition:none!important}}
+
+.in{background:#fcfbf7;color:#2b2b2b;font-family:Kalam,cursive}
+.spiral{position:absolute;left:0;right:0;top:0;height:14px;background:radial-gradient(circle at 50% 100%,transparent 4px,#8d8d8d 4.5px 6px,transparent 6.5px) 0 0/20px 14px}
+.top{padding-top:20px}
+.top h1{font-weight:700;font-size:30px;background:linear-gradient(transparent 58%,#ffe46b 58% 90%,transparent 90%)}
+.top .st{color:#5f5f5f;font-size:15px;padding-left:8px}
+.go{border:2px solid #2b2b2b;border-radius:46% 54% 50% 50%/52% 48% 52% 48%}
+.nn{font-weight:700}.h1 .nn{color:#2f6fde}.h2 .nn{color:#c4361f}.nn .o{color:#5f5f5f}
+.nums .v{font-weight:700;font-size:24px}.nums .kl{color:#5f5f5f;font-size:15px}
+.gr{gap:12px;padding:6px 14px 12px}
+.gw{border:2px solid #2b2b2b;border-radius:14px 6px 16px 8px/8px 16px 6px 14px}
+.gw::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:14px;margin-left:-7px;background:rgba(150,220,80,.42)}
+.gw .ax{color:#5f5f5f;font-size:14px}
+.iv{margin:0 14px}
+.iv .nm{font-weight:700;font-size:28px}
+.iv .bt{color:#c4361f;font-weight:700;border:2px solid #c4361f;border-radius:50%;padding:2px 12px;transform:rotate(-3deg)}
+.mt{font-size:16px;color:#5f5f5f}.mt b{color:#2b2b2b}
+.k{background:#fff7b8;border:1.5px solid #2b2b2b;border-radius:3px 9px 4px 8px/8px 3px 9px 4px;font-weight:700;font-size:20px}
+.k.bk{background:#ffe98a}
+.k[aria-pressed=true]{background:#2f6fde;color:#fff}
+.oct{border:1.5px solid #2b2b2b;border-radius:10px 4px 12px 5px/5px 12px 4px 10px}.oct .v b{font-size:22px}.oct .v span{color:#5f5f5f;font-size:14px}
+.sus{border:2px solid #2f6fde;color:#2f6fde;font-weight:700;font-size:19px;border-radius:12px 5px 10px 6px/6px 10px 5px 12px}
+@container (min-width:900px){.iv{margin:16px 20px 6px 0}}
+</style>
+</head>
+<body>
+<div class="app"><div class="in"><div class="spiral"></div>
+ <header class="top">
+  <h1>Tritone.</h1>
+  <div class="st">A4 440 · equal · listening…</div>
+  <button class="ib set" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"></path><circle cx="15" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></button>
+  <button class="ib go" aria-label="Pause listening"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"></rect><rect x="14" y="4" width="5" height="16" rx="1"></rect></svg></button>
+ </header>
+ <section class="heads">
+  <div class="h h1"><div class="nn">D<span class="o">4</span></div><div class="nums"><div><span class="v">−3.0</span><span class="kl">cents</span></div><div><span class="v">293.15</span><span class="kl">Hz</span></div></div></div>
+  <div class="h h2"><div class="nn">A<span class="o">4</span></div><div class="nums"><div><span class="v">+2.0</span><span class="kl">cents</span></div><div><span class="v">440.51</span><span class="kl">Hz</span></div></div></div>
+ </section>
+ <section class="gr" aria-label="Pitch over the last few seconds">
+  <div class="gw g1"><svg class="t" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M46.8 0.0 L46.0 5.9 L47.7 11.8 L45.4 17.6 L47.1 23.5 L44.8 29.4 L42.4 35.3 L41.0 41.2 L39.4 47.1 L37.9 52.9 L36.4 58.8 L38.4 64.7 L40.9 70.6 L44.5 76.5 L45.5 82.4 L47.6 88.2 L49.2 94.1 L50.6 100.0" fill="none" stroke="#2f6fde" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path><path d="M47.1 0.0 L46.4 5.9 L48.2 11.8 L45.4 17.6 L47.5 23.5 L44.7 29.4 L42.5 35.3 L40.5 41.2 L39.7 47.1 L38.4 52.9 L36.6 58.8 L39.1 64.7 L41.2 70.6 L43.8 76.5 L46.1 82.4 L47.4 88.2 L48.4 94.1 L49.6 100.0" fill="none" stroke="#2f6fde" stroke-opacity="0.75" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path><path d="M47.3 0.0 L46.4 5.9 L47.2 11.8 L46.1 17.6 L46.9 23.5 L44.7 29.4 L43.4 35.3 L41.3 41.2 L39.6 47.1 L38.1 52.9 L37.0 58.8 L39.5 64.7 L41.3 70.6 L43.7 76.5 L46.7 82.4 L47.5 88.2 L48.9 94.1 L50.4 100.0" fill="none" stroke="#2f6fde" stroke-opacity="0.35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><div class="ax"><span>−50</span><span class="tn">D4</span><span>+50</span></div></div>
+  <div class="gw g2"><svg class="t" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M51.8 0.0 L52.0 5.9 L51.7 11.8 L51.4 17.6 L53.1 23.5 L53.8 29.4 L55.4 35.3 L58.0 41.2 L58.4 47.1 L60.9 52.9 L59.4 58.8 L57.4 64.7 L56.9 70.6 L55.5 76.5 L53.5 82.4 L52.6 88.2 L52.2 94.1 L51.6 100.0" fill="none" stroke="#c4361f" stroke-opacity="0.55" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path><path d="M52.1 0.0 L52.4 5.9 L52.2 11.8 L51.4 17.6 L53.5 23.5 L53.7 29.4 L55.5 35.3 L57.5 41.2 L58.7 47.1 L61.4 52.9 L59.6 58.8 L58.1 64.7 L57.2 70.6 L54.8 76.5 L54.1 82.4 L52.4 88.2 L51.4 94.1 L50.6 100.0" fill="none" stroke="#c4361f" stroke-opacity="0.75" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path><path d="M52.3 0.0 L52.4 5.9 L51.2 11.8 L52.1 17.6 L52.9 23.5 L53.7 29.4 L56.4 35.3 L58.3 41.2 L58.6 47.1 L61.1 52.9 L60.0 58.8 L58.5 64.7 L57.3 70.6 L54.7 76.5 L54.7 82.4 L52.5 88.2 L51.9 94.1 L51.4 100.0" fill="none" stroke="#c4361f" stroke-opacity="0.35" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><div class="ax"><span>−50</span><span class="tn">A4</span><span>+50</span></div></div>
+ </section>
+ <div class="side">
+ <section class="iv">
+  <div class="nm">Perfect fifth</div><div class="bt">1.6 beats/s</div>
+  <div class="mt"><span>pure <b>+3.0¢</b></span><span>equal <b>+5.0¢</b></span><span>3:2</span></div>
+ </section>
+ <section class="pad" aria-label="Reference tones">
+  <div class="keys"><button class="k">C</button><button class="k bk">C♯</button><button class="k">D</button><button class="k bk">E♭</button><button class="k">E</button><button class="k">F</button><button class="k bk">F♯</button><button class="k">G</button><button class="k bk">G♯</button><button class="k" aria-pressed="true">A</button><button class="k bk">B♭</button><button class="k">B</button></div>
+  <div class="row">
+   <div class="oct"><button class="ib" aria-label="Octave down">−</button><div class="v"><b>4</b><span>octave</span></div><button class="ib" aria-label="Octave up">+</button></div>
+   <button class="sus" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 13c2 2 3.5 4 5 6 3-6 6.5-10.5 11-14"></path></svg>Sustain</button>
+  </div>
+ </section>
+ </div>
+</div></div>
+</body>
+</html>

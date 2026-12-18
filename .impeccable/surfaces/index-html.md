@@ -31,3 +31,11 @@ Which pinned direction to build (user's words, quoted):
 2. "a paper themed ui with paper elements and ink test"
 3. "a classic plain tuner app ui"
 Direction contract (seed: none (pinned)) is written once one is chosen.
+
+## Round 2 (12 directions)
+Asked: notes and interval read with equal weight. Must not be hard to read at a distance, busy, gimmicky, or plain.
+Roll: SEED REFERENCE seed:00f545280005f352, assigned index 5.
+Grounded list (string players' world, by resonance): 1 Henle urtext cover, 2 luthier's maker label, 3 Chladni plates, 4 string-envelope silk windings, 5 velvet violin case lining (assigned), 6 orchestra pit stand lights, 7 riso-printed practice log.
+Challengers: metro typographic tiles (competitive), labanotation score (competitive), Saville pulsar sleeve (competitive), character goods catalog (declined: audience), boarding pass and gate board (declined: both axes), Ikeda datamatics (declined: both axes; raise kept: strict black-white data density for numerals).
+User-pinned: "anime", "sketchbook", "modern".
+Round shown on the Tritone UI drafts canvas (decision page is unreachable from the cloud session).

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tritone, dance score draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.app{height:100vh;min-height:600px;container-type:inline-size}
+.in{position:relative;height:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;overflow:hidden}
+.in *{box-sizing:border-box}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.top{position:relative;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px}
+.top h1{margin:0;flex:none;line-height:1}
+.top .st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.heads{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.h{padding:10px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.nn{display:flex;align-items:flex-end;line-height:.9;font-size:clamp(56px,16cqi,96px)}
+.nn .o{font-size:.36em;margin:0 0 .06em 3px;line-height:1}
+.nums{display:flex;gap:14px;margin-top:6px}
+.nums div{display:flex;flex-direction:column}
+.nums .v{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.nums .kl{font-size:12px;margin-top:4px}
+.gr{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0}
+.gw{position:relative;overflow:hidden;min-height:0}
+.gw svg.t{position:absolute;inset:0;width:100%;height:100%}
+.gw .ax{position:absolute;left:8px;right:8px;bottom:6px;display:flex;justify-content:space-between;font-size:12px}
+.iv{position:relative;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 14px}
+.iv .nm{font-size:24px;line-height:1.05}
+.iv .viz{grid-column:1/-1}
+.mt{grid-column:1/-1;display:flex;gap:16px;font-size:14px;flex-wrap:wrap}
+.pad{position:relative;padding:12px 12px 16px;display:flex;flex-direction:column;gap:6px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.k{height:48px;font-size:18px}
+.row{display:flex;gap:6px}
+.oct{flex:1;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 4px}
+.oct .v{text-align:center;line-height:1}
+.oct .v span{display:block;font-size:11px;margin-top:3px}
+.sus{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:10px}
+.side{display:contents}
+@container (min-width:900px){
+ .in{grid-template-columns:repeat(2,minmax(0,1fr)) 420px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .top{grid-column:1/-1}
+ .heads{grid-column:1/3;grid-row:2}
+ .iv{grid-column:3;grid-row:2;align-content:center;padding:16px 20px}
+ .iv .nm{font-size:30px}
+ .gr{grid-column:1/-1;grid-row:3}
+ .pad{grid-column:1/-1;grid-row:4;flex-direction:row;align-items:stretch}
+ .keys{flex:1;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .row{flex:0 0 400px}
+ .k,.oct,.sus{height:56px}
+}
+@media (prefers-reduced-motion:reduce){.in *{animation:none!important;transition:none!important}}
+
+.in{background:#fff;color:#111;font-family:'Schibsted Grotesk',sans-serif}
+.top{border-bottom:2px solid #111}
+.top h1{font-weight:800;font-size:22px}
+.top .st{color:#555;font-size:13px;padding-left:6px}
+.go{background:#111;color:#fff}
+.nn{font-weight:800;letter-spacing:-.04em}.h1 .nn,.g1{color:#1d4ed8}.h2 .nn,.g2{color:#c2410c}.nn .o{color:#555}
+.nums .v{font-weight:800;color:#111}.nums .kl{color:#555}
+.gr{border-top:2px solid #111;border-bottom:2px solid #111}
+.gw+.gw{border-left:2px solid #111}
+.gw::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#111}
+.gw::after{content:"";position:absolute;left:0;right:0;top:0;height:calc(100% / 12);background:#ededed}
+.blk{position:absolute;z-index:1;width:18%;height:calc(100% / 12 - 6px);border:2px solid currentColor;background:#fff}
+.blk.pure{background:currentColor}
+.blk.sh{background:repeating-linear-gradient(45deg,currentColor 0 2px,#fff 2px 6px)}
+.blk.fl{background:radial-gradient(circle,currentColor 1.5px,#fff 1.9px) 0 0/6px 6px}
+.gw .ax{color:#555;z-index:2}
+.iv .nm{font-weight:800}.iv .bt{font-weight:700}
+.mt{color:#555}.mt b{color:#111}
+.lg{display:flex;gap:14px;font-size:13px;color:#333}
+.lg span{display:flex;align-items:center;gap:6px}
+.lg .blk{position:static;width:18px;height:12px;color:#111}
+.k{border:2px solid #111;font-weight:800;background:#fff}
+.k.bk{background:#f1f1f1}
+.k[aria-pressed=true]{background:#111;color:#fff}
+.oct{border:2px solid #111}.oct .v b{font-weight:800;font-size:20px}.oct .v span{color:#555}
+.sus{border:2px solid #111;font-weight:800}
+.sd{width:10px;height:10px;background:#111}
+@container (min-width:900px){.iv{border-left:2px solid #111}}
+</style>
+</head>
+<body>
+<div class="app"><div class="in">
+ <header class="top">
+  <h1>Tritone.</h1>
+  <div class="st">A4 440 · Equal</div>
+  <button class="ib set" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"></path><circle cx="15" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></button>
+  <button class="ib go" aria-label="Pause listening"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"></rect><rect x="14" y="4" width="5" height="16" rx="1"></rect></svg></button>
+ </header>
+ <section class="heads">
+  <div class="h h1"><div class="nn">D<span class="o">4</span></div><div class="nums"><div><span class="v">−3.0</span><span class="kl">cents</span></div><div><span class="v">293.15</span><span class="kl">Hz</span></div></div></div>
+  <div class="h h2"><div class="nn">A<span class="o">4</span></div><div class="nums"><div><span class="v">+2.0</span><span class="kl">cents</span></div><div><span class="v">440.51</span><span class="kl">Hz</span></div></div></div>
+ </section>
+ <section class="gr" aria-label="Pitch over the last few seconds">
+  <div class="gw g1"><i class="blk pure" style="left:calc(47.0% - 9%);top:calc(0 * 100% / 12 + 3px)"></i><i class="blk pure" style="left:calc(47.0% - 9%);top:calc(1 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(46.1% - 9%);top:calc(2 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(45.7% - 9%);top:calc(3 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(42.6% - 9%);top:calc(4 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(40.3% - 9%);top:calc(5 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(37.7% - 9%);top:calc(6 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(38.6% - 9%);top:calc(7 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(42.1% - 9%);top:calc(8 * 100% / 12 + 3px)"></i><i class="blk fl" style="left:calc(45.8% - 9%);top:calc(9 * 100% / 12 + 3px)"></i><i class="blk pure" style="left:calc(48.5% - 9%);top:calc(10 * 100% / 12 + 3px)"></i><i class="blk pure" style="left:calc(50.0% - 9%);top:calc(11 * 100% / 12 + 3px)"></i><div class="ax"><span>−50</span><span class="tn">D4</span><span>+50</span></div></div>
+  <div class="gw g2"><i class="blk pure" style="left:calc(52.0% - 9%);top:calc(0 * 100% / 12 + 3px)"></i><i class="blk pure" style="left:calc(52.0% - 9%);top:calc(1 * 100% / 12 + 3px)"></i><i class="blk pure" style="left:calc(52.1% - 9%);top:calc(2 * 100% / 12 + 3px)"></i><i class="blk sh" style="left:calc(53.6% - 9%);top:calc(3 * 100% / 12 + 3px)"></i><i class="blk sh" style="left:calc(56.4% - 9%);top:calc(4 * 100% / 12 + 3px)"></i><i class="blk sh" style="left:calc(58.7% - 9%);top:calc(5 * 100% / 12 + 3px)"></i><i class="blk sh" style="left:calc(60.7% - 9%);top:calc(6 * 100% / 12 + 3px)"></i><i class="blk sh" style="left:calc(58.4% - 9%);top:calc(7 * 100% / 12 + 3px)"></i><i class="blk sh" style="left:calc(56.3% - 9%);top:calc(8 * 100% / 12 + 3px)"></i><i class="blk sh" style="left:calc(54.1% - 9%);top:calc(9 * 100% / 12 + 3px)"></i><i class="blk pure" style="left:calc(52.5% - 9%);top:calc(10 * 100% / 12 + 3px)"></i><i class="blk pure" style="left:calc(51.0% - 9%);top:calc(11 * 100% / 12 + 3px)"></i><div class="ax"><span>−50</span><span class="tn">A4</span><span>+50</span></div></div>
+ </section>
+ <div class="side">
+ <section class="iv">
+  <div class="nm">Perfect fifth</div><div class="bt">1.6 beats/s</div><div class="viz lg"><span><i class="blk pure"></i>in tune</span><span><i class="blk sh"></i>sharp</span><span><i class="blk fl"></i>flat</span></div>
+  <div class="mt"><span>pure <b>+3.0¢</b></span><span>equal <b>+5.0¢</b></span><span>3:2</span></div>
+ </section>
+ <section class="pad" aria-label="Reference tones">
+  <div class="keys"><button class="k">C</button><button class="k bk">C♯</button><button class="k">D</button><button class="k bk">E♭</button><button class="k">E</button><button class="k">F</button><button class="k bk">F♯</button><button class="k">G</button><button class="k bk">G♯</button><button class="k" aria-pressed="true">A</button><button class="k bk">B♭</button><button class="k">B</button></div>
+  <div class="row">
+   <div class="oct"><button class="ib" aria-label="Octave down">−</button><div class="v"><b>4</b><span>octave</span></div><button class="ib" aria-label="Octave up">+</button></div>
+   <button class="sus" aria-pressed="true"><i class="sd"></i>Sustain</button>
+  </div>
+ </section>
+ </div>
+</div></div>
+</body>
+</html>
