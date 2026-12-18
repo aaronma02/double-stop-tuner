@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tritone, mixtape j-card draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gochi+Hand&family=Archivo+Narrow:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.app{height:100vh;min-height:600px;container-type:inline-size}
+.in{position:relative;height:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;overflow:hidden}
+.in *{box-sizing:border-box}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+.top{position:relative;display:flex;align-items:center;gap:6px;padding:8px 8px 8px 16px}
+.top h1{margin:0;flex:none;line-height:1}
+.top .st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.heads{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.h{padding:10px 14px;display:flex;flex-direction:column;gap:4px;min-width:0}
+.nn{display:flex;align-items:flex-end;line-height:.9;font-size:clamp(56px,16cqi,96px)}
+.nn .o{font-size:.36em;margin:0 0 .06em 3px;line-height:1}
+.nums{display:flex;gap:14px;margin-top:6px}
+.nums div{display:flex;flex-direction:column}
+.nums .v{font-size:22px;line-height:1;font-variant-numeric:tabular-nums}
+.nums .kl{font-size:12px;margin-top:4px}
+.gr{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));min-height:0}
+.gw{position:relative;overflow:hidden;min-height:0}
+.gw svg.t{position:absolute;inset:0;width:100%;height:100%}
+.gw .ax{position:absolute;left:8px;right:8px;bottom:6px;display:flex;justify-content:space-between;font-size:12px}
+.iv{position:relative;display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:center;padding:10px 14px}
+.iv .nm{font-size:24px;line-height:1.05}
+.iv .viz{grid-column:1/-1}
+.mt{grid-column:1/-1;display:flex;gap:16px;font-size:14px;flex-wrap:wrap}
+.pad{position:relative;padding:12px 12px 16px;display:flex;flex-direction:column;gap:6px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.k{height:48px;font-size:18px}
+.row{display:flex;gap:6px}
+.oct{flex:1;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 4px}
+.oct .v{text-align:center;line-height:1}
+.oct .v span{display:block;font-size:11px;margin-top:3px}
+.sus{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:10px}
+.side{display:contents}
+@container (min-width:900px){
+ .in{grid-template-columns:repeat(2,minmax(0,1fr)) 420px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .top{grid-column:1/-1}
+ .heads{grid-column:1/3;grid-row:2}
+ .iv{grid-column:3;grid-row:2;align-content:center;padding:16px 20px}
+ .iv .nm{font-size:30px}
+ .gr{grid-column:1/-1;grid-row:3}
+ .pad{grid-column:1/-1;grid-row:4;flex-direction:row;align-items:stretch}
+ .keys{flex:1;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .row{flex:0 0 400px}
+ .k,.oct,.sus{height:56px}
+}
+@media (prefers-reduced-motion:reduce){.in *{animation:none!important;transition:none!important}}
+
+.in{background:#f2efe6;color:#1e3a9e;font-family:'Gochi Hand',cursive}
+.top{border-bottom:3px solid #1b1b1b;color:#1b1b1b}
+.top h1{font-size:30px;font-weight:400}
+.top .st{color:#4a4a52;font-size:16px;padding-left:8px}
+.go{background:#1b1b1b;color:#f2efe6;border-radius:6px}
+.tag{font-family:'Archivo Narrow',sans-serif;font-weight:700;font-size:12px;letter-spacing:.2em;color:#1b1b1b;border:1.5px solid #1b1b1b;align-self:flex-start;padding:1px 6px}
+.h+.h{border-left:3px solid #1b1b1b}
+.nn{font-weight:400;font-size:clamp(64px,19cqi,110px)}.h1 .nn{color:#1e3a9e}.h2 .nn{color:#c0262d}.nn .o{color:#1b1b1b}
+.nums .v{font-size:26px;color:#1b1b1b}.nums .kl{color:#4a4a52;font-size:12px;font-family:'Archivo Narrow',sans-serif;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.gr{border-top:3px solid #1b1b1b;border-bottom:3px solid #1b1b1b}
+.gw+.gw{border-left:3px solid #1b1b1b}
+.gw{background-image:linear-gradient(rgba(30,58,158,.14) 1px,transparent 1px);background-size:100% 26px}
+.gw::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(27,27,27,.45)}
+.gw .ax{color:#4a4a52;font-size:12px;font-family:'Archivo Narrow',sans-serif;font-weight:600}
+.iv .nm{font-size:30px;color:#1b1b1b}.iv .bt{color:#c0262d;font-size:21px}
+.mt{color:#4a4a52;font-size:17px}.mt b{color:#1b1b1b;font-weight:400}
+.k{background:#fffdf6;border:1.5px solid #1b1b1b;font-family:'Archivo Narrow',sans-serif;font-weight:700;font-size:19px;color:#1b1b1b}
+.k.bk{background:#e8e3d4}
+.k[aria-pressed=true]{background:#1e3a9e;color:#fff}
+.oct{border:1.5px solid #1b1b1b;background:#fffdf6;color:#1b1b1b}.oct .v b{font-size:22px;font-weight:400}.oct .v span{font-size:11px;font-family:'Archivo Narrow',sans-serif;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
+.sus{border:2px solid #c0262d;color:#c0262d;font-size:22px}
+.sd{width:20px;height:12px;border:2px solid #c0262d;border-radius:6px}
+@container (min-width:900px){.iv{border-left:3px solid #1b1b1b}.iv .nm{font-size:38px}}
+</style>
+</head>
+<body>
+<div class="app"><div class="in">
+ <header class="top">
+  <h1>Tritone.</h1>
+  <div class="st">A4 440 · equal</div>
+  <button class="ib set" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"></path><circle cx="15" cy="7" r="2"></circle><circle cx="10" cy="17" r="2"></circle></svg></button>
+  <button class="ib go" aria-label="Pause listening"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"></rect><rect x="14" y="4" width="5" height="16" rx="1"></rect></svg></button>
+ </header>
+ <section class="heads">
+  <div class="h h1"><div class="tag">SIDE A</div><div class="nn">D<span class="o">4</span></div><div class="nums"><div><span class="v">−3.0</span><span class="kl">cents</span></div><div><span class="v">293.15</span><span class="kl">Hz</span></div></div></div>
+  <div class="h h2"><div class="tag">SIDE B</div><div class="nn">A<span class="o">4</span></div><div class="nums"><div><span class="v">+2.0</span><span class="kl">cents</span></div><div><span class="v">440.51</span><span class="kl">Hz</span></div></div></div>
+ </section>
+ <section class="gr" aria-label="Pitch over the last few seconds">
+  <div class="gw g1"><svg class="t" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M47.0 0.0 L46.5 5.9 L47.5 11.8 L46.0 17.6 L47.0 23.5 L45.0 29.4 L43.0 35.3 L41.0 41.2 L40.0 47.1 L38.0 52.9 L37.0 58.8 L39.0 64.7 L41.0 70.6 L44.0 76.5 L46.0 82.4 L48.0 88.2 L49.0 94.1 L50.0 100.0" fill="none" stroke="#1e3a9e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><div class="ax"><span>−50</span><span class="tn">D4</span><span>+50</span></div></div>
+  <div class="gw g2"><svg class="t" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52.0 0.0 L52.5 5.9 L51.5 11.8 L52.0 17.6 L53.0 23.5 L54.0 29.4 L56.0 35.3 L58.0 41.2 L59.0 47.1 L61.0 52.9 L60.0 58.8 L58.0 64.7 L57.0 70.6 L55.0 76.5 L54.0 82.4 L53.0 88.2 L52.0 94.1 L51.0 100.0" fill="none" stroke="#c0262d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><div class="ax"><span>−50</span><span class="tn">A4</span><span>+50</span></div></div>
+ </section>
+ <div class="side">
+ <section class="iv">
+  <div class="nm">Perfect fifth</div><div class="bt">1.6 beats/s</div>
+  <div class="mt"><span>pure <b>+3.0¢</b></span><span>equal <b>+5.0¢</b></span><span>3:2</span></div>
+ </section>
+ <section class="pad" aria-label="Reference tones">
+  <div class="keys"><button class="k">C</button><button class="k bk">C♯</button><button class="k">D</button><button class="k bk">E♭</button><button class="k">E</button><button class="k">F</button><button class="k bk">F♯</button><button class="k">G</button><button class="k bk">G♯</button><button class="k" aria-pressed="true">A</button><button class="k bk">B♭</button><button class="k">B</button></div>
+  <div class="row">
+   <div class="oct"><button class="ib" aria-label="Octave down">−</button><div class="v"><b>4</b><span>octave</span></div><button class="ib" aria-label="Octave up">+</button></div>
+   <button class="sus" aria-pressed="true"><i class="sd"></i>Sustain</button>
+  </div>
+ </section>
+ </div>
+</div></div>
+</body>
+</html>

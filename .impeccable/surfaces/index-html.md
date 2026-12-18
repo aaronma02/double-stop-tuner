@@ -39,3 +39,10 @@ Grounded list (string players' world, by resonance): 1 Henle urtext cover, 2 lut
 Challengers: metro typographic tiles (competitive), labanotation score (competitive), Saville pulsar sleeve (competitive), character goods catalog (declined: audience), boarding pass and gate board (declined: both axes), Ikeda datamatics (declined: both axes; raise kept: strict black-white data density for numerals).
 User-pinned: "anime", "sketchbook", "modern".
 Round shown on the Tritone UI drafts canvas (decision page is unreachable from the cloud session).
+
+## Round 3 (14 directions)
+User asked for more after round 2 (recorded as a re-roll); asked for Japan-, China- and Korea-inspired directions.
+Re-roll 1, assigned index 5. New grounded list: 1 flamed maple back, 2 bow frog (ebony, pearl eye), 3 rosin cake, 4 practice-room door, 5 ebony fingerboard with finger tapes (assigned), 6 festival programme, 7 etude book.
+Challengers: split-flap board (competitive), Crouwel grid specimen (competitive), star atlas (competitive), cassette j-card (competitive), Japanese high-density web (declined: user rules out busy), vertical video feed (declined: both axes).
+User-pinned: Japan (aizome and sashiko), China (blue-and-white porcelain), Korea (bojagi patchwork).
+Extra directions: jazz sleeve, stained glass, Art Deco hall, 8-bit game, Talavera tile, herbarium sheet.
