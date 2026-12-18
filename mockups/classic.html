@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tritone, classic tuner draft</title>
+<style>
+body{margin:0;background:#f3f4f6}
+.app{height:100vh;min-height:640px;container-type:inline-size}
+.in{height:100%;box-sizing:border-box;background:#f3f4f6;color:#111827;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;gap:10px;padding:0 12px 14px;overflow:hidden}
+.in *{box-sizing:border-box}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible+span{outline:3px solid #2563eb;outline-offset:2px}
+.card{background:#fff;border-radius:14px;box-shadow:0 1px 2px rgba(17,24,39,.06),0 2px 8px rgba(17,24,39,.04)}
+.top{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:8px 0 0 4px}
+.top h1{flex:1;margin:0;font-size:20px;font-weight:700}
+.top .sub{font-size:13px;color:#5b6270;font-weight:500;margin-left:8px}
+.ib{width:44px;height:44px;display:grid;place-items:center;color:#4b5563}
+.go{height:40px;padding:0 16px;border-radius:20px;background:#111827;color:#fff;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.heads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.g{padding:10px 10px 12px;display:flex;flex-direction:column;align-items:center}
+.g svg{width:100%;height:auto;display:block;font-family:inherit}
+.g .nm{font-size:52px;font-weight:700;line-height:1;letter-spacing:-.03em;display:flex;align-items:flex-start;margin-top:2px}
+.g .o{font-size:20px;font-weight:600;color:#5b6270;align-self:flex-end;margin:0 0 4px 1px}
+.lab{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;font-weight:600}
+.lab i{width:8px;height:8px;border-radius:50%}
+.nums{display:flex;gap:12px;margin-top:6px;font-size:13px;color:#5b6270;font-variant-numeric:tabular-nums}
+.nums b{color:#111827;font-size:15px}
+.gr{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));gap:8px;min-height:0}
+.st{position:relative;overflow:hidden}
+.st svg{position:absolute;inset:0;width:100%;height:100%}
+.st .mid{position:absolute;left:0;right:0;top:50%;border-top:1px dashed #d1d5db}
+.st .cap{position:absolute;left:10px;top:7px;font-size:12px;font-weight:600;color:#5b6270}
+.st .y1,.st .y2{position:absolute;right:8px;font-size:11px;color:#5b6270} .st .y1{top:6px} .st .y2{bottom:6px}
+.iv{padding:12px 14px;display:grid;grid-template-columns:minmax(0,1.8fr) repeat(3,minmax(0,1fr));gap:8px;align-items:end}
+.iv .k2{font-size:12px;color:#5b6270} .iv .v{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.pad{display:flex;flex-direction:column;gap:8px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.k{height:44px;border-radius:10px;background:#fff;font-size:16px;font-weight:600;box-shadow:0 1px 2px rgba(17,24,39,.08)}
+.k.bk{background:#e5e7eb}
+.k[aria-pressed=true]{background:#111827;color:#fff}
+.row{display:flex;gap:8px}
+.oct{flex:1;display:flex;align-items:center;justify-content:space-between;height:44px;padding:0 4px;font-size:15px;font-weight:600}
+.sw{flex:1;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 10px 0 14px;font-size:15px;font-weight:600}
+.tg{position:relative;width:44px;height:26px;border-radius:13px;background:#16a34a}
+.tg input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+.tg span{position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25)}
+@container (min-width: 900px){
+ .in{grid-template-columns:repeat(2,minmax(0,1fr)) 400px;grid-template-rows:auto auto minmax(0,1fr) auto;gap:14px;padding:0 20px 18px}
+ .side{display:contents}
+ .heads{grid-column:1/3;grid-row:2;gap:14px}
+ .g{flex-direction:row;flex-wrap:wrap;justify-content:center;column-gap:20px}
+ .g svg{width:220px} .g .nm{font-size:76px}
+ .g .txt{display:flex;flex-direction:column;align-items:flex-start}
+ .iv{grid-column:3;grid-row:2;grid-template-columns:repeat(3,minmax(0,1fr));align-content:center;gap:14px 10px;padding:18px 20px}
+ .iv>div:first-child{grid-column:1/-1} .iv>div:first-child .v{font-size:28px}
+ .gr{grid-column:1/-1;grid-row:3;grid-template-rows:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+ .pad{grid-column:1/-1;grid-row:4;flex-direction:row}
+ .keys{flex:1;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .row{flex:0 0 400px}
+ .k,.oct,.sw{height:52px}
+}
+@container (max-width: 899px){ .side{display:contents} }
+</style>
+</head>
+<body>
+<div class="app"><div class="in">
+ <header class="top">
+  <h1>Tritone<span class="sub">A4 = 440 Hz · Equal</span></h1>
+  <button class="ib" aria-label="Settings"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"></path></svg></button>
+  <button class="go"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"></rect><rect x="14" y="4" width="5" height="16" rx="1"></rect></svg>Pause</button>
+ </header>
+ <section class="heads"><div class="card g"><svg viewBox="0 0 160 92" role="img" aria-label="D4, −3.0 cents"><line x1="19.4" y1="51.0" x2="28.9" y2="56.5" stroke="#4b5563" stroke-width="1.6"></line><line x1="23.4" y1="44.9" x2="26.6" y2="47.2" stroke="#9ca3af" stroke-width="1"></line><line x1="28.0" y1="39.2" x2="33.2" y2="43.8" stroke="#9ca3af" stroke-width="1"></line><line x1="33.2" y1="34.0" x2="35.8" y2="37.0" stroke="#9ca3af" stroke-width="1"></line><line x1="38.9" y1="29.4" x2="43.0" y2="35.0" stroke="#9ca3af" stroke-width="1"></line><line x1="45.0" y1="25.4" x2="50.5" y2="34.9" stroke="#4b5563" stroke-width="1.6"></line><line x1="51.5" y1="22.1" x2="54.4" y2="28.4" stroke="#9ca3af" stroke-width="1"></line><line x1="58.4" y1="19.4" x2="59.6" y2="23.2" stroke="#9ca3af" stroke-width="1"></line><line x1="65.4" y1="17.5" x2="66.9" y2="24.4" stroke="#9ca3af" stroke-width="1"></line><line x1="72.7" y1="16.4" x2="73.1" y2="20.4" stroke="#9ca3af" stroke-width="1"></line><line x1="80.0" y1="16.0" x2="80.0" y2="27.0" stroke="#4b5563" stroke-width="1.6"></line><line x1="87.3" y1="16.4" x2="86.9" y2="20.4" stroke="#9ca3af" stroke-width="1"></line><line x1="94.6" y1="17.5" x2="93.1" y2="24.4" stroke="#9ca3af" stroke-width="1"></line><line x1="101.6" y1="19.4" x2="100.4" y2="23.2" stroke="#9ca3af" stroke-width="1"></line><line x1="108.5" y1="22.1" x2="105.6" y2="28.4" stroke="#9ca3af" stroke-width="1"></line><line x1="115.0" y1="25.4" x2="109.5" y2="34.9" stroke="#4b5563" stroke-width="1.6"></line><line x1="121.1" y1="29.4" x2="117.0" y2="35.0" stroke="#9ca3af" stroke-width="1"></line><line x1="126.8" y1="34.0" x2="124.2" y2="37.0" stroke="#9ca3af" stroke-width="1"></line><line x1="132.0" y1="39.2" x2="126.8" y2="43.8" stroke="#9ca3af" stroke-width="1"></line><line x1="136.6" y1="44.9" x2="133.4" y2="47.2" stroke="#9ca3af" stroke-width="1"></line><line x1="140.6" y1="51.0" x2="131.1" y2="56.5" stroke="#4b5563" stroke-width="1.6"></line><path d="M72.2 11.4 A75 75 0 0 1 87.8 11.4" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round"></path><line x1="80" y1="86" x2="76.0" y2="22.1" stroke="#1d4ed8" stroke-width="2.6" stroke-linecap="round"></line><circle cx="80" cy="86" r="5" fill="#1d4ed8"></circle><text x="10" y="91" font-size="9" fill="#5b6270">−50</text><text x="135" y="91" font-size="9" fill="#5b6270">+50</text></svg>
+  <div class="nm">D<span class="o">4</span></div>
+  <div class="lab" style="color:#1d4ed8"><i style="background:#1d4ed8"></i>Slightly flat</div>
+  <div class="nums"><span><b>−3.0</b> ¢</span><span><b>293.15</b> Hz</span></div></div><div class="card g"><svg viewBox="0 0 160 92" role="img" aria-label="A4, +2.0 cents"><line x1="19.4" y1="51.0" x2="28.9" y2="56.5" stroke="#4b5563" stroke-width="1.6"></line><line x1="23.4" y1="44.9" x2="26.6" y2="47.2" stroke="#9ca3af" stroke-width="1"></line><line x1="28.0" y1="39.2" x2="33.2" y2="43.8" stroke="#9ca3af" stroke-width="1"></line><line x1="33.2" y1="34.0" x2="35.8" y2="37.0" stroke="#9ca3af" stroke-width="1"></line><line x1="38.9" y1="29.4" x2="43.0" y2="35.0" stroke="#9ca3af" stroke-width="1"></line><line x1="45.0" y1="25.4" x2="50.5" y2="34.9" stroke="#4b5563" stroke-width="1.6"></line><line x1="51.5" y1="22.1" x2="54.4" y2="28.4" stroke="#9ca3af" stroke-width="1"></line><line x1="58.4" y1="19.4" x2="59.6" y2="23.2" stroke="#9ca3af" stroke-width="1"></line><line x1="65.4" y1="17.5" x2="66.9" y2="24.4" stroke="#9ca3af" stroke-width="1"></line><line x1="72.7" y1="16.4" x2="73.1" y2="20.4" stroke="#9ca3af" stroke-width="1"></line><line x1="80.0" y1="16.0" x2="80.0" y2="27.0" stroke="#4b5563" stroke-width="1.6"></line><line x1="87.3" y1="16.4" x2="86.9" y2="20.4" stroke="#9ca3af" stroke-width="1"></line><line x1="94.6" y1="17.5" x2="93.1" y2="24.4" stroke="#9ca3af" stroke-width="1"></line><line x1="101.6" y1="19.4" x2="100.4" y2="23.2" stroke="#9ca3af" stroke-width="1"></line><line x1="108.5" y1="22.1" x2="105.6" y2="28.4" stroke="#9ca3af" stroke-width="1"></line><line x1="115.0" y1="25.4" x2="109.5" y2="34.9" stroke="#4b5563" stroke-width="1.6"></line><line x1="121.1" y1="29.4" x2="117.0" y2="35.0" stroke="#9ca3af" stroke-width="1"></line><line x1="126.8" y1="34.0" x2="124.2" y2="37.0" stroke="#9ca3af" stroke-width="1"></line><line x1="132.0" y1="39.2" x2="126.8" y2="43.8" stroke="#9ca3af" stroke-width="1"></line><line x1="136.6" y1="44.9" x2="133.4" y2="47.2" stroke="#9ca3af" stroke-width="1"></line><line x1="140.6" y1="51.0" x2="131.1" y2="56.5" stroke="#4b5563" stroke-width="1.6"></line><path d="M72.2 11.4 A75 75 0 0 1 87.8 11.4" fill="none" stroke="#16a34a" stroke-width="4" stroke-linecap="round"></path><line x1="80" y1="86" x2="82.7" y2="22.1" stroke="#c2410c" stroke-width="2.6" stroke-linecap="round"></line><circle cx="80" cy="86" r="5" fill="#c2410c"></circle><text x="10" y="91" font-size="9" fill="#5b6270">−50</text><text x="135" y="91" font-size="9" fill="#5b6270">+50</text></svg>
+  <div class="nm">A<span class="o">4</span></div>
+  <div class="lab" style="color:#c2410c"><i style="background:#c2410c"></i>Slightly sharp</div>
+  <div class="nums"><span><b>+2.0</b> ¢</span><span><b>440.51</b> Hz</span></div></div></section>
+ <section class="gr" aria-label="Pitch over the last few seconds"><div class="card st"><div class="mid"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 50.0 L5.9 51.0 L11.8 52.0 L17.6 54.0 L23.5 56.0 L29.4 59.0 L35.3 61.0 L41.2 63.0 L47.1 62.0 L52.9 60.0 L58.8 59.0 L64.7 57.0 L70.6 55.0 L76.5 53.0 L82.4 54.0 L88.2 52.5 L94.1 53.5 L100.0 53.0" fill="none" stroke="#1d4ed8" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><span class="cap">D4 · last 6 s</span><span class="y1">+50</span><span class="y2">−50</span></div><div class="card st"><div class="mid"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M0.0 49.0 L5.9 48.0 L11.8 47.0 L17.6 46.0 L23.5 45.0 L29.4 43.0 L35.3 42.0 L41.2 40.0 L47.1 39.0 L52.9 41.0 L58.8 42.0 L64.7 44.0 L70.6 46.0 L76.5 47.0 L82.4 48.0 L88.2 48.5 L94.1 47.5 L100.0 48.0" fill="none" stroke="#c2410c" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><span class="cap">A4 · last 6 s</span><span class="y1">+50</span><span class="y2">−50</span></div></section>
+ <div class="side">
+ <section class="card iv">
+  <div><div class="k2">Interval</div><div class="v">Perfect fifth</div></div>
+  <div><div class="k2">Pure</div><div class="v">+3.0¢</div></div>
+  <div><div class="k2">Equal</div><div class="v">+5.0¢</div></div>
+  <div><div class="k2">Beats</div><div class="v">1.6/s</div></div>
+ </section>
+ <section class="pad" aria-label="Reference tones">
+  <div class="keys"><button class="k">C</button><button class="k bk">C♯</button><button class="k">D</button><button class="k bk">E♭</button><button class="k">E</button><button class="k">F</button><button class="k bk">F♯</button><button class="k">G</button><button class="k bk">G♯</button><button class="k" aria-pressed="true">A</button><button class="k bk">B♭</button><button class="k">B</button></div>
+  <div class="row">
+   <div class="card oct" role="group" aria-label="Octave"><button class="ib" aria-label="Octave down">−</button>Octave 4<button class="ib" aria-label="Octave up">+</button></div>
+   <label class="card sw">Sustain<span class="tg"><input type="checkbox" checked><span></span></span></label>
+  </div>
+ </section>
+ </div>
+</div></div>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tritone, paper and ink draft</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Architects+Daughter&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#d6e2cb}
+.app{height:100vh;min-height:640px;container-type:inline-size}
+.in{--pp:#e3ecd9;--pl:#f3f7ee;--gl:rgba(74,140,84,.16);--gh:rgba(74,140,84,.32);--b:#1d3fa3;--o:#9a4512;--t:#1d2420;--u:#4d5a50;position:relative;height:100%;box-sizing:border-box;background:var(--pp);color:var(--t);font-family:'Courier Prime',monospace;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;overflow:hidden}
+.in *{box-sizing:border-box}
+.grain{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;mix-blend-mode:multiply;opacity:.55}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible{outline:2px dashed var(--b);outline-offset:3px}
+.hand{font-family:'Architects Daughter',cursive}
+.top{position:relative;grid-column:1/-1;display:flex;align-items:stretch;border-bottom:1.5px solid #3f6b45;background:var(--pl)}
+.top h1{margin:0;padding:8px 14px 6px;font-family:'Young Serif',serif;font-weight:400;font-size:28px;line-height:1.1;border-right:1px solid #3f6b45}
+.tb{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));font-size:11px;color:var(--u)}
+.tb div{padding:4px 8px;border-right:1px solid #9ab59a;display:flex;flex-direction:column;justify-content:center;line-height:1.15}
+.tb b{font-family:'Architects Daughter',cursive;font-weight:400;font-size:15px;color:var(--b)}
+.tb .x{display:none}
+.ib{width:46px;display:grid;place-items:center}
+.go{background:var(--b);color:var(--pl)}
+.perf{position:absolute;left:0;right:0;bottom:-7px;height:4px;background-image:radial-gradient(circle,#b9cdb2 0 1.6px,transparent 2px);background-size:9px 4px}
+.heads{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:12px 6px 4px}
+.h{padding:0 10px}
+.nn{font-family:'Young Serif',serif;font-size:clamp(58px,17cqi,96px);line-height:.95;display:flex;align-items:flex-start}
+.nn .o{font-size:.34em;align-self:flex-end;margin:0 0 .1em 3px;color:var(--u);line-height:1}
+.nums{display:flex;gap:14px;margin-top:10px}
+.nums div{display:flex;flex-direction:column}
+.nums .v{font-size:22px;font-weight:700;line-height:1;color:var(--t)}
+.nums .kl{font-family:'Architects Daughter',cursive;font-size:14px;color:var(--u)}
+.gr{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:8px 14px 12px;min-height:0}
+.sh{position:relative;background-color:var(--pl);background-image:linear-gradient(var(--gh) 1px,transparent 1px),linear-gradient(90deg,var(--gh) 1px,transparent 1px),linear-gradient(var(--gl) 1px,transparent 1px),linear-gradient(90deg,var(--gl) 1px,transparent 1px);background-size:100% 50px,20% 100%,100% 10px,4% 100%;background-position:-1px -1px;box-shadow:0 1px 1px rgba(40,60,40,.18),0 8px 18px -6px rgba(40,60,40,.22)}
+.sh:nth-child(1){transform:rotate(-.5deg)} .sh:nth-child(2){transform:rotate(.4deg)}
+.sh .ln{position:absolute;top:0;bottom:0;left:50%;width:0;border-left:1.5px solid rgba(29,36,32,.55)}
+.sh svg{position:absolute;inset:0;width:100%;height:100%}
+.nib{position:absolute;top:0;width:9px;height:9px;border-radius:50%;transform:translate(-50%,-30%)}
+.sh .ax{position:absolute;left:6px;right:6px;bottom:4px;display:flex;justify-content:space-between;font-size:12px;color:var(--u)}
+.iv{position:relative;margin:0 14px;padding:10px 0 12px;border-top:1.5px solid #3f6b45;display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:center}
+.iv .nm{font-family:'Young Serif',serif;font-size:26px;line-height:1.1}
+.ans{border:2px solid var(--o);padding:3px 10px 2px;color:var(--o);font-family:'Architects Daughter',cursive;font-size:19px;transform:rotate(-1.5deg);position:relative}
+.ans::after{content:'';position:absolute;inset:-4px -3px -3px -5px;border:1.2px solid var(--o);transform:rotate(2.2deg);opacity:.7}
+.mt{grid-column:1/-1;display:flex;gap:16px;font-size:14px;color:var(--u)}
+.mt b{color:var(--t)}
+.pad{position:relative;padding:12px 14px 16px;display:flex;flex-direction:column;gap:8px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.k{position:relative;height:48px;background:var(--pl);border:1px solid #8fae8f;border-radius:2px 2px 8px 8px;font-family:'Young Serif',serif;font-size:19px;box-shadow:0 1px 1px rgba(40,60,40,.2),0 3px 6px -2px rgba(40,60,40,.2)}
+.k::before{content:'';position:absolute;top:5px;left:50%;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:var(--pp);box-shadow:inset 0 1px 1px rgba(40,60,40,.35)}
+.k.bk{background:#dde7d2}
+.k[aria-pressed=true]{background:var(--b);border-color:var(--b);color:var(--pl)}
+.row{display:flex;gap:8px}
+.oct{flex:1;display:flex;align-items:center;justify-content:space-between;height:48px;padding:0 6px;border:1px solid #8fae8f;background:var(--pl);border-radius:4px}
+.oct .v{text-align:center;line-height:1} .oct .v b{font-family:'Young Serif',serif;font-weight:400;font-size:21px} .oct .v span{display:block;font-family:'Architects Daughter',cursive;font-size:13px;color:var(--u)}
+.sus{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--o);border-radius:4px;color:var(--o);font-family:'Architects Daughter',cursive;font-size:19px}
+@container (min-width: 900px){
+ .in{grid-template-columns:repeat(2,minmax(0,1fr)) 420px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .tb{grid-template-columns:repeat(4,minmax(0,1fr))} .tb .x{display:flex}
+ .side{display:contents}
+ .heads{grid-column:1/3;grid-row:2;padding:16px 10px 6px}
+ .iv{grid-column:3;grid-row:2;margin:16px 20px 6px 0;border:1.5px solid #3f6b45;background:var(--pl);padding:14px 18px;align-content:center}
+ .iv .nm{font-size:32px}
+ .gr{grid-column:1/-1;grid-row:3;gap:18px;padding:10px 20px 14px}
+ .pad{grid-column:1/-1;grid-row:4;flex-direction:row;padding:10px 20px 18px}
+ .keys{flex:1;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .row{flex:0 0 400px}
+ .k,.oct,.sus{height:58px}
+}
+@container (max-width: 899px){ .side{display:contents} }
+</style>
+</head>
+<body>
+<div class="app"><div class="in">
+ <svg class="grain" aria-hidden="true"><filter id="g"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="3" seed="7"></feTurbulence><feColorMatrix values="0 0 0 0 .25  0 0 0 0 .35  0 0 0 0 .25  0 0 0 .2 0"></feColorMatrix></filter><rect width="100%" height="100%" filter="url(#g)"></rect></svg>
+ <header class="top">
+  <h1>Tritone.</h1>
+  <div class="tb"><div>A4<b>440 Hz</b></div><div>TUNING<b>Equal</b></div><div class="x">KEY<b>C major</b></div><div class="x">STATUS<b>Listening</b></div></div>
+  <button class="ib" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 6.5h9.5M17.5 6.5H20M4 12h4.5M12.5 12H20M4 17.5h11M19 17.5h1"></path><circle cx="15.5" cy="6.5" r="2"></circle><circle cx="10.5" cy="12" r="2"></circle><circle cx="17" cy="17.5" r="2"></circle></svg></button>
+  <button class="ib go" aria-label="Pause listening"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1"></rect><rect x="14" y="4" width="5" height="16" rx="1"></rect></svg></button>
+  <div class="perf"></div>
+ </header>
+ <section class="heads">
+  <div class="h"><div class="nn" style="color:var(--b)">D<span class="o">4</span></div><div class="nums"><div><span class="v">−3.0</span><span class="kl">cents</span></div><div><span class="v">293.15</span><span class="kl">hertz</span></div></div></div>
+  <div class="h"><div class="nn" style="color:var(--o)">A<span class="o">4</span></div><div class="nums"><div><span class="v">+2.0</span><span class="kl">cents</span></div><div><span class="v">440.51</span><span class="kl">hertz</span></div></div></div>
+ </section>
+ <section class="gr" aria-label="Pitch over the last few seconds">
+  <div class="sh"><div class="ln"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M47.0 0.0 L46.5 5.9 L47.5 11.8 L46.0 17.6 L47.0 23.5 L45.0 29.4 L43.0 35.3 L41.0 41.2 L40.0 47.1 L38.0 52.9 L37.0 58.8 L39.0 64.7 L41.0 70.6 L44.0 76.5 L46.0 82.4 L48.0 88.2 L49.0 94.1 L50.0 100.0" fill="none" stroke="#1d3fa3" stroke-opacity=".22" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path><path d="M47.0 0.0 L46.5 5.9 L47.5 11.8 L46.0 17.6 L47.0 23.5 L45.0 29.4 L43.0 35.3 L41.0 41.2 L40.0 47.1 L38.0 52.9 L37.0 58.8 L39.0 64.7 L41.0 70.6 L44.0 76.5 L46.0 82.4 L48.0 88.2 L49.0 94.1 L50.0 100.0" fill="none" stroke="#1d3fa3" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><b class="nib" style="left:47.0%;background:#1d3fa3"></b><div class="ax hand"><span>−50</span><span>D4</span><span>+50</span></div></div>
+  <div class="sh"><div class="ln"></div><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M52.0 0.0 L52.5 5.9 L51.5 11.8 L52.0 17.6 L53.0 23.5 L54.0 29.4 L56.0 35.3 L58.0 41.2 L59.0 47.1 L61.0 52.9 L60.0 58.8 L58.0 64.7 L57.0 70.6 L55.0 76.5 L54.0 82.4 L53.0 88.2 L52.0 94.1 L51.0 100.0" fill="none" stroke="#9a4512" stroke-opacity=".22" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path><path d="M52.0 0.0 L52.5 5.9 L51.5 11.8 L52.0 17.6 L53.0 23.5 L54.0 29.4 L56.0 35.3 L58.0 41.2 L59.0 47.1 L61.0 52.9 L60.0 58.8 L58.0 64.7 L57.0 70.6 L55.0 76.5 L54.0 82.4 L53.0 88.2 L52.0 94.1 L51.0 100.0" fill="none" stroke="#9a4512" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"></path></svg><b class="nib" style="left:52.0%;background:#9a4512"></b><div class="ax hand"><span>−50</span><span>A4</span><span>+50</span></div></div>
+ </section>
+ <div class="side">
+ <section class="iv">
+  <div class="nm">Perfect fifth</div><div class="ans">1.6 beats/s</div>
+  <div class="mt"><span>pure <b>+3.0¢</b></span><span>equal <b>+5.0¢</b></span><span>3 : 2</span></div>
+ </section>
+ <section class="pad" aria-label="Reference tones">
+  <div class="keys"><button class="k">C</button><button class="k bk">C♯</button><button class="k">D</button><button class="k bk">E♭</button><button class="k">E</button><button class="k">F</button><button class="k bk">F♯</button><button class="k">G</button><button class="k bk">G♯</button><button class="k" aria-pressed="true">A</button><button class="k bk">B♭</button><button class="k">B</button></div>
+  <div class="row">
+   <div class="oct"><button class="ib" style="height:44px" aria-label="Octave down">−</button><div class="v"><b>4</b><span>octave</span></div><button class="ib" style="height:44px" aria-label="Octave up">+</button></div>
+   <button class="sus" aria-pressed="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 13c2 2 3.5 4 5 6 3-6 6.5-10.5 11-14"></path></svg>Sustain</button>
+  </div>
+ </section>
+ </div>
+</div></div>
+</body>
+</html>
