@@ -46,3 +46,14 @@ Re-roll 1, assigned index 5. New grounded list: 1 flamed maple back, 2 bow frog 
 Challengers: split-flap board (competitive), Crouwel grid specimen (competitive), star atlas (competitive), cassette j-card (competitive), Japanese high-density web (declined: user rules out busy), vertical video feed (declined: both axes).
 User-pinned: Japan (aizome and sashiko), China (blue-and-white porcelain), Korea (bojagi patchwork).
 Extra directions: jazz sleeve, stained glass, Art Deco hall, 8-bit game, Talavera tile, herbarium sheet.
+
+## Decision
+User chose round 2, grounded candidate 7, riso-printed practice log ("ok lets go with riso practice log implement it pls").
+
+## Direction contract
+THESIS: A tuner printed like a riso practice log: two pitch lines overprinted in blue and red on cream stock, under fluorescent pink fields, with readouts big enough to read from the music stand.
+OWN-WORLD: Riso zine and practice-log printing. The world supplies the type (Archivo, heavy 800 for anything read at a distance), a limited ink palette (midnight #1d1d4f, blue #006aa8, red #d0303a, fluorescent pink #ff48b0 on cream #f3efe6), paper grain, halftone dot fields, square corners and 2px ink rules. Layout and controls stay standard Operate: nothing is hidden behind the world.
+STORY: Open, play: the note names land in blue and red, each graph draws its pitch line as a two-ink overprint, the pink interval panel names the interval and how far it is from pure and from the tuning. Tap a key on the pad to hear a reference tone.
+FIRST VIEWPORT: Pink masthead (wordmark, status, settings, start/pause); the two note readouts; two halftone graphs; the pink interval panel; the 12-key pad with octave and Sustain. Desktop (≥900px): readouts and interval panel side by side, graphs full width, pad in one row.
+FORM: Grounded list position 7 (riso-printed practice log), round 2, seed:00f545280005f352. Signature move: misregistered two-ink overprint on each pitch line (main ink plus a thin second ink offset 2px by 1.5px, multiply). Light only: a riso print has no dark edition.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

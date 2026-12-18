@@ -3,105 +3,141 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#ff48b0">
 <title>Tritone</title>
 <meta name="description" content="Tritone is a polyphonic tuner for stringed instruments. It tunes single notes and any two notes at once (double stops), including octaves, graphs each note's pitch over time, and shows how pure the interval is.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;
- --bg:light-dark(#ffffff,#0e0e10);--ink:light-dark(#0b0b0c,#f4f4f5);--mute:light-dark(#6b6b72,#9b9ba3);
- --line:light-dark(#e6e6ea,#26262b);--soft:light-dark(#f4f4f6,#18181b);
- --lo:light-dark(#0aa877,#34d399);--hi:light-dark(#e3176f,#ff5c9f);
- --wk:light-dark(#ffffff,#e9e9ec);--bk:light-dark(#111113,#050506);--wkt:light-dark(#3a3a40,#2a2a2f)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+/* riso practice log: a limited ink set on cream stock */
+:root{color-scheme:light;
+ --paper:#f3efe6;--ink:#1d1d4f;--mute:#4f4f7c;--pink:#ff48b0;
+ --lo:#006aa8;--hi:#d0303a;--lo2:#ff48b0;--hi2:#006aa8;
+ --tint:rgba(0,120,191,.14);--rule:2px solid var(--ink);
+ --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .3 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px;border-radius:8px}
-.app{height:100dvh;max-width:980px;margin:0 auto;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto auto;
- padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body{margin:0;background:var(--grain),var(--paper);color:var(--ink);font:500 16px/1.4 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+::selection{background:var(--pink);color:var(--ink)}
+button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;padding:0}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
+ padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 
-/* top bar */
-.top{display:flex;align-items:center;gap:6px;padding:8px 12px 4px}
-.top .t{flex:1;min-width:0}
-.top h1{font:800 17px/1.2 Inter,sans-serif;margin:0;letter-spacing:-.01em}
-.top .st{display:none;font-size:13px;color:var(--hi);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .st.err{display:block}
-.ib{width:44px;height:44px;display:grid;place-items:center;border-radius:12px}
-.ib svg{width:26px;height:26px;fill:currentColor}
-.ib.go svg{width:30px;height:30px}
+/* masthead: a fluorescent pink field */
+.top{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px 16px;background:var(--grain),var(--pink)}
+.top h1{margin:0;flex:none;font:800 23px/1 Archivo,sans-serif;letter-spacing:.02em;text-transform:uppercase}
+.top .st{flex:1;min-width:0;padding-left:8px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top .st.err{text-transform:none;letter-spacing:0;white-space:normal;line-height:1.2}
+.ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
+.ib svg{width:22px;height:22px}
+.ib.go{background:var(--ink);color:var(--pink)}
+.ib.go svg{width:18px;height:18px;fill:currentColor}
 
 /* readouts */
-.heads{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line)}
-.head{padding:2px 12px 10px;display:flex;align-items:flex-end;gap:10px;--col:var(--lo)}
-.head+.head{border-left:1px solid var(--line);--col:var(--hi)}
-.nn{display:flex;align-items:flex-start;font:900 clamp(40px,10vw,64px)/.9 Inter,sans-serif;letter-spacing:-.03em;min-width:1.35em}
-.nn .ac{font-size:.42em;font-weight:800;margin-top:.02em}
-.nn sub{font-size:.36em;font-weight:800;align-self:flex-end;margin-left:.02em;color:var(--mute)}
-.head:not(.on) .nn{color:var(--line)}
-.nums{display:flex;gap:10px;padding-bottom:2px}
+.heads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.head{padding:10px 14px 6px;display:flex;flex-direction:column;gap:4px;--col:var(--lo)}
+.head+.head{--col:var(--hi)}
+.nn{display:flex;align-items:flex-end;font:800 clamp(56px,min(16vw,9dvh),96px)/.9 Archivo,sans-serif;letter-spacing:-.04em;color:var(--col);min-height:.9em}
+.nn .ac{font-size:.5em;align-self:flex-start;margin-top:.04em}
+.nn sub{font-size:.36em;margin:0 0 .06em 3px;line-height:1;color:var(--ink);letter-spacing:0}
+.head:not(.on) .nn{color:var(--mute)}
+.head:not(.on) .nn .l{font-size:.6em;line-height:1.5}
+.nums{display:flex;gap:14px;margin-top:6px}
 .nums div{display:flex;flex-direction:column}
-.nums b{font:800 clamp(16px,4.3vw,24px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nums span{font-size:12px;color:var(--mute);margin-top:3px}
+.nums b{font:800 22px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums span{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
 .head.ok .nums .c b{color:var(--col)}
-.head:not(.on) .nums b{color:var(--line)}
+.head:not(.on) .nums b{color:var(--mute)}
 
-/* graphs */
-.graphs{display:grid;grid-template-columns:1fr 1fr;min-height:0}
-.gw{position:relative;min-height:0}
-.gw+.gw{border-left:1px solid var(--line)}
+/* graphs: halftone fields ruled in midnight */
+.graphs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 12px 10px;min-height:0}
+.gw{position:relative;min-height:0;border:var(--rule);background:radial-gradient(circle,rgba(0,120,191,.18) 1.1px,transparent 1.5px) 0 0/5px 5px,var(--paper)}
 .gw canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.gw .ax{position:absolute;bottom:4px;left:8px;right:8px;display:flex;justify-content:space-between;font-size:12px;color:var(--mute);pointer-events:none}
-.gw .idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;color:var(--mute);font-size:14px;pointer-events:none}
+.gw .ax{position:absolute;bottom:6px;left:8px;right:8px;display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;pointer-events:none}
+.gw .ax .tn{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gw .idle{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:16px;font-size:14px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;line-height:1.3;pointer-events:none}
+.gw .idle span{background:var(--paper);padding:4px 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone}
 
-/* interval strip */
-.ival{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr));gap:8px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);min-height:58px}
-.ival .k{font-size:12px;color:var(--mute)}
-.ival .v{font:800 17px/1.15 Inter,sans-serif;font-variant-numeric:tabular-nums}
-.ival.off .v{color:var(--mute);font-weight:600}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--ink);margin-left:6px;vertical-align:1px}
+/* interval panel: the second pink field */
+.ival{margin:0 12px;padding:10px 14px;background:var(--grain),var(--pink);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:end}
+.ival>div:first-child{grid-column:1/-1}
+.ival .k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ival .v{font:800 18px/1.15 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+#iName{font-size:22px;line-height:1.05;text-transform:uppercase;white-space:normal}
+.ival .v.ok{background:var(--paper);color:var(--lo);padding:0 4px;margin-left:-4px;justify-self:start}
+.ival.off .v{color:var(--ink)}
+.ival.off #iName{font-size:18px}
+.dot{display:inline-block;width:10px;height:10px;background:var(--ink);margin-left:8px;vertical-align:1px}
 
 /* reference-tone pad */
-.pad{background:var(--soft);padding:12px 6px calc(12px + env(safe-area-inset-bottom));--w:clamp(50px,min(15.4vw,9.5dvh),84px)}
-.pr{display:flex;justify-content:center;gap:4px}
-.pr+.pr{margin-top:calc(var(--w)*-0.28 + 4px)}
-.hx{width:var(--w);height:calc(var(--w)*1.12);clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);
- background:light-dark(#e6e6ea,#232328);display:flex;flex-direction:column;align-items:center;justify-content:center;
- touch-action:manipulation;user-select:none;-webkit-user-select:none;transition:background .1s}
-.hx b{font:900 calc(var(--w)*.34)/1 Inter,sans-serif;letter-spacing:-.02em}
-.hx span{font-size:calc(var(--w)*.17);font-weight:600;color:var(--mute);line-height:1.2;min-height:1.2em}
-.hx:focus-visible{outline:0;background:light-dark(#cfcfd6,#3a3a42)}
-.hx.op b{font-size:calc(var(--w)*.42)}
-.hx.oc{background:transparent;cursor:default}
-.hx.pl,.hx.s[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.hx.pl span,.hx.s[aria-pressed=true] span{color:inherit;opacity:.75}
-@media(prefers-reduced-motion:reduce){.hx{transition:none}}
+.pad{padding:12px 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
+.keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.key{height:48px;border:var(--rule);font-size:18px;font-weight:800;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.key.bk{background:var(--tint)}
+.key.pl{background:var(--lo);border-color:var(--lo);color:#fff}
+.prow{display:flex;gap:6px}
+.oct{flex:1;display:flex;align-items:center;justify-content:space-between;height:48px;border:var(--rule);padding:0 2px}
+.oct .v{text-align:center;line-height:1}
+.oct .v b{display:block;font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+.oct .v span{display:block;font-size:11px;margin-top:3px;text-transform:uppercase;letter-spacing:.1em}
+.oct .ib svg{width:18px;height:18px}
+.sus{flex:1;height:48px;display:flex;align-items:center;justify-content:center;gap:10px;border:var(--rule);font-weight:800;text-transform:uppercase;letter-spacing:.08em;font-size:14px;touch-action:manipulation}
+.sus i{width:10px;height:10px;border:2px solid var(--ink)}
+.sus[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.sus[aria-pressed=true] i{background:var(--pink);border-color:var(--pink)}
 
-/* settings sheet */
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;z-index:9}
+@media (min-width:900px){
+ .app{grid-template-columns:repeat(2,minmax(0,1fr)) 420px;grid-template-rows:auto auto minmax(0,1fr) auto}
+ .top{grid-column:1/-1}
+ .heads{grid-column:1/3;grid-row:2}
+ .ival{grid-column:3;grid-row:2;margin:16px 20px 6px 0;padding:16px 20px;align-content:center}
+ #iName{font-size:30px}
+ .graphs{grid-column:1/-1;grid-row:3}
+ .pad{grid-column:1/-1;grid-row:4;flex-direction:row;align-items:stretch}
+ .keys{flex:1;grid-template-columns:repeat(12,minmax(0,1fr))}
+ .prow{flex:0 0 400px}
+ .key,.oct,.sus{height:56px}
+}
+@media (max-height:620px) and (max-width:899px){.nn{font-size:48px}.key,.oct,.sus{height:44px}.pad{padding-top:8px}}
+/* short landscape (phones on a stand sideways): readouts and graphs left, interval and pad right */
+@media (max-height:560px) and (min-width:600px){
+ .app{grid-template-columns:minmax(0,1fr) minmax(280px,40%);grid-template-rows:auto auto minmax(0,1fr)}
+ .top{grid-column:1/-1;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
+ .heads{grid-column:1;grid-row:2}
+ .head{padding:6px 14px 2px;flex-direction:row;align-items:flex-end;gap:12px}
+ .nn{font-size:44px}.nums{margin-top:0;gap:4px 12px;flex-wrap:wrap}.nums b{font-size:20px}
+ .graphs{grid-column:1;grid-row:3;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+ .ival{grid-column:2;grid-row:2;margin:8px 12px 0 0;padding:8px 12px}
+ #iName{font-size:18px}
+ .pad{grid-column:2;grid-row:3;padding:8px 12px calc(8px + env(safe-area-inset-bottom)) 0;flex-direction:column;justify-content:flex-end}
+ .keys{flex:none;grid-template-columns:repeat(6,minmax(0,1fr))}.prow{flex:none}
+ .key,.oct,.sus{height:44px}
+}
+
+/* settings sheet: a loose page on the same stock */
+.scrim{position:fixed;inset:0;background:rgba(29,29,79,.45);display:none;z-index:9}
 .scrim.open{display:block}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 18px calc(18px + env(safe-area-inset-bottom));z-index:10;transform:translateY(105%);transition:transform .22s ease;max-height:85dvh;overflow:auto;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:640px;margin:0 auto;background:var(--grain),var(--paper);border-top:var(--rule);padding:0 18px calc(18px + env(safe-area-inset-bottom));z-index:10;transform:translateY(105%);transition:transform .22s cubic-bezier(.2,.8,.2,1);max-height:85dvh;overflow:auto;box-shadow:0 -10px 30px rgba(29,29,79,.25)}
 .sheet.open{transform:none}
-.sheet h2{font:800 20px/1.2 Inter,sans-serif;margin:0 0 14px;display:flex;justify-content:space-between;align-items:center}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}
-.row .lbl{font-weight:600}
+.sheet h2{font:800 20px/1.2 Archivo,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 -18px 4px;padding:8px 8px 8px 18px;background:var(--grain),var(--pink);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0}
+.row+.row{border-top:var(--rule)}
+.row .lbl{font-weight:800;text-transform:uppercase;letter-spacing:.04em}
 .row .sub{font-size:13px;color:var(--mute)}
 .stp{display:flex;align-items:center;gap:6px}
-.stp button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);font-size:20px;font-weight:700}
-.stp input{width:84px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font:700 16px Inter,sans-serif}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;flex:none}
-.seg button{height:44px;padding:0 14px;font-weight:600;color:var(--mute)}
-.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.sel{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 16px Inter,sans-serif;padding:0 10px}
-.gw .ax .tn{color:var(--ink);font-weight:600}
-.btn{height:44px;padding:0 16px;border-radius:10px;background:var(--ink);color:var(--bg);font-weight:700;white-space:nowrap;flex:none}
-.about{font-size:14px;color:var(--mute);line-height:1.5}
-.about b{color:var(--ink)}
-@media(max-width:560px){.ival{grid-template-columns:1fr 1fr 1fr}.ival>div:first-child{grid-column:1/-1}.ival{gap:4px 8px}}
+.stp button{width:44px;height:44px;border:var(--rule);font-size:20px;font-weight:800;display:grid;place-items:center}
+.stp button svg{width:16px;height:16px}
+.stp input{width:84px;height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);text-align:center;font:800 16px Archivo,sans-serif;font-variant-numeric:tabular-nums;caret-color:var(--hi)}
+.seg{display:flex;border:var(--rule);flex:none}
+.seg button{height:44px;padding:0 14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
+.seg button+button{border-left:var(--rule)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.sel{height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:800 16px Archivo,sans-serif;padding:0 10px}
+.btn{height:44px;padding:0 16px;background:var(--ink);color:var(--paper);font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:14px;white-space:nowrap;flex:none}
+.about{font-size:14px;line-height:1.5;max-width:68ch}
+.about b{font-weight:800}
 @media(prefers-reduced-motion:reduce){.sheet{transition:none}}
 [hidden]{display:none!important}
 </style>
@@ -109,9 +145,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
 <body>
 <div class="app">
  <header class="top">
-  <div class="t"><h1>Tritone.</h1><div class="st" id="msg" role="status"></div></div>
-  <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.4 7.4 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.5zM13 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
-  <button class="ib go" id="go" aria-label="Start listening"><svg viewBox="0 0 24 24" id="goI"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
+  <h1>Tritone</h1><div class="st" id="msg" role="status"></div>
+  <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
+  <button class="ib go" id="go" aria-label="Start listening"><svg viewBox="0 0 24 24" id="goI" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
  </header>
 
  <section class="heads">
@@ -119,9 +155,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
   <div class="head" id="h1"><div class="nn"><span class="l">–</span></div><div class="nums"><div class="c"><b>–</b><span>cents</span></div><div><b>–</b><span>Hz</span></div></div></div>
  </section>
 
- <section class="graphs">
-  <div class="gw"><canvas id="g0"></canvas><div class="idle" id="i0">Play a note</div><div class="ax"><span>−50</span><span class="tn" id="tnL"></span><span>+50</span></div></div>
-  <div class="gw"><canvas id="g1"></canvas><div class="idle" id="i1">Play a second note for a double stop</div><div class="ax"><span>−50</span><span class="tn" id="tnR"></span><span>+50</span></div></div>
+ <section class="graphs" aria-label="Pitch over the last few seconds">
+  <div class="gw"><canvas id="g0"></canvas><div class="idle" id="i0"><span>Play a note</span></div><div class="ax"><span>−50</span><span class="tn" id="tnL"></span><span>+50</span></div></div>
+  <div class="gw"><canvas id="g1"></canvas><div class="idle" id="i1"><span>Play a second note for a double stop</span></div><div class="ax"><span>−50</span><span class="tn" id="tnR"></span><span>+50</span></div></div>
  </section>
 
  <section class="ival off" id="ival">
@@ -136,15 +172,15 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-off
 
 <div class="scrim" id="scrim"></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="shT">
- <h2><span id="shT">Settings</span><button class="ib" id="shX" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button></h2>
+ <h2><span id="shT">Settings</span><button class="ib" id="shX" aria-label="Close"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button></h2>
  <div class="row"><div><div class="lbl">Reference pitch</div><div class="sub">A4 in hertz</div></div>
-  <div class="stp"><button id="aDn" aria-label="Lower A4">−</button><input id="aref" type="number" min="400" max="480" step="0.5" value="440" aria-label="A4 in hertz"><button id="aUp" aria-label="Raise A4">+</button></div></div>
+  <div class="stp"><button id="aDn" aria-label="Lower A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg></button><input id="aref" type="number" min="400" max="480" step="0.5" value="440" aria-label="A4 in hertz"><button id="aUp" aria-label="Raise A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg></button></div></div>
  <div class="row"><div><div class="lbl">Tuning</div><div class="sub" id="tunS"></div></div>
   <div class="seg" role="group" aria-label="Tuning"><button id="tEq" aria-pressed="true">Equal</button><button id="tPy" aria-pressed="false">Pythagorean</button></div></div>
  <div class="row" id="keyRow"><div><div class="lbl">Key</div><div class="sub">Sets which notes are sharps and which are flats</div></div>
   <select class="sel" id="key" aria-label="Key"></select></div>
  <div class="row"><div><div class="lbl">Demo</div><div class="sub" id="demoS">Two synthetic strings drifting in and out of tune</div></div><button class="btn" id="demo">Play demo</button></div>
- <div class="row"><div class="about"><b>How to read it.</b> Each note gets its own graph: the line is its pitch over the last few seconds, newest at the top, with in tune at the centre line. The strip below names the interval between the two notes, how far it is from pure (beatless) and from the selected tuning, and how fast it beats. Tap a note on the pad to hear it as a reference tone in the octave shown in the middle (octave 4 starts at middle C); turn on Sustain to hold one or more tones while you tune against them.<br><br><b>Pythagorean tuning</b> builds every note from pure 3:2 fifths, with A4 fixed: each step around the circle of fifths moves a note about 2¢ from equal (E is +2¢, D −2¢, G −3.9¢, C −5.9¢), and thirds and sixths come out wide (a major third is 81:64, 408¢). Sharps and flats differ (G♯ is 23.5¢ above A♭), so the key decides which spelling each note gets.<br><br><b>Octaves, twelfths and double octaves</b> are found from the faint second partial hiding in each shared one, so they appear once they're a cent or two out, and hold as in tune when you hit them exactly. Unisons read as one note: tune those by the beats. Range is about E1 to C7.</div></div>
+ <div class="row"><div class="about"><b>How to read it.</b> Each note gets its own graph: the line is its pitch over the last few seconds, newest at the top, with in tune at the centre line. The pink interval panel names the interval between the two notes, how far it is from pure (beatless) and from the selected tuning, and how fast it beats. Tap a note on the pad to hear it as a reference tone in the octave shown on the pad (octave 4 starts at middle C); turn on Sustain to hold one or more tones while you tune against them.<br><br><b>Pythagorean tuning</b> builds every note from pure 3:2 fifths, with A4 fixed: each step around the circle of fifths moves a note about 2¢ from equal (E is +2¢, D −2¢, G −3.9¢, C −5.9¢), and thirds and sixths come out wide (a major third is 81:64, 408¢). Sharps and flats differ (G♯ is 23.5¢ above A♭), so the key decides which spelling each note gets.<br><br><b>Octaves, twelfths and double octaves</b> are found from the faint second partial hiding in each shared one, so they appear once they're a cent or two out, and hold as in tune when you hit them exactly. Unisons read as one note: tune those by the beats. Range is about E1 to C7.</div></div>
 </div>
 
 <script>
@@ -371,7 +407,9 @@ const nm2=m=>spell(m).join('');
 /* nearest target note in the current tuning, and the cents away from it */
 function noteOf(f){const mf=toMidi(f),m0=Math.round(mf);let b=null;
  for(const m of[m0-1,m0,m0+1]){const c=(mf-m)*100-offC(pc(m));if(!b||Math.abs(c)<Math.abs(b.c))b={m,c}}return b}
-const msg=(t,err)=>{$('msg').textContent=t;$('msg').className='st'+(err?' err':'')};
+const stDef=()=>'A4 '+S.aref+' · '+(pyth()?'Pythagorean · '+KEYS.find(k=>k[1]===S.key)[0]:'Equal');
+let msgT='';
+const msg=(t,err)=>{msgT=t;$('msg').textContent=t||stDef();$('msg').className='st'+(err?' err':'')};
 
 /* ---------- audio ---------- */
 let vt=0;/* graph clock (ms): only advances while listening, so a pause freezes the graphs */
@@ -475,17 +513,17 @@ function render(){
   $('ival').classList.remove('off');
   $('iName').textContent=name;
   $('iJustK').textContent='Pure '+p+':'+q;
-  $('iJust').textContent=fmtC(dj)+'¢';$('iJust').style.color=Math.abs(dj)<=2?'var(--lo)':'';
+  $('iJust').textContent=fmtC(dj)+'¢';$('iJust').classList.toggle('ok',Math.abs(dj)<=2);
   if(pyth()){/* Pythagorean interval: d fifths apart on the line, 3^d x 2^e */
    const d=lineOf(pc(nb.m))-lineOf(pc(na.m)),T=100*n+d*PF,e=Math.round(T/1200-d*Math.log2(3));
    const P=(d>=0?3**d:1)*2**Math.max(e,0),Q=(d<0?3**-d:1)*2**Math.max(-e,0),dp=c-T;
-   $('iEqK').textContent='Pythagorean '+P+':'+Q;$('iEq').textContent=fmtC(dp)+'¢';$('iEq').style.color=Math.abs(dp)<=2?'var(--lo)':''}
-  else{const de=c-n*100;$('iEqK').textContent='Equal';$('iEq').textContent=fmtC(de)+'¢';$('iEq').style.color=Math.abs(de)<=2?'var(--lo)':''}
+   $('iEqK').textContent='Pythagorean '+P+':'+Q;$('iEq').textContent=fmtC(dp)+'¢';$('iEq').classList.toggle('ok',Math.abs(dp)<=2)}
+  else{const de=c-n*100;$('iEqK').textContent='Equal';$('iEq').textContent=fmtC(de)+'¢';$('iEq').classList.toggle('ok',Math.abs(de)<=2)}
   if(p+q<=13){beat=b.merged?0:Math.abs(q*b.f-p*a.f);$('iBeat').textContent=b.merged?'none':beat<0.05?'none':beat.toFixed(1)+'/s';$('dot').hidden=beat>12||beat===0}
   else{beat=0;$('iBeat').textContent='faint';$('dot').hidden=true}
  }else{
   $('ival').classList.add('off');$('iName').textContent=v.length?'Add a second note':'–';
-  $('iJust').textContent=$('iEq').textContent=$('iBeat').textContent='–';$('iJust').style.color=$('iEq').style.color='';beat=0;$('dot').hidden=true;
+  $('iJust').textContent=$('iEq').textContent=$('iBeat').textContent='–';$('iJust').classList.remove('ok');$('iEq').classList.remove('ok');beat=0;$('dot').hidden=true;
   $('iJustK').textContent='Pure';$('iEqK').textContent=pyth()?'Pythagorean':'Equal';
  }
 }
@@ -495,21 +533,25 @@ const probe=document.createElement('span');probe.hidden=true;document.body.appen
 const col=k=>{probe.style.color='var('+k+')';return getComputedStyle(probe).color};
 const cvs=[$('g0'),$('g1')],PXS=70;
 function sizeC(c){const r=c.getBoundingClientRect(),d=devicePixelRatio||1,w=Math.round(r.width*d),h=Math.round(r.height*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h}return[r.width,r.height,d]}
+/* a riso screen: a tile of one dot in the note's ink, at device resolution */
+const screens={};
+function screen(x,c,d){const k=c+d;if(screens[k])return screens[k];
+ const t=document.createElement('canvas'),z=Math.round(5*d);t.width=t.height=z;const g=t.getContext('2d');
+ g.fillStyle=c;g.globalAlpha=.6;g.beginPath();g.arc(z/2,z/2,1.35*d,0,7);g.fill();
+ const p=x.createPattern(t,'repeat');p.setTransform(new DOMMatrix([1/d,0,0,1/d,0,0]));return screens[k]=p}
 function drawG(s,now){
  const c=cvs[s],[w,h,d]=sizeC(c),x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);
- const C={line:col('--line'),ink:col('--ink'),mute:col('--mute'),v:col(s?'--hi':'--lo')};
- const top=16,bot=h-40,X=cc=>w/2+Math.max(-50,Math.min(50,cc))/50*(w/2-10);
- /* grid */
- x.lineWidth=1;x.strokeStyle=C.line;
- for(let g=-40;g<=40;g+=10){if(!g)continue;x.globalAlpha=g%50===0||Math.abs(g)===20||Math.abs(g)===40?1:.55;x.beginPath();x.moveTo(X(g)+.5,top);x.lineTo(X(g)+.5,bot);x.stroke()}
- x.globalAlpha=1;
- /* in-tune zone */
+ const C={ink:col('--ink'),mute:col('--mute'),v:col(s?'--hi':'--lo'),v2:col(s?'--hi2':'--lo2')};
+ const top=16,bot=h-30,X=cc=>w/2+Math.max(-50,Math.min(50,cc))/50*(w/2-10);
+ /* faint cent rules every 10, the in-tune band, and the midnight centre rule */
+ x.fillStyle=C.ink;
+ for(let g=-40;g<=40;g+=10){if(!g)continue;x.globalAlpha=Math.abs(g)%20?.1:.22;x.fillRect(Math.round(X(g)),top,1,bot-top)}
  const cu=cur[s],ok=cu&&Math.abs(cu.c)<=2;
- x.fillStyle=C.v;x.globalAlpha=ok?.3:.08;x.fillRect(X(-2),top,X(2)-X(-2),bot-top);x.globalAlpha=1;
+ x.fillStyle=C.v;x.globalAlpha=ok?.28:.1;x.fillRect(X(-2),top,X(2)-X(-2),bot-top);x.globalAlpha=1;
  x.fillStyle=C.ink;x.fillRect(Math.round(w/2)-1,top,2,bot-top);
  const tri=(cx,y,dn,f)=>{x.fillStyle=f;x.beginPath();x.moveTo(cx-7,y);x.lineTo(cx+7,y);x.lineTo(cx,y+(dn?9:-9));x.closePath();x.fill()};
  tri(w/2,top-9,true,C.ink);tri(w/2,bot+9,false,C.ink);
- /* history */
+ /* history: each pitch line is printed twice, main ink plus a thin misregistered second ink */
  const H=hist[s];
  const Y=t=>top+(now-t)/1000*PXS;
  x.save();x.beginPath();x.rect(0,top,w,bot-top);x.clip();
@@ -518,30 +560,29 @@ function drawG(s,now){
   if(p.gap||(seg.length&&seg[seg.length-1].m!==p.m)){if(seg.length)segs.push(seg);seg=p.gap?[]:[p];continue}
   seg.push(p)}
  if(seg.length)segs.push(seg);
- for(const sg of segs){
-  if(sg.length<2)continue;
+ x.globalCompositeOperation='multiply';x.lineJoin='round';x.lineCap='round';
+ const path=(ox,oy)=>{x.beginPath();segs.forEach(sg=>{if(sg.length<2)return;sg.forEach((p,i)=>i?x.lineTo(X(p.c)+ox,Y(p.t)+oy):x.moveTo(X(p.c)+ox,Y(p.t)+oy))})};
+ for(const sg of segs){if(sg.length<2)continue;
   x.beginPath();x.moveTo(w/2,Y(sg[0].t));for(const p of sg)x.lineTo(X(p.c),Y(p.t));x.lineTo(w/2,Y(sg[sg.length-1].t));x.closePath();
-  x.fillStyle=C.v;x.globalAlpha=.16;x.fill();x.globalAlpha=1;
-  x.beginPath();sg.forEach((p,i)=>i?x.lineTo(X(p.c),Y(p.t)):x.moveTo(X(p.c),Y(p.t)));
-  x.strokeStyle=C.v;x.lineWidth=2.5;x.lineJoin='round';x.stroke();
+  x.fillStyle=screen(x,C.v,d);x.fill()}
+ path(0,0);x.strokeStyle=C.v;x.lineWidth=3.2;x.stroke();
+ path(2,1.5);x.strokeStyle=C.v2;x.lineWidth=1.6;x.stroke();
+ x.globalCompositeOperation='source-over';
+ for(const sg of segs){if(sg.length<2)continue;
   const last=sg[sg.length-1],yl=Y(last.t);
-  if(yl>top+30&&yl<bot-8){x.fillStyle=C.mute;x.font='600 12px Inter,sans-serif';x.fillText(nm2(last.m),6,yl-4)}
- }
+  if(yl>top+30&&yl<bot-8){x.fillStyle=C.ink;x.font='800 12px Archivo,sans-serif';x.fillText(nm2(last.m),6,yl-4)}}
  x.restore();
  if(cu)tri(X(cu.c),top-9,true,C.v);
 }
 function trim(now){const lim=now-((cvs[0].clientHeight||800)/PXS+1)*1000;for(const H of hist)while(H.length&&H[0].t<lim)H.shift()}
 
-/* ---------- reference-tone pad: notes in a ring around octave and sustain ---------- */
+/* ---------- reference-tone pad: 12 keys, then octave and sustain ---------- */
 const ALT=['B♯','D♭','','D♯','F♭','E♯','G♭','','G♯','','A♯','C♭'];
-const ROWS=[[0,1,2,3,4],[11,'dn','oc','up','sus',5],[10,9,8,7,6]];
+const BK=[1,3,6,8,10];
 const padEl={};
-$('pad').innerHTML=ROWS.map(r=>'<div class="pr">'+r.map(x=>{
- if(x==='dn')return'<button class="hx op" id="ocDn" aria-label="Octave down"><b>−</b><span></span></button>';
- if(x==='up')return'<button class="hx op" id="ocUp" aria-label="Octave up"><b>+</b><span></span></button>';
- if(x==='oc')return'<div class="hx oc"><b id="ocN"></b><span>octave</span></div>';
- if(x==='sus')return'<button class="hx s" id="sus" aria-pressed="false"><b>∞</b><span>sustain</span></button>';
- return`<button class="hx n" data-pc="${x}" aria-label="Play ${NN[x].join('')}"><b>${NN[x].join('')}</b><span>${ALT[x]}</span></button>`}).join('')+'</div>').join('');
+$('pad').innerHTML='<div class="keys">'+NN.map((n,p)=>`<button class="key n${BK.includes(p)?' bk':''}" data-pc="${p}" aria-label="Play ${n.join('')}${ALT[p]?' ('+ALT[p]+')':''}">${n.join('')}</button>`).join('')+'</div>'
+ +'<div class="prow"><div class="oct"><button class="ib" id="ocDn" aria-label="Octave down">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg>'+'</button><div class="v"><b id="ocN"></b><span>octave</span></div><button class="ib" id="ocUp" aria-label="Octave up">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg>'+'</button></div>'
+ +'<button class="sus" id="sus" aria-pressed="false"><i aria-hidden="true"></i>Sustain</button></div>';
 $('pad').querySelectorAll('.n').forEach(b=>padEl[+b.dataset.pc]=b);
 function markPads(){const on=new Set([...tones.keys()].map(pc));for(let p=0;p<12;p++)padEl[p].classList.toggle('pl',on.has(p))}
 const showOct=()=>{$('ocN').textContent=S.oct;$('ocDn').disabled=S.oct<=1;$('ocUp').disabled=S.oct>=7};
@@ -563,7 +604,7 @@ const openSheet=()=>{$('sheet').classList.add('open');$('scrim').classList.add('
 const closeSheet=()=>{$('sheet').classList.remove('open');$('scrim').classList.remove('open')};
 $('gear').onclick=openSheet;$('shX').onclick=closeSheet;$('scrim').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();$('tnR').textContent='A = '+S.aref;
+const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();$('tnR').textContent='A = '+S.aref;if(!msgT)msg('');
  retune()};
 function retune(){for(const[m,t]of tones)t.o.frequency.value=tgtF(m)}
 $('key').innerHTML=KEYS.map(([n,x])=>`<option value="${x}">${n}</option>`).join('');
@@ -574,7 +615,7 @@ function showTun(){
  $('tunS').textContent=pyth()?'Pure 3:2 fifths from A':'12 equal semitones';
  $('tnL').textContent=pyth()?'Pythagorean · '+KEYS.find(k=>k[1]===S.key)[0]:'Equal';
  $('tnR').textContent='A = '+S.aref;
- retune();render()}
+ retune();render();if(!msgT)msg('')}
 $('tEq').onclick=()=>{S.tun='eq';save();showTun()};
 $('tPy').onclick=()=>{S.tun='pyth';save();showTun()};
 $('key').onchange=e=>{S.key=+e.target.value;save();showTun()};

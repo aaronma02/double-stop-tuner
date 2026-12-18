@@ -1,0 +1,244 @@
+{
+ "schemaVersion": 2,
+ "generatedAt": "2026-12-18T07:47:22.224421+00:00",
+ "title": "Design System: Tritone",
+ "extensions": {
+  "colorMeta": {
+   "paper": {
+    "role": "neutral",
+    "displayName": "Paper",
+    "canonical": "#f3efe6",
+    "tonalRamp": [
+     "#494845",
+     "#7a7873",
+     "#aaa7a1",
+     "#d6d2ca",
+     "#f5f2eb",
+     "#f8f6f1",
+     "#fbfaf8",
+     "#fefdfc"
+    ]
+   },
+   "midnight-ink": {
+    "role": "primary",
+    "displayName": "Midnight Ink",
+    "canonical": "#1d1d4f",
+    "tonalRamp": [
+     "#090918",
+     "#0e0e28",
+     "#141437",
+     "#1a1a46",
+     "#4a4a72",
+     "#83839e",
+     "#bbbbca",
+     "#e4e4ea"
+    ]
+   },
+   "muted-ink": {
+    "role": "neutral",
+    "displayName": "Muted Ink",
+    "canonical": "#4f4f7c",
+    "tonalRamp": [
+     "#181825",
+     "#28283e",
+     "#373757",
+     "#46466d",
+     "#727296",
+     "#9e9eb7",
+     "#cacad8",
+     "#eaeaef"
+    ]
+   },
+   "fluoro-pink": {
+    "role": "secondary",
+    "displayName": "Fluorescent Pink",
+    "canonical": "#ff48b0",
+    "tonalRamp": [
+     "#4d1635",
+     "#802458",
+     "#b2327b",
+     "#e03f9b",
+     "#ff6dc0",
+     "#ff9ad4",
+     "#ffc8e7",
+     "#ffe9f6"
+    ]
+   },
+   "low-note-blue": {
+    "role": "tertiary",
+    "displayName": "Low-note Blue",
+    "canonical": "#006aa8",
+    "tonalRamp": [
+     "#002032",
+     "#003554",
+     "#004a76",
+     "#005d94",
+     "#3388b9",
+     "#73adcf",
+     "#b2d2e5",
+     "#e0edf5"
+    ]
+   },
+   "high-note-red": {
+    "role": "tertiary",
+    "displayName": "High-note Red",
+    "canonical": "#d0303a",
+    "tonalRamp": [
+     "#3e0e11",
+     "#68181d",
+     "#922229",
+     "#b72a33",
+     "#d95961",
+     "#e58d93",
+     "#f1c1c4",
+     "#f9e6e7"
+    ]
+   }
+  },
+  "typographyMeta": {
+   "note-name": {
+    "displayName": "Note name",
+    "purpose": "The two detected note names, read from a music stand."
+   },
+   "wordmark": {
+    "displayName": "Wordmark",
+    "purpose": "TRITONE in the masthead."
+   },
+   "readout": {
+    "displayName": "Readout",
+    "purpose": "Cents and Hz under each note; tabular."
+   },
+   "interval-name": {
+    "displayName": "Interval name",
+    "purpose": "Uppercase interval name in the pink panel."
+   },
+   "body": {
+    "displayName": "Body",
+    "purpose": "Settings copy and help text."
+   },
+   "label": {
+    "displayName": "Label",
+    "purpose": "Uppercase spaced labels under values."
+   }
+  },
+  "shadows": [
+   {
+    "name": "sheet-lift",
+    "value": "0 -10px 30px rgba(29,29,79,.25)",
+    "purpose": "Settings sheet only."
+   }
+  ],
+  "motion": [
+   {
+    "name": "sheet-slide",
+    "value": "transform .22s cubic-bezier(.2,.8,.2,1)",
+    "purpose": "Settings sheet entry; off under reduced motion."
+   }
+  ],
+  "breakpoints": [
+   {
+    "name": "desktop",
+    "value": "min-width: 900px"
+   },
+   {
+    "name": "short-landscape",
+    "value": "max-height: 560px and min-width: 600px"
+   }
+  ]
+ },
+ "components": [
+  {
+   "name": "Reference Key",
+   "kind": "button",
+   "refersTo": "key",
+   "description": "One of the 12 reference-tone keys; plays while held.",
+   "html": "<button class=\"ds-key\">A</button>",
+   "css": ".ds-key{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;width:56px;height:48px;background:#f3efe6;color:#1d1d4f;border:2px solid #1d1d4f;border-radius:0;font-weight:800;font-size:18px;cursor:pointer}.ds-key:hover{background:rgba(0,120,191,.08)}.ds-key:active{background:#006aa8;border-color:#006aa8;color:#fff}.ds-key:focus-visible{outline:3px solid #1d1d4f;outline-offset:2px}"
+  },
+  {
+   "name": "Accidental Key",
+   "kind": "button",
+   "refersTo": "key-accidental",
+   "description": "Reference key for a sharp or flat, tinted pale blue.",
+   "html": "<button class=\"ds-key-bk\">C♯</button>",
+   "css": ".ds-key-bk{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;width:56px;height:48px;background:rgba(0,120,191,.14);color:#1d1d4f;border:2px solid #1d1d4f;border-radius:0;font-weight:800;font-size:18px;cursor:pointer}.ds-key-bk:active{background:#006aa8;border-color:#006aa8;color:#fff}.ds-key-bk:focus-visible{outline:3px solid #1d1d4f;outline-offset:2px}"
+  },
+  {
+   "name": "Solid Button",
+   "kind": "button",
+   "refersTo": "button-solid",
+   "description": "Midnight action button (Play demo).",
+   "html": "<button class=\"ds-btn\">Play demo</button>",
+   "css": ".ds-btn{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;height:44px;padding:0 16px;background:#1d1d4f;color:#f3efe6;border:0;border-radius:0;font-weight:800;font-size:14px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}.ds-btn:hover{background:#2c2c6e}.ds-btn:active{background:#121238}.ds-btn:focus-visible{outline:3px solid #1d1d4f;outline-offset:2px}"
+  },
+  {
+   "name": "Sustain Toggle",
+   "kind": "chip",
+   "description": "Holds reference tones; square marker turns pink when on.",
+   "html": "<button class=\"ds-sus\" aria-pressed=\"true\"><i></i>Sustain</button>",
+   "css": ".ds-sus{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;height:48px;padding:0 24px;display:inline-flex;align-items:center;gap:10px;background:#f3efe6;color:#1d1d4f;border:2px solid #1d1d4f;border-radius:0;font-weight:800;font-size:14px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer}.ds-sus i{width:10px;height:10px;border:2px solid #1d1d4f}.ds-sus[aria-pressed=true]{background:#1d1d4f;color:#f3efe6}.ds-sus[aria-pressed=true] i{background:#ff48b0;border-color:#ff48b0}.ds-sus:focus-visible{outline:3px solid #1d1d4f;outline-offset:2px}"
+  },
+  {
+   "name": "Segmented Control",
+   "kind": "input",
+   "description": "Equal / Pythagorean tuning choice.",
+   "html": "<div class=\"ds-seg\"><button aria-pressed=\"true\">Equal</button><button aria-pressed=\"false\">Pythagorean</button></div>",
+   "css": ".ds-seg{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;display:inline-flex;border:2px solid #1d1d4f}.ds-seg button{height:44px;padding:0 14px;border:0;background:#f3efe6;color:#1d1d4f;font:800 14px Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer}.ds-seg button+button{border-left:2px solid #1d1d4f}.ds-seg button[aria-pressed=true]{background:#1d1d4f;color:#f3efe6}.ds-seg button:focus-visible{outline:3px solid #1d1d4f;outline-offset:2px}"
+  },
+  {
+   "name": "Interval Panel",
+   "kind": "card",
+   "refersTo": "field-panel",
+   "description": "Pink field naming the interval with its distance from pure and from the tuning.",
+   "html": "<section class=\"ds-iv\"><div class=\"ds-k\">Interval</div><div class=\"ds-nm\">Perfect fifth</div><div class=\"ds-g\"><div><div class=\"ds-k\">Pure 3:2</div><b class=\"ds-ok\">+1.2¢</b></div><div><div class=\"ds-k\">Equal</div><b>+3.2¢</b></div><div><div class=\"ds-k\">Beats</div><b>0.8/s</b></div></div></section>",
+   "css": ".ds-iv{--paper:#f3efe6;--ink:#1d1d4f;--pink:#ff48b0;--lo:#006aa8;font-family:Archivo,system-ui,sans-serif;width:340px;padding:10px 14px;background:#ff48b0;color:#1d1d4f}.ds-k{font-size:11px;letter-spacing:.1em;text-transform:uppercase}.ds-nm{font-weight:800;font-size:22px;text-transform:uppercase;margin-bottom:8px}.ds-g{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.ds-g b{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums}.ds-ok{background:#f3efe6;color:#006aa8;padding:0 4px}"
+  },
+  {
+   "name": "Pitch Graph",
+   "kind": "custom",
+   "description": "Halftone field with centre rule and the misregistered two-ink trace.",
+   "html": "<div class=\"ds-gw\"><svg viewBox=\"0 0 100 100\" preserveAspectRatio=\"none\"><path d=\"M47 0 L46 18 L45 30 L41 42 L38 54 L39 66 L44 78 L48 90 L50 100\" fill=\"none\" stroke=\"#006aa8\" stroke-width=\"3.2\" vector-effect=\"non-scaling-stroke\"/><path d=\"M47 0 L46 18 L45 30 L41 42 L38 54 L39 66 L44 78 L48 90 L50 100\" fill=\"none\" stroke=\"#ff48b0\" stroke-width=\"1.6\" vector-effect=\"non-scaling-stroke\" transform=\"translate(1.2 .5)\" style=\"mix-blend-mode:multiply\"/></svg></div>",
+   "css": ".ds-gw{position:relative;width:160px;height:220px;border:2px solid #1d1d4f;background:radial-gradient(circle,rgba(0,120,191,.18) 1.1px,transparent 1.5px) 0 0/5px 5px,#f3efe6}.ds-gw::before{content:\"\";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:#1d1d4f}.ds-gw svg{position:absolute;inset:0;width:100%;height:100%}"
+  }
+ ],
+ "narrative": {
+  "northStar": "The riso practice log",
+  "overview": "**North star: the riso practice log.** Tritone looks like a riso-printed zine: a few flat inks on cream stock, a little paper grain, halftone fields, square corners, and fluorescent pink panels. The world supplies type, palette and one signature move. The layout stays a plain, standard tool, because players read it in glances from a music stand with both hands on the instrument.",
+  "keyCharacteristics": [
+   "A limited ink set: midnight, blue, red and fluorescent pink on cream.",
+   "Heavy Archivo for anything read at a distance; small, letter-spaced uppercase labels for everything else.",
+   "2px midnight rules and square corners in place of shadows and rounding.",
+   "Each pitch line is overprinted in two inks, slightly out of register.",
+   "Light only. A riso print has no dark edition, and the scene is an ordinarily lit practice room."
+  ],
+  "rules": [
+   {
+    "name": "The Two Fields Rule",
+    "body": "Pink is a field, not an accent. It fills whole panels at full strength and never appears as a thin highlight, text colour or border.",
+    "section": "colors"
+   },
+   {
+    "name": "The Note Ink Rule",
+    "body": "Blue and red only ever mean note 1 and note 2. Nothing else in the interface may use them, except the pressed reference key, which is printed in blue.",
+    "section": "colors"
+   },
+   {
+    "name": "The Overprint Rule",
+    "body": "Each pitch line is drawn twice with multiply blending. The main ink is 3.2px. A second ink is 1.6px, offset 2px right and 1.5px down: pink over note 1's blue, blue over note 2's red. The area between the line and the centre is printed as a 5px halftone screen in the note's ink. Keep the offset small, so it reads as misregistration rather than as a glow or a double line.",
+    "section": "elevation"
+   }
+  ],
+  "dos": [
+   "Do keep pink to whole fields at full strength.",
+   "Do use tabular numerals for every changing number.",
+   "Do keep touch targets at 44px or more, and keys at 48px (56px on desktop)."
+  ],
+  "donts": [
+   "Don't add rounded corners, soft cards or tinted card grids.",
+   "Don't use blue or red for anything other than the two notes.",
+   "Don't add a glow, blur or zero-offset halo to the traces; misregistration is the only effect.",
+   "Don't load fonts or assets from the network; the app must work offline.",
+   "Don't make a dark theme for this world."
+  ]
+ }
+}
