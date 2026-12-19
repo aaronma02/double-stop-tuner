@@ -30,7 +30,13 @@ const DEF={
  drift:{on:false,amt:3,period:8,kind:'sine'},
  cin:1,stop:'off',stopBars:32,stopMins:10,wake:false,
  tap:{src:'touch',grid:'beat'},
- mod:{from:'triplet eighth',to:'quarter'}
+ mod:{from:'triplet eighth',to:'quarter'},
+ view:'bars',
+ flash:{on:false,which:'all',amt:.8},torch:false,
+ hap:{on:false,amt:1,subs:false},
+ keys:{toggle:'Space',tap:'KeyT',up1:'ArrowRight',down1:'ArrowLeft',up5:'ArrowUp',down5:'ArrowDown',next:'PageDown',prev:'PageUp',fill:'KeyF',stage:'KeyS'},
+ midi:{on:false,map:{}},
+ songs:[],song:-1
 };
 const M=structuredClone(DEF);
 (function load(){try{const o=JSON.parse(localStorage.getItem('tritone-metro')||'{}');
@@ -174,6 +180,7 @@ async function removeUser(id){
 
 /* ---------- transport ---------- */
 let T=null;            /* the running transport */
+let stageOn=false;     /* stage mode keeps the screen awake whatever the setting */
 let wk=null;
 function timerOn(){
  if(!wk){try{wk=new Worker(URL.createObjectURL(new Blob(['let i=0;onmessage=e=>{clearInterval(i);if(e.data)i=setInterval(()=>postMessage(0),e.data)}'],{type:'text/javascript'})));wk.onmessage=tick}
@@ -273,14 +280,16 @@ function schedulePulse(){
   if(T.trDone){finishAt(t,'Session complete.');return}
   if(M.stop==='bars'&&T.bars>=M.stopBars){finishAt(t,'Stopped after '+M.stopBars+' bars.');return}
   if(M.stop==='mins'&&t-T.mainStart>=M.stopMins*60){finishAt(t,'Stopped after '+M.stopMins+' min.');return}
-  T.barMuted=gapBar(T.bars)}
+  T.barMuted=gapBar(T.bars);
+  T.fillBar=!!T.fillReq;T.fillReq=false}
  const bpm=bpmNow(t);T.lastBpm=bpm;
  const pd=cal?60/bpm:pulseDur(bpm);
  if(cal){
-  play(null,p===0?0:1,t,1);T.grid.push({t,kind:'beat',pd});T.vis.push({t,pulse:p,cal:1});
+  play(null,p===0?0:1,t,1);T.grid.push({t,kind:'beat',pd});T.vis.push({t,pulse:p,num:4,pd,k:1,lvl:p?2:3,cal:1});
  }else{
-  const lvl=inCount?(p===0?3:2):M.acc[p];
-  const beatMute=!inCount&&(T.barMuted||(M.gap.mode==='random'&&M.gap.per==='beat'&&Math.random()*100<M.gap.prob));
+  const fill=!inCount&&T.fillBar;
+  const lvl=fill?3:inCount?(p===0?3:2):M.acc[p];
+  const beatMute=!fill&&!inCount&&(T.barMuted||(M.gap.mode==='random'&&M.gap.per==='beat'&&Math.random()*100<M.gap.prob));
   const disp=inCount?0:M.disp*pd;
   const k=M.sub*M.subIn;
   const gs=groupStarts(),gi=gs.filter(s=>s<=p).length-1,inGroup=p-gs[gi];
@@ -288,13 +297,16 @@ function schedulePulse(){
   const ch=p===0?'down':'beat',vv=p===0?0:1;
   if(lvl>0&&!beatMute)play(ch,vv,t+disp+(M.feel[0]||0)/1000,LV[lvl],word);
   T.grid.push({t,kind:'beat',pd});
-  T.vis.push({t:t+disp,pulse:p,lvl,mute:beatMute||lvl===0,gap:T.barMuted,cin:inCount,bar:T.bars,bpm});
-  if(k>1&&!inCount){
+  T.vis.push({t:t+disp,pulse:p,num,pd,k,lvl,mute:beatMute||lvl===0,gap:T.barMuted&&!fill,cin:inCount,bar:T.bars,bpm,fill});
+  if(fill){ /* a fill: a bar of rising sixteenths over every beat accented */
+   for(let j=1;j<4;j++){const tt=t+j/4*pd+disp;play('sub',1,tt,.4+.6*((p*4+j)/(num*4)));T.vis.push({t:tt,sub:j,k:4,pulse:p})}
+  }else if(k>1&&!inCount){
    const words=COUNTSUB[k];
    for(let j=1;j<k;j++){
     const tt=t+subPos(j,k)*pd+(M.feel[j]||0)/1000+disp;
     const g=(M.subIn>1&&j%M.subIn===0)?1:M.subIn>1?.6:.85;
     if(!beatMute&&lvl>0)play('sub',2,tt,g,words&&words[j-1]);
+    T.vis.push({t:tt,sub:j,k,pulse:p,mute:beatMute||lvl===0});
     T.grid.push({t:t+subPos(j,k)*pd,kind:'sub',pd:pd/k})}}
   if(!inCount)M.poly.forEach((v,i)=>{if(!v.on)return;const n=v.n;
    for(let m=0;m<n;m++){const fr=m/n*num;if(fr<p||fr>=p+1)continue;
@@ -324,6 +336,7 @@ function play(ch,v,t,gain,word){
  /* ch null: calibration clicks, which skip the mixer so a muted channel cannot hide them */
  const b=ch?bufFor(ch,v,word):bufs.wood[v];if(!b)return;
  const s=ctx.createBufferSource();s.buffer=b;
+ const pt=ch&&!word&&M.mix[ch]?M.mix[ch].pitch||0:0;if(pt)s.playbackRate.value=2**(pt/12);
  const g=ctx.createGain();g.gain.value=gain;s.connect(g);g.connect(ch?chans[ch].g:master);
  s.start(Math.max(t,ctx.currentTime));srcs.add(s);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word});s.onended=()=>{srcs.delete(s);g.disconnect()}}
 
@@ -336,7 +349,7 @@ if('mediaSession'in navigator){try{
  navigator.mediaSession.setActionHandler('stop',()=>stop())}catch(e){}}
 let lock=null;
 async function wake(on){
- try{if(on&&M.wake&&navigator.wakeLock&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}
+ try{if(on&&(M.wake||stageOn)&&navigator.wakeLock&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}
   if(!on&&lock){await lock.release();lock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(T){tick();if(document.visibilityState==='visible')wake(true)}});
 
@@ -397,155 +410,320 @@ async function calibrateMic(){
  await start({calib:{bpm:80,tap:()=>{},done:()=>{micCal=null}}});
  setTimeout(()=>{if(micCal){micCal=null;stop('No clicks heard. Turn the volume up and try again.');if(M.tap.src!=='mic')micStop()}},12000)}
 
-/* ---------- UI ---------- */
-const seg=(id,opts,cur,label)=>`<div class="seg mseg" role="group" aria-label="${esc(label)}" id="${id}">${opts.map(([v,t,a])=>`<button data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}"${a?` aria-label="${esc(a)}"`:''}>${t}</button>`).join('')}</div>`;
-const num=(id,v,min,max,step,label,unit)=>`<label class="mnum"><span class="mk">${label}</span><span class="mbox"><input id="${id}" type="number" inputmode="decimal" value="${v}" min="${min}" max="${max}" step="${step}">${unit?`<i>${unit}</i>`:''}</span></label>`;
+/* ---------- UI ----------
+   Main screen: tool bar, beat display, tempo, a rhythm strip and the transport.
+   Quick sheets (meter, rhythm) open over the bottom so the beat stays in view;
+   drawers (sound, practice, songs, settings) hold the deeper controls.
+   None of this touches the scheduler: it only reads and writes M. */
+const ICON={
+ sound:'<path d="M6 4v16M12 4v16M18 4v16"/><path d="M3.5 14h5M9.5 8h5M15.5 16h5" stroke-width="3"/>',
+ practice:'<path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/>',
+ songs:'<path d="M9 7h11M9 12h11M9 17h11"/><path d="M4 7h1.5M4 12h1.5M4 17h1.5" stroke-width="3"/>',
+ settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
+ stage:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+ lock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
+ unlock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
+ close:'<path d="M6 6l12 12M18 6L6 18"/>'};
+const ico=(n,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">${ICON[n]}</svg>`;
 const MINUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg>';
 const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg>';
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
 const STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>';
-const sec=(id,title,body)=>`<details class="msec" id="${id}"><summary><span class="mt">${title}</span><span class="ms" id="${id}S"></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></summary><div class="mbody">${body}</div></details>`;
+const seg=(id,opts,cur,label)=>`<div class="seg mseg" role="group" aria-label="${esc(label)}" id="${id}">${opts.map(([v,t,a])=>`<button data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}"${a?` aria-label="${esc(a)}"`:''}>${t}</button>`).join('')}</div>`;
+const num=(id,v,min,max,step,label,unit)=>`<label class="mnum"><span class="mk">${label}</span><span class="mbox"><input id="${id}" type="number" inputmode="decimal" value="${v}" min="${min}" max="${max}" step="${step}">${unit?`<i>${unit}</i>`:''}</span></label>`;
+const slider=(id,label,min,max,step)=>`<label class="mrange"><span class="mrl"><span class="mk">${label}</span><b id="${id}V"></b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"></label>`;
+const layer=(id,title,kind,body)=>`<section class="mlayer ${kind}" id="L-${id}" role="dialog" aria-modal="true" aria-labelledby="L-${id}-h" hidden><header class="mlh"><h2 id="L-${id}-h">${title}</h2><button class="ib mclose" data-close aria-label="Close ${esc(title)}">${ico('close')}</button></header><div class="mlb">${body}</div></section>`;
+const group=(title,body,id='')=>`<div class="mgrp"${id?` id="${id}"`:''}><h3>${title}</h3>${body}</div>`;
+const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['next','Next song'],['prev','Previous song'],['fill','Play a fill'],['stage','Stage mode']];
+const keyName=c=>!c?'none':c==='Space'?'Space':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Enter:'Enter'})[c]||c;
 
 root.innerHTML=`
-<div class="mgrid">
- <div class="mleft">
- <div class="mmain">
-  <section class="mtempo" aria-label="Tempo">
-   <div class="mbpm">
-    <label class="mbig"><span class="sr">Beats per minute</span><input id="mBpm" type="number" inputmode="decimal" min="${BPM_MIN}" max="${BPM_MAX}" step="0.1"></label>
-    <div class="mside"><span class="mlamp" id="mLamp" aria-hidden="true"></span><b id="mMark"></b><span class="mk" id="mUnitL">BPM</span></div>
+<div class="mview">
+ <nav class="mbar" aria-label="Metronome tools">
+  <button data-open="sound">${ico('sound')}<span>Sound</span></button>
+  <button data-open="practice">${ico('practice')}<span>Practice</span></button>
+  <button data-open="songs">${ico('songs')}<span>Songs</span></button>
+  <button data-open="settings">${ico('settings')}<span>Settings</span></button>
+  <button id="mStageBtn">${ico('stage')}<span>Stage</span></button>
+ </nav>
+
+ <section class="mvis" id="mVis" aria-label="Beat display">
+  <div class="mvhead"><b id="mSig"></b><span class="mk" id="mSong"></span>
+   ${seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style')}</div>
+  <div class="mvbody" id="mVisBody">
+   <div class="vbars" id="vBars"><div class="mcells" id="mCells"></div><div class="mpolys" id="mPolys"></div></div>
+   <svg class="vring" id="vRing" viewBox="-120 -120 240 240" role="group" aria-label="Beat ring"></svg>
+   <div class="vpend" id="vPend">
+    <svg viewBox="-60 -4 120 172" aria-hidden="true"><path class="pbase" d="M-46 168 L-22 24 L22 24 L46 168 Z"/><path class="pscale" d="M-14 40h28M-12 60h24M-10 80h20M-8 100h16M-6 120h12"/>
+     <g id="pArm"><path class="prod" d="M0 150V6"/><rect class="pweight" id="pW" x="-15" y="54" width="30" height="22"/></g><circle class="ppivot" cx="0" cy="150" r="6"/></svg>
+    <div class="mcells mini" id="mCellsP"></div></div>
+  </div>
+  <p class="mhint" id="mHint">Tap a beat to change its accent: Accent, Silent, Ghost, Normal.</p>
+ </section>
+
+ <section class="mtempo" aria-label="Tempo">
+  <div class="mtrow">
+   <button class="mnudge" data-d="-1" aria-label="Slower by 1">${MINUS}</button>
+   <div class="mbpmw">
+    <div class="mbpmv" id="mBpmV" role="spinbutton" tabindex="0" aria-label="Tempo in beats per minute. Drag sideways to scrub, tap to type." aria-valuemin="${BPM_MIN}" aria-valuemax="${BPM_MAX}"></div>
+    <input class="mbpmin" id="mBpm" type="number" inputmode="decimal" min="${BPM_MIN}" max="${BPM_MAX}" step="0.1" aria-label="Type a tempo" hidden>
+    <span class="mk"><span id="mMark"></span> · <span id="mUnitL">BPM</span></span>
    </div>
-   <div class="msteps" role="group" aria-label="Change tempo">
-    <button data-op="half" aria-label="Half time">÷2</button><button data-op="-5" aria-label="Minus 5">−5</button><button data-op="-1" aria-label="Minus 1">−1</button><button data-op="+1" aria-label="Plus 1">+1</button><button data-op="+5" aria-label="Plus 5">+5</button><button data-op="double" aria-label="Double time">×2</button>
-   </div>
-   <input class="mslide" id="mSlide" type="range" min="0" max="1000" step="1" aria-label="Tempo">
-   <div class="mrow2">${seg('mUnit',UNITS.map(([v,n])=>[v,NOTE_SVG[v],n+' gets the beat']),M.unit,'Beat unit')}<button class="mbtn ghost" id="mTapT">Tap tempo</button></div>
-  </section>
-  <section class="mbeats" aria-label="Beats in the bar">
-   <div class="mbhead"><b id="mSig"></b><span class="mk" id="mBarPos">Tap a beat to change its accent</span></div>
-   <div class="mcells" id="mCells"></div>
-   <div class="mpolys" id="mPolys"></div>
-  </section>
+   <button class="mnudge" data-d="1" aria-label="Faster by 1">${PLUS}</button>
+  </div>
+  <input class="mslide" id="mSlide" type="range" min="0" max="1000" step="1" aria-label="Tempo">
+  <div class="mtrow2">
+   <div class="msteps"><button data-op="half" aria-label="Half time">÷2</button><button data-d="-5" aria-label="Slower by 5">−5</button><button data-d="5" aria-label="Faster by 5">+5</button><button data-op="double" aria-label="Double time">×2</button></div>
+   ${seg('mUnit',UNITS.map(([v,n])=>[v,NOTE_SVG[v],n+' gets the beat']),M.unit,'Beat unit')}
+  </div>
+ </section>
+
+ <div class="mquick" role="group" aria-label="Rhythm">
+  <button class="mq" data-open="meter"><span class="mk">Meter</span><b id="qMeter"></b></button>
+  <button class="mq" data-open="rhythm"><span class="mk">Subdivision</span><b id="qSub"></b></button>
+  <button class="mq" data-open="rhythm" data-go="rSwing"><span class="mk">Swing</span><b id="qSwing"></b></button>
+  <button class="mq" data-open="rhythm" data-go="rPoly"><span class="mk">Polyrhythm</span><b id="qPoly"></b></button>
  </div>
-  <div class="mtrans">
+
+ <div class="mtrans">
+  <div class="mstat" id="mStat" role="status" aria-live="polite"></div>
+  <div class="mtbtns">
+   <button class="mtapb" id="mTapT" aria-label="Tap tempo"><b>Tap</b><span id="mTapN">tempo</span></button>
    <button class="mplay" id="mPlay" aria-label="Start metronome">${PLAY}<span>Play</span></button>
-   <div class="mstat" id="mStat" role="status" aria-live="polite"></div>
+   <div class="mpos" aria-hidden="true"><b id="mPosB">–</b><span class="mk" id="mPosL">bar · beat</span></div>
   </div>
  </div>
- <div class="msecs">
- ${sec('sMeter','Meter & grouping',`
-  <div class="mline"><span class="mk">Time signature</span>
-   <div class="msig"><div class="stp2"><button id="mNumDn" aria-label="Fewer beats">${MINUS}</button><input id="mNum" type="number" min="1" max="32" aria-label="Beats in the bar"><button id="mNumUp" aria-label="More beats">${PLUS}</button></div><span class="mslash">/</span>
-   <select class="sel" id="mDen" aria-label="Beat value">${[1,2,4,8,16,32].map(d=>`<option>${d}</option>`).join('')}</select></div></div>
-  <div class="mchips" id="mPresets">${['2/4','3/4','4/4','5/4','6/8','5/8','7/8','9/8','12/8','11/16','13/8'].map(s=>`<button data-sig="${s}">${s}</button>`).join('')}</div>
-  <div class="mline"><span class="mk">Grouping</span><span class="mval" id="mGrpV"></span></div>
-  <div class="mchips" id="mGroups"></div>
-  <label class="mtext"><span class="mk">Custom grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off"></label>
-  <p class="mnote">Tap the beats above to cycle each one through Accent, Silent, Ghost and Normal.</p>
+</div>
+
+<div class="mscrim" id="mScrim" hidden></div>
+${layer('meter','Meter & grouping','msheet',`
+ <div class="mline"><span class="mk">Time signature</span>
+  <div class="msig"><div class="stp2"><button id="mNumDn" aria-label="Fewer beats">${MINUS}</button><input id="mNum" type="number" min="1" max="32" aria-label="Beats in the bar"><button id="mNumUp" aria-label="More beats">${PLUS}</button></div><span class="mslash">/</span>
+  <select class="sel" id="mDen" aria-label="Beat value">${[1,2,4,8,16,32].map(d=>`<option>${d}</option>`).join('')}</select></div></div>
+ <div class="mchips" id="mPresets">${['2/4','3/4','4/4','5/4','6/8','5/8','7/8','9/8','12/8','11/16','13/8'].map(s=>`<button data-sig="${s}">${s}</button>`).join('')}</div>
+ ${group('Grouping',`<div class="mchips" id="mGroups"></div>
+  <label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off"></label>
   <button class="mbtn ghost" id="mAccReset">Reset accents</button>`)}
- ${sec('sSub','Subdivision, swing & feel',`
-  <span class="mk">Subdivide each beat</span>${seg('mSub',[1,2,3,4,5,6,7,8].map(k=>[k,k===1?'Off':k]),M.sub,'Subdivision')}
-  <span class="mk">Split each subdivision again</span>${seg('mSubIn',[[1,'No'],[2,'×2'],[3,'×3']],M.subIn,'Nested tuplet')}
-  <label class="mrange"><span class="mk">Swing <b id="mSwingV"></b></span><input type="range" id="mSwing" min="50" max="75" step="0.1" list="mSwingL"><datalist id="mSwingL"><option value="50"></option><option value="66.7"></option><option value="75"></option></datalist><span class="mticks"><i>Straight 50%</i><i>Triplet 66.7%</i><i>Heavy 75%</i></span></label>
-  <span class="mk">Feel: push (−) or lay back (+) each position, in ms</span><div class="mfeel" id="mFeel"></div>`)}
- ${sec('sPoly','Polyrhythm',`<p class="mnote">Extra voices spread evenly across the same bar as the main beat.</p><div id="mPolyEd"></div>`)}
- ${sec('sMix','Sound & mixer',`
-  <div class="mline"><span class="mk">Main sound</span><select class="sel" id="mSnd" aria-label="Main sound"></select></div>
+ ${group('Metric modulation',`<div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
+  <label><span class="mk">New</span><select class="sel" id="modTo">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label></div>
+  <div class="mline"><span class="mk">New tempo <b id="modRes"></b></span><button class="mbtn" id="modApply">Apply</button></div>`)}`)}
+${layer('rhythm','Rhythm & feel','msheet',`
+ <span class="mk">Subdivide each beat</span>${seg('mSub',[1,2,3,4,5,6,7,8].map(k=>[k,k===1?'Off':k]),M.sub,'Subdivision')}
+ <span class="mk">Split each subdivision again (nested tuplets)</span>${seg('mSubIn',[[1,'No'],[2,'×2'],[3,'×3']],M.subIn,'Nested tuplet')}
+ <div id="rSwing">${slider('mSwing','Swing',50,75,0.1)}<span class="mticks"><i>Straight 50%</i><i>Triplet 66.7%</i><i>Heavy 75%</i></span></div>
+ ${group('Micro-timing: push (−) or lay back (+), ms',`<div class="mfeel" id="mFeel"></div>`)}
+ ${group('Polyrhythm',`<p class="mnote">Extra voices spread evenly across the same bar.</p><div id="mPolyEd"></div>`,'rPoly')}`)}
+${layer('sound','Sound & mixer','drawer',`
+ ${group('Kit',`<div class="mline"><span class="mk">Main sound</span><select class="sel" id="mSnd" aria-label="Main sound"></select></div>
   <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
-  <label class="mrange"><span class="mk">Master <b id="mMasterV"></b></span><input type="range" id="mMaster" min="0" max="1" step="0.01"></label>
-  <div id="mMix"></div>
-  <div class="mline"><span class="mk">Your sounds</span><label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label></div>
-  <ul class="muser" id="mUser"></ul>`)}
- ${sec('sTrain','Speed trainer',`
+  ${slider('mMaster','Master',0,1,0.01)}`)}
+ ${group('Mixer',`<div id="mMix"></div>`)}
+ ${group('Your sounds',`<label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label><ul class="muser" id="mUser"></ul>`)}`)}
+${layer('practice','Practice','drawer',`
+ <div class="mtabs" role="tablist" aria-label="Trainers">${[['pSpeed','Speed'],['pGap','Gap'],['pDrift','Drift'],['pAcc','Accuracy'],['pSess','Count & stop']].map(([id,t],i)=>`<button role="tab" id="${id}T" aria-controls="${id}" aria-selected="${i===0}">${t}</button>`).join('')}</div>
+ <div class="mtp" id="pSpeed" role="tabpanel" aria-labelledby="pSpeedT">
   ${seg('mTr',[['off','Off'],['steps','Steps'],['ramp','Ramp'],['session','Session']],M.tr.mode,'Trainer mode')}
-  <div class="mfields">${num('trStart',M.tr.start,10,1200,0.5,'Start','BPM')}${num('trTarget',M.tr.target,10,1200,0.5,'Target','BPM')}</div>
+  <div class="mfields" data-tr="steps ramp session">${num('trStart',M.tr.start,10,1200,0.5,'Start','BPM')}${num('trTarget',M.tr.target,10,1200,0.5,'Target','BPM')}</div>
   <div class="mfields" data-tr="steps">${num('trStep',M.tr.step,0.5,100,0.5,'Change by','BPM')}${num('trEvery',M.tr.every,1,999,1,'Every','')}${seg('trUnit',[['bars','bars'],['seconds','seconds']],M.tr.unit,'Step unit')}</div>
   <div class="mfields" data-tr="ramp">${num('trRamp',M.tr.ramp,1,999,1,'Over','bars')}${seg('trCurve',[['lin','Linear'],['ease','Ease in & out']],M.tr.curve,'Curve')}</div>
   <div class="mfields" data-tr="session">${num('trMins',M.tr.mins,1,240,1,'Session','min')}${num('trStep2',M.tr.step,0.5,100,0.5,'Step size','BPM')}</div>
   <label class="mchk" data-tr="steps session"><input type="checkbox" id="trSmooth"><span>Glide between steps instead of jumping</span></label>
-  <label class="mchk"><input type="checkbox" id="trPyr"><span>Pyramid: ramp up, hold, ramp back down, then stop</span></label>
-  <div class="mfields" id="trHoldF">${num('trHold',M.tr.hold,0,999,1,'Hold at the top','<span id="trHoldU">bars</span>')}</div>`)}
- ${sec('sGap','Gap click',`
+  <label class="mchk" data-tr="steps ramp session"><input type="checkbox" id="trPyr"><span>Pyramid: up, hold, back down, then stop</span></label>
+  <div class="mfields" id="trHoldF">${num('trHold',M.tr.hold,0,999,1,'Hold at the top','<span id="trHoldU">bars</span>')}</div>
+  <p class="mnote" id="trNote"></p></div>
+ <div class="mtp" id="pGap" role="tabpanel" aria-labelledby="pGapT" hidden>
   ${seg('mGap',[['off','Off'],['fixed','Fixed'],['random','Random'],['prog','Gradual']],M.gap.mode,'Gap mode')}
   <div class="mfields" data-gap="fixed prog">${num('gOn',M.gap.on,1,64,1,'Play','bars')}</div>
   <div class="mfields" data-gap="fixed">${num('gOff',M.gap.off,0,64,1,'Then mute','bars')}</div>
-  <div class="mfields" data-gap="random">${num('gProb',M.gap.prob,1,95,1,'Chance of silence','%')}${seg('gPer',[['bar','Per bar'],['beat','Per beat']],M.gap.per,'Drop unit')}</div>
-  <div class="mfields" data-gap="prog">${num('gEvery',M.gap.every,1,256,1,'Add a silent bar every','bars')}${num('gMax',M.gap.max,1,16,1,'Up to','silent bars')}</div>
-  <p class="mnote">Keep playing through the silence; the click comes back on the grid if you held the time.</p>`)}
- ${sec('sDrift','Drift & displacement',`
-  <label class="mchk"><input type="checkbox" id="dOn"><span>Let the tempo drift around the set BPM</span></label>
-  <div class="mfields">${num('dAmt',M.drift.amt,0.5,40,0.5,'By up to ±','BPM')}${num('dPer',M.drift.period,1,256,1,'Over','bars')}${seg('dKind',[['sine','Smooth'],['wander','Wandering']],M.drift.kind,'Drift shape')}</div>
-  <span class="mk">Shift the click off the beat</span>${seg('mDisp',[[0,'On the beat'],[.25,'¼'],[1/3,'⅓'],[.5,'½'],[2/3,'⅔'],[.75,'¾']],M.disp,'Displacement in beats')}
-  <button class="mbtn ghost" id="mAnd24">Click only on the “and” of 2 and 4</button>`)}
- ${sec('sAcc','Accuracy',`
+  <div data-gap="random">${slider('gProb','Chance of silence',1,95,1)}${seg('gPer',[['bar','Per bar'],['beat','Per beat']],M.gap.per,'Drop unit')}</div>
+  <div class="mfields" data-gap="prog">${num('gEvery',M.gap.every,1,256,1,'Add a silent bar every','bars')}${num('gMax',M.gap.max,1,16,1,'Up to','silent')}</div>
+  <p class="mnote">Keep playing through the silence; the click comes back on the grid if you held the time.</p></div>
+ <div class="mtp" id="pDrift" role="tabpanel" aria-labelledby="pDriftT" hidden>
+  <label class="mchk"><input type="checkbox" id="dOn"><span>Let the tempo drift around the set BPM (the readout stays put)</span></label>
+  ${slider('dAmt','Drift by up to',0.5,20,0.5)}
+  <div class="mfields">${num('dPer',M.drift.period,1,256,1,'Over','bars')}${seg('dKind',[['sine','Smooth'],['wander','Wandering']],M.drift.kind,'Drift shape')}</div>
+  <span class="mk">Shift the click off the beat</span>${seg('mDisp',[[0,'On'],[.25,'¼'],[1/3,'⅓'],[.5,'½'],[2/3,'⅔'],[.75,'¾']],M.disp,'Displacement in beats')}
+  <button class="mbtn ghost" id="mAnd24">Click only on the “and” of 2 and 4</button></div>
+ <div class="mtp" id="pAcc" role="tabpanel" aria-labelledby="pAccT" hidden>
   <div class="mline"><span class="mk">Listen to</span>${seg('aSrc',[['touch','Taps'],['mic','Microphone']],M.tap.src,'Source')}</div>
-  <div class="mline"><span class="mk">Measure against</span>${seg('aGrid',[['beat','Beats'],['sub','Every subdivision']],M.tap.grid,'Grid')}</div>
+  <div class="mline"><span class="mk">Measure against</span>${seg('aGrid',[['beat','Beats'],['sub','Subdivisions']],M.tap.grid,'Grid')}</div>
   <button class="mtap" id="mTap">Tap on the beat<span>or press Space while it plays</span></button>
-  <div class="mread"><div><b id="aLast">–</b><span class="mk">Last</span></div><div><b id="aMean">–</b><span class="mk" id="aTend">Average</span></div><div><b id="aSd">–</b><span class="mk">Spread (SD)</span></div><div><b id="aScore">–</b><span class="mk">Consistency</span></div></div>
+  <div class="mread"><div><b id="aLast">–</b><span class="mk">Last</span></div><div><b id="aMean">–</b><span class="mk" id="aTend">Average</span></div><div><b id="aSd">–</b><span class="mk">Spread</span></div><div><b id="aScore">–</b><span class="mk">Consistency</span></div></div>
   <canvas class="mhist" id="aHist" aria-label="Histogram of how early or late each hit was"></canvas>
-  <div class="mhx"><span>−60 ms early</span><span>on time</span><span>+60 ms late</span></div>
+  <div class="mhx"><span>60 ms early</span><span>on time</span><span>60 ms late</span></div>
   <p class="mnote" id="aMicNote">For the microphone, wear headphones so it hears you and not the click. Sharp attacks (a tap on the instrument, a pizzicato) read best.</p>
-  <button class="mbtn ghost" id="aReset">Clear results</button>`)}
- ${sec('sSess','Count-in & auto-stop',`
+  <button class="mbtn ghost" id="aReset">Clear results</button></div>
+ <div class="mtp" id="pSess" role="tabpanel" aria-labelledby="pSessT" hidden>
   <span class="mk">Count-in</span>${seg('mCin',[[0,'None'],[1,'1 bar'],[2,'2 bars']],M.cin,'Count-in')}
   <span class="mk">Auto-stop</span>${seg('mStop',[['off','Off'],['bars','After bars'],['mins','After minutes']],M.stop,'Auto-stop')}
   <div class="mfields" data-stop="bars">${num('mStopBars',M.stopBars,1,9999,1,'Stop after','bars')}</div>
-  <div class="mfields" data-stop="mins">${num('mStopMins',M.stopMins,1,600,1,'Stop after','min')}</div>
-  <label class="mchk"><input type="checkbox" id="mWake"><span>Keep the screen on while it plays</span></label>`)}
- ${sec('sLat','Latency',`
-  <p class="mnote">Bluetooth headphones and some interfaces play late. Set how late, so the beat display and the accuracy readings line up with what you hear.</p>
-  <label class="mrange"><span class="mk">Output offset <b id="mLatV"></b></span><input type="range" id="mLat" min="-200" max="200" step="1"></label>
+  <div class="mfields" data-stop="mins">${num('mStopMins',M.stopMins,1,600,1,'Stop after','min')}</div></div>`)}
+${layer('songs','Songs','drawer',`
+ <p class="mnote">Save the tempo, meter, accents and rhythm as a song. A pedal or Page Down steps to the next song.</p>
+ <div class="mline"><button class="mbtn ghost" id="sgPrevS">Previous</button><b id="sgCur" class="mval"></b><button class="mbtn ghost" id="sgNextS">Next</button></div>
+ <ol class="msongs" id="mSongs"></ol>
+ <div class="msave"><label class="mtext"><span class="mk">Save what is set now as</span><input id="sgName" placeholder="Song name" maxlength="40" autocomplete="off"></label><button class="mbtn" id="sgSave">Save song</button></div>`)}
+${layer('settings','Settings','drawer',`
+ ${group('Latency',`<p class="mnote">Bluetooth headphones and some interfaces play late. Set how late, so the beat display, the flash and the accuracy readings line up with what you hear.</p>
+  ${slider('mLat','Output offset',-200,200,1)}
   <div class="mline"><button class="mbtn" id="mCalT">Tap to calibrate</button><span class="mk" id="calN"></span></div>
   <button class="mtap" id="mCalPad" hidden>Tap with the click<span>or press Space</span></button>
   <div class="mline"><span class="mk">Microphone latency <b id="mMicLatV"></b></span><button class="mbtn ghost" id="mCalM">Measure with the speakers</button></div>`)}
- ${sec('sMod','Metric modulation',`
-  <div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
-  <label><span class="mk">New</span><select class="sel" id="modTo">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label></div>
-  <div class="mline"><span class="mk">New tempo <b id="modRes"></b></span><button class="mbtn" id="modApply">Apply</button></div>`)}
- </div>
-</div>`;
+ ${group('Flash & vibration',`<label class="mchk"><input type="checkbox" id="fOn"><span>Flash the whole screen on the beat (pink on the downbeat)</span></label>
+  ${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
+  ${slider('fAmt','Flash strength',0.1,1,0.05)}
+  <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p>
+  <label class="mchk"><input type="checkbox" id="fTorch"><span>Flash the camera light too <span class="mk" id="fTorchN"></span></span></label>
+  <label class="mchk"><input type="checkbox" id="hOn"><span>Vibrate on the beat: long on the downbeat, short on beats <span class="mk" id="hOnN"></span></span></label>
+  ${slider('hAmt','Vibration strength',0.3,2,0.1)}
+  <label class="mchk"><input type="checkbox" id="hSubs"><span>Tiny buzz on subdivisions too</span></label>`)}
+ ${group('Screen',`<label class="mchk"><input type="checkbox" id="mWake"><span>Keep the screen on while it plays (always on in stage mode)</span></label>`)}
+ ${group('Keys, pedals & MIDI',`<p class="mnote">Page-turner pedals send keys such as Page Down or the arrows. Choose Change, then press the key or pedal.</p>
+  <div class="mkeys" id="mKeys"></div>
+  <label class="mchk"><input type="checkbox" id="midiOn"><span>Listen to MIDI controllers <span class="mk" id="midiN"></span></span></label>`)}`)}
 
-/* ---------- binding ---------- */
+<div class="mflash" id="mFlash" aria-hidden="true"></div>
+<section class="mstage" id="mStage" role="dialog" aria-modal="true" aria-label="Stage mode" hidden>
+ <div class="sgtop"><button class="sglock" id="sgLock" aria-label="Lock the screen">${ico('lock')}<span>Lock</span></button><b class="sgsong" id="sgSong"></b><button class="sgexit" id="sgExit" aria-label="Leave stage mode">${ico('close')}<span>Exit</span></button></div>
+ <div class="sgvis" id="sgVis"></div>
+ <div class="sgbpm"><button class="sgn" data-d="-1" aria-label="Slower by 1">${MINUS}</button><div><b id="sgBpm"></b><span class="mk" id="sgMark"></span></div><button class="sgn" data-d="1" aria-label="Faster by 1">${PLUS}</button></div>
+ <div class="sgbot"><button class="sgtap" id="sgTap">Tap</button><button class="sgplay" id="sgPlay" aria-label="Start metronome">${PLAY}<span>Play</span></button></div>
+ <div class="sgshield" id="sgShield" hidden></div>
+</section>`;
+
+/* ---------- binding helpers ---------- */
 const segBind=(id,fn)=>{const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)})};
 const segSet=(id,v)=>$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v)===String(v)));
 const numBind=(id,fn,min,max)=>$(id).addEventListener('change',e=>{let v=parseFloat(e.target.value);if(!isFinite(v))v=min;v=clamp(v,min,max);e.target.value=v;fn(v);save();refresh()});
-const status=t=>{$('mStat').textContent=t||''};
+const sliderBind=(id,get,set,show)=>{const el=$(id);el.value=get();$(id+'V').textContent=show(get());el.addEventListener('input',()=>{set(+el.value);$(id+'V').textContent=show(+el.value);save();refreshSoon()})};
+let stT=0;
+const status=t=>{$('mStat').textContent=t||'';clearTimeout(stT);if(t)stT=setTimeout(()=>{if($('mStat').textContent===t)$('mStat').textContent=''},9000)};
+let rq=0;const refreshSoon=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(refresh)};
 
+/* ---------- layers: quick sheets and drawers ---------- */
+let openL=null,lastFocus=null;
+function openLayer(n,go){
+ if(stageOn)return;
+ if(openL&&openL!==n)closeLayer(true);
+ const el=$('L-'+n);if(!el)return;
+ lastFocus=document.activeElement;openL=n;
+ el.hidden=false;$('mScrim').hidden=false;
+ requestAnimationFrame(()=>{el.classList.add('open');$('mScrim').classList.add('open')});
+ if(n==='practice')drawHist();
+ const tgt=go&&$(go);
+ if(tgt){tgt.scrollIntoView({block:'start'});}
+ (el.querySelector('[data-close]')).focus({preventScroll:!!tgt});
+}
+function closeLayer(quick){
+ if(!openL)return;const el=$('L-'+openL);openL=null;
+ el.classList.remove('open');$('mScrim').classList.remove('open');
+ const done=()=>{if(!el.classList.contains('open'))el.hidden=true;if(!openL)$('mScrim').hidden=true};
+ if(quick||matchMedia('(prefers-reduced-motion: reduce)').matches)done();else setTimeout(done,220);
+ if(lastFocus&&lastFocus.focus&&!quick)lastFocus.focus()}
+root.addEventListener('click',e=>{
+ const o=e.target.closest('[data-open]');if(o){openLayer(o.dataset.open,o.dataset.go);return}
+ if(e.target.closest('[data-close]'))closeLayer()});
+$('mScrim').addEventListener('click',()=>closeLayer());
+/* keep Tab inside an open layer */
+root.addEventListener('keydown',e=>{if(e.key!=='Tab'||!openL)return;const el=$('L-'+openL);
+ const f=[...el.querySelectorAll('button,input,select,[tabindex="0"],summary')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
+ if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}
+ else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
+
+/* practice tabs */
+const ptabs=[...root.querySelectorAll('.mtabs [role=tab]')];
+function showPTab(id){ptabs.forEach(t=>{const on=t.id===id+'T';t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;$(t.getAttribute('aria-controls')).hidden=!on});if(id==='pAcc')drawHist()}
+ptabs.forEach((t,i)=>{t.addEventListener('click',()=>showPTab(t.getAttribute('aria-controls')));
+ t.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;e.preventDefault();e.stopPropagation();const n=ptabs[(i+(e.key==='ArrowRight'?1:ptabs.length-1))%ptabs.length];n.click();n.focus()})});
+showPTab('pSpeed');
+const accVisible=()=>openL==='practice'&&!$('pAcc').hidden;
+
+/* ---------- tempo ---------- */
 function setBpm(v){M.bpm=Math.round(clamp(v,BPM_MIN,BPM_MAX)*10)/10;save();showTempo()}
 const toSlide=b=>Math.round(Math.log(b/BPM_MIN)/Math.log(BPM_MAX/BPM_MIN)*1000);
 const fromSlide=s=>BPM_MIN*(BPM_MAX/BPM_MIN)**(s/1000);
 function showTempo(){
  /* a trainer's tempo is shown as it moves; drift stays hidden, that is the point of it */
- const shown=T&&!T.calib&&T.lastBpm&&M.tr.mode!=='off'?T.lastBpm:M.bpm;
- if(document.activeElement!==$('mBpm'))$('mBpm').value=fmt(shown);
+ const shown=T&&!T.calib&&T.lastBpm&&M.tr.mode!=='off'?T.lastBpm:M.bpm,txt=fmt(shown);
+ $('mBpmV').textContent=txt;$('mBpmV').setAttribute('aria-valuenow',shown);$('sgBpm').textContent=txt;
  $('mSlide').value=toSlide(M.bpm);
- $('mMark').textContent=marking(shown);
- $('mUnitL').textContent=(M.tr.mode!=='off'&&T?'Trainer · ':M.drift.on&&T?'Drifting · ':'')+'BPM';
+ $('mMark').textContent=marking(shown);$('sgMark').textContent=marking(shown);
+ $('mUnitL').textContent=(M.tr.mode!=='off'&&T?'trainer · ':'')+'BPM';
  updMod()}
-$('mBpm').addEventListener('change',e=>{const v=parseFloat(e.target.value);setBpm(isFinite(v)?v:M.bpm)});
-$('mBpm').addEventListener('keydown',e=>{if(e.key==='Enter')e.target.blur()});
+root.addEventListener('click',e=>{const b=e.target.closest('[data-d],[data-op]');if(!b||!b.closest('.mtempo,.mstage'))return;
+ const o=b.dataset.op;setBpm(o==='half'?M.bpm/2:o==='double'?M.bpm*2:M.bpm+(+b.dataset.d))});
+/* hold a nudge button to keep going */
+root.querySelectorAll('.mnudge,.sgn').forEach(b=>{let rt=0,iv=0;
+ const end=()=>{clearTimeout(rt);clearInterval(iv)};
+ b.addEventListener('pointerdown',()=>{end();rt=setTimeout(()=>{iv=setInterval(()=>setBpm(M.bpm+(+b.dataset.d)),70)},450)});
+ ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,end))});
 $('mSlide').addEventListener('input',e=>setBpm(Math.round(fromSlide(+e.target.value))));
-root.querySelector('.msteps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const o=b.dataset.op;
- setBpm(o==='half'?M.bpm/2:o==='double'?M.bpm*2:M.bpm+(+o))});
 segBind('mUnit',v=>{M.unit=+v;save();showTempo()});
-const tapT=[];
-$('mTapT').addEventListener('pointerdown',e=>{e.preventDefault();const t=e.timeStamp/1000;if(tapT.length&&t-tapT[tapT.length-1]>2)tapT.length=0;tapT.push(t);if(tapT.length>7)tapT.shift();
- if(tapT.length>=3){const d=(tapT[tapT.length-1]-tapT[0])/(tapT.length-1);setBpm(Math.round(60/d*2)/2)}});
+/* the big number: drag sideways to scrub (1 BPM per 6 px), tap to type, arrows to nudge */
+(()=>{const v=$('mBpmV'),inp=$('mBpm');let sx=0,sb=0,drag=false,down=false;
+ v.addEventListener('pointerdown',e=>{down=true;drag=false;sx=e.clientX;sb=M.bpm;v.setPointerCapture(e.pointerId)});
+ v.addEventListener('pointermove',e=>{if(!down)return;const dx=e.clientX-sx;if(!drag&&Math.abs(dx)>6){drag=true;v.classList.add('scrub')}
+  if(drag)setBpm(Math.round(sb+dx/6))});
+ v.addEventListener('pointerup',()=>{down=false;v.classList.remove('scrub');if(!drag)edit()});
+ v.addEventListener('pointercancel',()=>{down=false;v.classList.remove('scrub')});
+ v.addEventListener('keydown',e=>{const d={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1,PageUp:5,PageDown:-5}[e.key];
+  if(d){e.preventDefault();e.stopPropagation();setBpm(M.bpm+d)}else if(e.key==='Enter'){e.preventDefault();edit()}});
+ function edit(){inp.value=fmt(M.bpm);v.hidden=true;inp.hidden=false;inp.focus();inp.select()}
+ const done=()=>{const x=parseFloat(inp.value);if(isFinite(x))setBpm(x);inp.hidden=true;v.hidden=false};
+ inp.addEventListener('blur',done);inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();inp.blur();v.focus()}if(e.key==='Escape'){inp.value=fmt(M.bpm);inp.blur();v.focus()}})})();
 
-/* beat cells */
+/* smart tap tempo: the last 3 to 8 taps, outliers dropped, starts afresh after a pause */
+const tapsT=[];let tapAvg=0,tapRT=0;
+function tapTempo(ms){
+ const last=tapsT[tapsT.length-1];
+ if(last!=null&&ms-last>Math.max(2000,(tapAvg||0)*2.5)){tapsT.length=0;tapAvg=0}
+ if(last!=null&&ms-last<60)return;
+ tapsT.push(ms);if(tapsT.length>8)tapsT.shift();
+ let label='tap '+tapsT.length;
+ if(tapsT.length>=3){
+  const iv=tapsT.slice(1).map((t,i)=>t-tapsT[i]),srt=[...iv].sort((a,b)=>a-b),med=srt[srt.length>>1];
+  const keep=iv.filter(x=>Math.abs(x-med)<=med*.25);
+  if(keep.length>=2){tapAvg=keep.reduce((a,b)=>a+b,0)/keep.length;setBpm(Math.round(60000/tapAvg*2)/2);label=fmt(M.bpm)}}
+ $('mTapN').textContent=label;
+ clearTimeout(tapRT);tapRT=setTimeout(()=>{$('mTapN').textContent='tempo'},2600)}
+$('mTapT').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo(e.timeStamp)});
+$('mTapT').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)tapTempo(e.timeStamp)}});
+$('sgTap').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo(e.timeStamp)});
+
+/* ---------- beat display ---------- */
+segBind('mView',v=>{M.view=v;save();showView()});
+function showView(){const v=M.view;$('vBars').hidden=v!=='bars';$('vRing').style.display=v==='ring'?'':'none';$('vPend').hidden=v!=='pend';segSet('mView',v)}
+function cellsHTML(withOrbs){
+ const gs=new Set(groupStarts()),k=M.sub*M.subIn;
+ return M.acc.map((a,i)=>`<button class="mcell${gs.has(i)&&i?' gs':''}" data-i="${i}" data-l="${a}" aria-label="Beat ${i+1}: ${LVN[a]}"><i></i>${withOrbs&&k>1?`<span class="orbs">${'<em></em>'.repeat(Math.min(k,16))}</span>`:''}<span class="cn">${i+1}</span></button>`).join('')}
 function buildCells(){
- const gs=new Set(groupStarts());
- $('mCells').innerHTML=M.acc.map((a,i)=>`<button class="mcell${gs.has(i)&&i?' gs':''}" data-i="${i}" data-l="${a}" aria-label="Beat ${i+1}: ${LVN[a]}"><i></i><span>${i+1}</span></button>`).join('');
- $('mSig').textContent=M.num+'/'+M.den+(M.groups.length>1&&M.groups.length<M.num?' · '+M.groups.join('+'):'');
- buildPolyRows()}
+ $('mCells').innerHTML=cellsHTML(true);$('mCellsP').innerHTML=cellsHTML(false);
+ const sig=M.num+'/'+M.den+(M.groups.length>1&&M.groups.length<M.num?' · '+M.groups.join('+'):'');
+ $('mSig').textContent=sig;
+ buildPolyRows();buildRing()}
 /* accent → silent → ghost → normal → accent */
-$('mCells').addEventListener('click',e=>{const b=e.target.closest('.mcell');if(!b)return;const i=+b.dataset.i;
- M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;b.dataset.l=M.acc[i];b.setAttribute('aria-label',`Beat ${i+1}: ${LVN[M.acc[i]]}`);save();refresh()});
+function cycleAcc(i){M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;save();
+ root.querySelectorAll(`.mcell[data-i="${i}"]`).forEach(b=>{b.dataset.l=M.acc[i];b.setAttribute('aria-label',`Beat ${i+1}: ${LVN[M.acc[i]]}`)});buildRing()}
+root.addEventListener('click',e=>{const b=e.target.closest('.mcell');if(b)cycleAcc(+b.dataset.i)});
 function buildPolyRows(){
  $('mPolys').innerHTML=M.poly.map((v,i)=>v.on?`<div class="mprow" data-v="${i}" aria-label="Voice ${i+2}: ${v.n} per bar"><div class="mdots">${Array.from({length:v.n},(_,m)=>`<i style="left:${m/v.n*100}%"></i>`).join('')}</div></div>`:'').join('')}
+/* ring: the bar as a circle, beats as arcs (thickness = accent), subdivisions as ticks, poly voices inside */
+const arc=(r,a0,a1)=>{const p=a=>[r*Math.sin(a),-r*Math.cos(a)].map(x=>x.toFixed(2)).join(' ');return`M${p(a0)}A${r} ${r} 0 ${a1-a0>Math.PI?1:0} 1 ${p(a1)}`};
+function buildRing(){
+ const n=M.num,gs=new Set(groupStarts()),k=M.sub*M.subIn,step=2*Math.PI/n,R=100;
+ let h='';
+ for(let i=0;i<n;i++){const gap=(gs.has(i)&&M.groups.length<n?.09:.035)*Math.min(1,8/n)+.01,a0=i*step+gap,a1=(i+1)*step-.02;
+  h+=`<g class="rseg" data-i="${i}" data-l="${M.acc[i]}" role="button" tabindex="0" aria-label="Beat ${i+1}: ${LVN[M.acc[i]]}"><path class="rhit" d="${arc(R,a0,a1)}"/><path class="rarc" d="${arc(R,a0,a1)}"/></g>`;
+  if(k>1)for(let j=1;j<k;j++){const a=(i+j/k)*step,c=Math.sin(a),s=-Math.cos(a);h+=`<path class="rtick" data-p="${i}" data-j="${j}" d="M${(84*c).toFixed(2)} ${(84*s).toFixed(2)}L${(78*c).toFixed(2)} ${(78*s).toFixed(2)}"/>`}}
+ M.poly.forEach((v,i)=>{if(!v.on)return;const r=66-i*14;h+=`<circle class="rpc" r="${r}"/>`;
+  for(let m=0;m<v.n;m++){const a=m/v.n*2*Math.PI;h+=`<rect class="rpd" data-v="${i}" data-m="${m}" x="${(r*Math.sin(a)-4).toFixed(2)}" y="${(-r*Math.cos(a)-4).toFixed(2)}" width="8" height="8"/>`}});
+ h+=`<path class="rhand" id="rHand" d="M0 -44V-114"/><text class="rnum" id="rNum" y="13" text-anchor="middle"></text>`;
+ $('vRing').innerHTML=h}
+$('vRing').addEventListener('click',e=>{const g=e.target.closest('.rseg');if(g)cycleAcc(+g.dataset.i)});
+$('vRing').addEventListener('keydown',e=>{const g=e.target.closest('.rseg');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cycleAcc(+g.dataset.i);$('vRing').querySelector(`.rseg[data-i="${g.dataset.i}"]`).focus()}});
 
-/* meter */
+/* ---------- meter ---------- */
 function setMeter(n,d){M.num=clamp(n,1,32);M.den=d;M.groups=null;M.acc=null;fixMeter();save();refresh();buildCells()}
 $('mNumDn').onclick=()=>setMeter(M.num-1,M.den);$('mNumUp').onclick=()=>setMeter(M.num+1,M.den);
 $('mNum').addEventListener('change',e=>setMeter(Math.round(+e.target.value)||M.num,M.den));
@@ -557,57 +735,63 @@ $('mGrpIn').addEventListener('change',e=>{const g=e.target.value.split(/[^0-9]+/
  if(g.length&&g.every(x=>x>=1)&&g.reduce((a,b)=>a+b,0)===M.num){setGroups(g);e.target.value='';e.target.removeAttribute('aria-invalid')}
  else{e.target.setAttribute('aria-invalid','true');status('The groups must add up to '+M.num+'.')}});
 $('mAccReset').onclick=()=>{M.acc=defAcc(M.num,M.groups);save();buildCells()};
+function updMod(){const f=nv($('modFrom').value),t=nv($('modTo').value),nb=M.bpm*t/f;
+ $('modRes').textContent=nb>=BPM_MIN&&nb<=BPM_MAX?fmt(nb)+' BPM':'out of range';return nb}
+$('modFrom').addEventListener('change',e=>{M.mod.from=e.target.value;save();updMod()});
+$('modTo').addEventListener('change',e=>{M.mod.to=e.target.value;save();updMod()});
+$('modApply').onclick=()=>{const nb=updMod();if(nb>=BPM_MIN&&nb<=BPM_MAX){setBpm(nb);status('Tempo is now '+fmt(nb)+' BPM.')}};
 
-/* subdivision */
-segBind('mSub',v=>{M.sub=+v;M.feel=[];fixMeter();save();refresh()});
-segBind('mSubIn',v=>{M.subIn=+v;M.feel=[];fixMeter();save();refresh()});
-$('mSwing').addEventListener('input',e=>{M.swing=+e.target.value;save();refresh()});
+/* ---------- rhythm ---------- */
+segBind('mSub',v=>{M.sub=+v;M.feel=[];fixMeter();save();refresh();buildCells()});
+segBind('mSubIn',v=>{M.subIn=+v;M.feel=[];fixMeter();save();refresh();buildCells()});
+sliderBind('mSwing',()=>M.swing,v=>M.swing=v,v=>fmt(v)+'%');
+const fmtMs=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
 function buildFeel(){
  const k=M.sub*M.subIn,names=k===2?['1','&']:k===3?['1','trip','let']:k===4?['1','e','&','a']:Array.from({length:k},(_,j)=>String(j+1));
- $('mFeel').innerHTML=k<2?'<p class="mnote">Turn on a subdivision to shape its feel.</p>':names.map((n,j)=>`<label class="mfr"><span>${n}</span><input type="range" min="-30" max="30" step="1" value="${M.feel[j]||0}" data-j="${j}" aria-label="Offset for position ${n}"><b>${fmtMs(M.feel[j]||0)}</b></label>`).join('')}
-const fmtMs=v=>(v>0?'+':v<0?'−':'')+Math.abs(Math.round(v));
+ $('mFeel').innerHTML=k<2?'<p class="mnote">Turn on a subdivision to nudge its positions.</p>':names.map((n,j)=>`<label class="mfr"><span>${n}</span><input type="range" min="-30" max="30" step="1" value="${M.feel[j]||0}" data-j="${j}" aria-label="Offset for position ${n}, in milliseconds"><b>${fmtMs(M.feel[j]||0)}</b></label>`).join('')}
 $('mFeel').addEventListener('input',e=>{const j=+e.target.dataset.j;if(isNaN(j))return;M.feel[j]=+e.target.value;e.target.nextElementSibling.textContent=fmtMs(M.feel[j]);save()});
-
-/* polyrhythm */
 function buildPolyEd(){
  $('mPolyEd').innerHTML=M.poly.map((v,i)=>`<div class="mpoly" data-i="${i}">
   <label class="mchk"><input type="checkbox" data-k="on"${v.on?' checked':''}><span>Voice ${i+2}</span></label>
   <div class="stp2"><button data-k="dn" aria-label="Fewer hits for voice ${i+2}">${MINUS}</button><input type="number" min="1" max="16" value="${v.n}" data-k="n" aria-label="Hits per bar for voice ${i+2}"><button data-k="up" aria-label="More hits for voice ${i+2}">${PLUS}</button></div>
   <span class="mk">per bar</span>
-  ${seg('pP'+i,[[0,'High'],[1,'Mid'],[2,'Low']],v.pitch,'Pitch of voice '+(i+2))}</div>`).join('')+'<p class="mnote">Each voice\'s sound, level and pan are in Sound & mixer.</p>';
+  ${seg('pP'+i,[[0,'High'],[1,'Mid'],[2,'Low']],v.pitch,'Pitch of voice '+(i+2))}</div>`).join('')+'<p class="mnote">Each voice\'s sound, level and pan are in Sound.</p>';
  M.poly.forEach((v,i)=>segBind('pP'+i,x=>{v.pitch=+x;save()}))}
 $('mPolyEd').addEventListener('change',e=>{const r=e.target.closest('.mpoly');if(!r)return;const v=M.poly[+r.dataset.i];
- if(e.target.dataset.k==='on')v.on=e.target.checked;if(e.target.dataset.k==='n')v.n=clamp(Math.round(+e.target.value)||v.n,1,16);save();refresh();buildCells();buildMix()});
+ if(e.target.dataset.k==='on')v.on=e.target.checked;if(e.target.dataset.k==='n'){v.n=clamp(Math.round(+e.target.value)||v.n,1,16);e.target.value=v.n}save();refresh();buildCells();buildMix()});
 $('mPolyEd').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const r=b.closest('.mpoly'),v=M.poly[+r.dataset.i];
  v.n=clamp(v.n+(b.dataset.k==='up'?1:-1),1,16);r.querySelector('input[data-k=n]').value=v.n;save();refresh();buildCells()});
 
-/* mixer */
+/* ---------- sound & mixer ---------- */
 function soundOptions(withPack){
  return(withPack?'<option value="pack">Main sound</option>':'')+SOUNDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+
   [...user].map(([id,u])=>`<option value="${id}">${esc(u.name)}</option>`).join('')}
 function buildSoundSelects(){
  $('mSnd').innerHTML=soundOptions(false);$('mSnd').value=M.snd;if($('mSnd').value!==M.snd){M.snd='wood';$('mSnd').value='wood'}
  buildMix()}
+const panTxt=p=>Math.abs(p)<.03?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
+const pitTxt=p=>(p>0?'+':p<0?'−':'')+Math.abs(p)+' st';
 function buildMix(){
- $('mMix').innerHTML=CH.map(c=>{const x=M.mix[c],pi=c[0]==='p'?+c[1]-1:-1,off=pi>=0&&!M.poly[pi].on;
+ $('mMix').innerHTML=CH.map(c=>{const x=M.mix[c],pi=c[0]==='p'?+c[1]-1:-1,off=pi>=0&&!M.poly[pi].on;x.pitch=x.pitch||0;
   return`<div class="mch${off?' off':''}" data-c="${c}"><div class="mchh"><b>${CHN[c]}</b>${off?'<span class="mk">off</span>':''}
    <button class="mms" data-k="m" aria-pressed="${x.m}" aria-label="Mute ${CHN[c]}">M</button><button class="mms" data-k="s" aria-pressed="${x.s}" aria-label="Solo ${CHN[c]}">S</button></div>
    <select class="sel" data-k="snd" aria-label="Sound for ${CHN[c]}">${soundOptions(pi<0)}</select>
-   <label class="mfader"><span class="mk">Level</span><input type="range" min="0" max="1" step="0.01" value="${x.v}" data-k="v" aria-label="Level for ${CHN[c]}"></label>
-   <label class="mfader"><span class="mk">Pan</span><input type="range" min="-1" max="1" step="0.05" value="${x.p}" data-k="p" aria-label="Pan for ${CHN[c]}"></label></div>`}).join('');
+   <label class="mfader"><span class="mrl"><span class="mk">Level</span><b>${Math.round(x.v*100)}%</b></span><input type="range" min="0" max="1" step="0.01" value="${x.v}" data-k="v" aria-label="Level for ${CHN[c]}"></label>
+   <label class="mfader"><span class="mrl"><span class="mk">Pan</span><b>${panTxt(x.p)}</b></span><input type="range" min="-1" max="1" step="0.05" value="${x.p}" data-k="p" aria-label="Pan for ${CHN[c]}"></label>
+   <label class="mfader"><span class="mrl"><span class="mk">Pitch</span><b>${pitTxt(x.pitch)}</b></span><input type="range" min="-12" max="12" step="1" value="${x.pitch}" data-k="pitch" aria-label="Pitch for ${CHN[c]}, in semitones"></label></div>`}).join('');
  $('mMix').querySelectorAll('select').forEach(s=>{const c=s.closest('.mch').dataset.c;s.value=M.mix[c].snd;if(s.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'cow':'pack';s.value=M.mix[c].snd}})}
 $('mMix').addEventListener('input',e=>{const r=e.target.closest('.mch');if(!r)return;const x=M.mix[r.dataset.c],k=e.target.dataset.k;
- if(k==='v'||k==='p'){x[k]=+e.target.value;applyMix();save()}});
+ if(k==='v'||k==='p'||k==='pitch'){x[k]=+e.target.value;e.target.previousElementSibling.querySelector('b').textContent=k==='v'?Math.round(x.v*100)+'%':k==='p'?panTxt(x.p):pitTxt(x.pitch);applyMix();save()}});
 $('mMix').addEventListener('change',e=>{const r=e.target.closest('.mch');if(!r)return;if(e.target.dataset.k==='snd'){M.mix[r.dataset.c].snd=e.target.value;save();refresh()}});
 $('mMix').addEventListener('click',e=>{const b=e.target.closest('.mms');if(!b)return;const x=M.mix[b.closest('.mch').dataset.c];x[b.dataset.k]=!x[b.dataset.k];b.setAttribute('aria-pressed',x[b.dataset.k]);applyMix();save()});
 $('mSnd').addEventListener('change',e=>{M.snd=e.target.value;save();refresh()});
 segBind('mCount',v=>{M.count=v;save()});
-$('mMaster').addEventListener('input',e=>{M.master=+e.target.value;applyMix();save();$('mMasterV').textContent=Math.round(M.master*100)+'%'});
+sliderBind('mMaster',()=>M.master,v=>{M.master=v;applyMix()},v=>Math.round(v*100)+'%');
 $('mFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)});
-function renderUserList(){$('mUser').innerHTML=[...user].map(([id,u])=>`<li><span>${esc(u.name)}</span><button class="mbtn ghost" data-del="${id}">Remove</button></li>`).join('')||'<li class="mk">None yet. Imported sounds appear in every sound menu.</li>'}
+function renderUserList(){$('mUser').innerHTML=[...user].map(([id,u])=>`<li><span>${esc(u.name)}</span><button class="mbtn ghost" data-del="${id}">Remove</button></li>`).join('')||'<li class="mnote">None yet. Imported sounds appear in every sound menu.</li>'}
 $('mUser').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)removeUser(b.dataset.del)});
 
-/* trainer */
+/* ---------- practice ---------- */
 segBind('mTr',v=>{M.tr.mode=v;save();refresh()});
 numBind('trStart',v=>M.tr.start=v,10,1200);numBind('trTarget',v=>M.tr.target=v,10,1200);
 numBind('trStep',v=>{M.tr.step=v;$('trStep2').value=v},.5,100);numBind('trStep2',v=>{M.tr.step=v;$('trStep').value=v},.5,100);
@@ -615,19 +799,15 @@ numBind('trEvery',v=>M.tr.every=v,1,999);numBind('trRamp',v=>M.tr.ramp=v,1,999);
 segBind('trUnit',v=>{M.tr.unit=v;save();refresh()});segBind('trCurve',v=>{M.tr.curve=v;save()});
 $('trSmooth').addEventListener('change',e=>{M.tr.smooth=e.target.checked;save()});
 $('trPyr').addEventListener('change',e=>{M.tr.pyr=e.target.checked;save();refresh()});
-
-/* gap */
 segBind('mGap',v=>{M.gap.mode=v;save();refresh()});
-numBind('gOn',v=>M.gap.on=v,1,64);numBind('gOff',v=>M.gap.off=v,0,64);numBind('gProb',v=>M.gap.prob=v,1,95);
+numBind('gOn',v=>M.gap.on=v,1,64);numBind('gOff',v=>M.gap.off=v,0,64);
+sliderBind('gProb',()=>M.gap.prob,v=>M.gap.prob=v,v=>v+'%');
 numBind('gEvery',v=>M.gap.every=v,1,256);numBind('gMax',v=>M.gap.max=v,1,16);segBind('gPer',v=>{M.gap.per=v;save()});
-
-/* drift & displacement */
 $('dOn').addEventListener('change',e=>{M.drift.on=e.target.checked;save();refresh()});
-numBind('dAmt',v=>M.drift.amt=v,.5,40);numBind('dPer',v=>M.drift.period=v,1,256);segBind('dKind',v=>{M.drift.kind=v;save()});
+sliderBind('dAmt',()=>M.drift.amt,v=>M.drift.amt=v,v=>'±'+fmt(v)+' BPM');
+numBind('dPer',v=>M.drift.period=v,1,256);segBind('dKind',v=>{M.drift.kind=v;save()});
 segBind('mDisp',v=>{M.disp=+v;save();refresh()});
 $('mAnd24').onclick=()=>{M.num=4;M.den=4;M.groups=null;M.acc=null;fixMeter();M.acc=[0,2,0,2];M.disp=.5;save();buildCells();refresh();status('Clicks now land on the “and” of 2 and 4. Count the beat yourself.')};
-
-/* accuracy */
 segBind('aSrc',async v=>{M.tap.src=v;save();if(v==='mic'){if(!(await micStart())){M.tap.src='touch';segSet('aSrc','touch')}}else micStop();refresh()});
 segBind('aGrid',v=>{M.tap.grid=v;save()});
 $('mTap').addEventListener('pointerdown',e=>{e.preventDefault();if(!ctx||!T){status('Start the metronome, then tap along.');return}onTap(evTime(e))});
@@ -646,42 +826,125 @@ function drawHist(){
  const c=$('aHist'),r=c.getBoundingClientRect();if(!r.width)return;const d=devicePixelRatio||1;c.width=Math.round(r.width*d);c.height=Math.round(r.height*d);
  const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);const w=r.width,h=r.height,B=24,bins=new Array(B).fill(0);
  for(const t of taps){const i=Math.floor((clamp(t,-59.99,59.99)+60)/5);bins[i]++}
- const mx=Math.max(1,...bins),cs=getComputedStyle(document.documentElement);
+ const mx=Math.max(1,...bins),cs=getComputedStyle(c);
  x.fillStyle=cs.getPropertyValue('--pink').trim()||'#ff48b0';x.fillRect(w/2-1,0,2,h);
  x.fillStyle=cs.getPropertyValue('--ink').trim()||'#1d1d4f';
  bins.forEach((b,i)=>{if(!b)return;const bh=b/mx*(h-6);x.fillRect(i*w/B+1,h-bh,w/B-2,bh)})}
 function finishTaps(msg){const s=stats();if(s&&s.n>=4)status((msg?msg+' ':'')+`Session: ${s.n} hits, average ${msTxt(s.mean)}, spread ${Math.round(s.sd)} ms, consistency ${s.score}.`)}
-
-/* session */
 segBind('mCin',v=>{M.cin=+v;save()});segBind('mStop',v=>{M.stop=v;save();refresh()});
 numBind('mStopBars',v=>M.stopBars=v,1,9999);numBind('mStopMins',v=>M.stopMins=v,1,600);
-$('mWake').addEventListener('change',e=>{M.wake=e.target.checked;save();if(T)wake(M.wake);if(!M.wake)wake(false)});
 
-/* latency */
+/* ---------- songs ---------- */
+const SONGF=['bpm','unit','num','den','groups','acc','sub','subIn','swing','feel','disp','poly'];
+function songOf(name){const s={name};for(const f of SONGF)s[f]=structuredClone(M[f]);return s}
+function loadSong(i){
+ if(!M.songs.length)return;i=(i+M.songs.length)%M.songs.length;const s=M.songs[i];
+ for(const f of SONGF)if(s[f]!==undefined)M[f]=structuredClone(s[f]);
+ M.song=i;fixMeter();save();buildCells();buildPolyEd();refresh();status('Song: '+s.name)}
+function renderSongs(){
+ $('mSongs').innerHTML=M.songs.map((s,i)=>`<li class="${i===M.song?'cur':''}"><button class="msong" data-load="${i}"><b>${esc(s.name)}</b><span class="mk">${fmt(s.bpm)} BPM · ${s.num}/${s.den}</span></button><button class="mbtn ghost" data-upd="${i}" aria-label="Save the current settings into ${esc(s.name)}">Update</button><button class="mbtn ghost" data-delS="${i}" aria-label="Delete ${esc(s.name)}">Delete</button></li>`).join('')||'<li class="mnote">No songs yet.</li>';
+ const cur=M.songs[M.song];$('sgCur').textContent=cur?cur.name:'No song';$('mSong').textContent=cur?cur.name:'';$('sgSong').textContent=cur?cur.name:''}
+$('mSongs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.load!=null)loadSong(+b.dataset.load);
+ else if(b.dataset.upd!=null){const i=+b.dataset.upd;M.songs[i]=songOf(M.songs[i].name);M.song=i;save();status('Updated '+M.songs[i].name+'.')}
+ else if(b.dataset.dels!=null){const i=+b.dataset.dels;M.songs.splice(i,1);if(M.song>=M.songs.length)M.song=M.songs.length-1;save()}
+ renderSongs()});
+$('sgSave').onclick=()=>{const n=$('sgName').value.trim()||('Song '+(M.songs.length+1));M.songs.push(songOf(n));M.song=M.songs.length-1;$('sgName').value='';save();renderSongs();status('Saved '+n+'.')};
+$('sgName').addEventListener('keydown',e=>{if(e.key==='Enter')$('sgSave').click()});
+$('sgNextS').onclick=()=>{loadSong(M.song+1);renderSongs()};$('sgPrevS').onclick=()=>{loadSong(M.song-1);renderSongs()};
+
+/* ---------- settings: latency, flash, vibration, screen, keys ---------- */
 function showLat(){$('mLat').value=M.lat;$('mLatV').textContent=(M.lat>0?'+':'')+M.lat+' ms';$('mMicLatV').textContent=M.micLat==null?'not measured':M.micLat+' ms'}
 $('mLat').addEventListener('input',e=>{M.lat=+e.target.value;save();showLat()});
-$('mCalT').onclick=calibrateTap;
-$('mCalPad').addEventListener('pointerdown',e=>{e.preventDefault();if(T&&T.calib)onTap(evTime(e))});$('mCalM').onclick=calibrateMic;
+$('mCalT').onclick=calibrateTap;$('mCalM').onclick=calibrateMic;
+$('mCalPad').addEventListener('pointerdown',e=>{e.preventDefault();if(T&&T.calib)onTap(evTime(e))});
+$('fOn').addEventListener('change',e=>{M.flash.on=e.target.checked;save();refresh()});
+segBind('fWhich',v=>{M.flash.which=v;save()});
+sliderBind('fAmt',()=>M.flash.amt,v=>M.flash.amt=v,v=>Math.round(v*100)+'%');
+const canVib='vibrate'in navigator;
+if(!canVib){$('hOn').disabled=true;$('hOnN').textContent='(not on this device)'}
+$('hOn').addEventListener('change',e=>{M.hap.on=e.target.checked;save();refresh();if(M.hap.on)navigator.vibrate(40)});
+sliderBind('hAmt',()=>M.hap.amt,v=>M.hap.amt=v,v=>'×'+fmt(v));
+$('hSubs').addEventListener('change',e=>{M.hap.subs=e.target.checked;save()});
+let torch=null;
+async function torchOn(on){
+ if(!on){if(torch){torch.getTracks().forEach(t=>t.stop());torch=null}return true}
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const tr=st.getVideoTracks()[0];
+  const cap=tr.getCapabilities?tr.getCapabilities():{};if(!cap.torch){st.getTracks().forEach(t=>t.stop());$('fTorchN').textContent='(this camera has no light control)';return false}
+  torch=st;return true}catch(e){$('fTorchN').textContent='(camera not available)';return false}}
+const torchPulse=()=>{if(!torch)return;const tr=torch.getVideoTracks()[0];tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{});setTimeout(()=>tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}),70)};
+$('fTorch').addEventListener('change',async e=>{if(e.target.checked){if(!(await torchOn(true)))e.target.checked=false}else torchOn(false);M.torch=e.target.checked;save()});
+$('fTorchN').textContent='(Android; it can lag the click)';
+$('mWake').addEventListener('change',e=>{M.wake=e.target.checked;save();if(T)wake(M.wake);if(!M.wake&&!stageOn)wake(false)});
 
-/* metric modulation */
-function updMod(){const f=nv($('modFrom').value),t=nv($('modTo').value),nb=M.bpm*t/f;
- $('modRes').textContent=nb>=BPM_MIN&&nb<=BPM_MAX?fmt(nb)+' BPM':'out of range';return nb}
-$('modFrom').addEventListener('change',e=>{M.mod.from=e.target.value;save();updMod()});
-$('modTo').addEventListener('change',e=>{M.mod.to=e.target.value;save();updMod()});
-$('modApply').onclick=()=>{const nb=updMod();if(nb>=BPM_MIN&&nb<=BPM_MAX){setBpm(nb);status('Tempo is now '+fmt(nb)+' BPM.')}};
+let learn=null; /* {act, kind:'key'|'midi'} */
+function renderKeys(){
+ $('mKeys').innerHTML=ACTIONS.map(([a,n])=>{const lk=learn&&learn.act===a;
+  return`<div class="mkey"><span>${n}</span><kbd>${lk&&learn.kind==='key'?'press a key…':esc(keyName(M.keys[a]))}</kbd><button class="mbtn ghost" data-learn="${a}" aria-label="Change the key for ${n}">Change</button>${M.midi.on?`<button class="mbtn ghost" data-midi="${a}" aria-label="Choose a MIDI control for ${n}">${lk&&learn.kind==='midi'?'play a control…':M.midi.map[a]?esc(M.midi.map[a]):'MIDI'}</button>`:''}</div>`}).join('')}
+$('mKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ learn={act:b.dataset.learn||b.dataset.midi,kind:b.dataset.learn?'key':'midi'};renderKeys()});
+let midiAcc=null;
+$('midiOn').addEventListener('change',async e=>{
+ if(e.target.checked){if(!navigator.requestMIDIAccess){$('midiN').textContent='(not in this browser)';e.target.checked=false;return}
+  try{midiAcc=await navigator.requestMIDIAccess();const hook=()=>{for(const i of midiAcc.inputs.values())i.onmidimessage=onMidi;$('midiN').textContent='('+midiAcc.inputs.size+' connected)'};hook();midiAcc.onstatechange=hook}
+  catch(x){$('midiN').textContent='(blocked)';e.target.checked=false;return}}
+ else if(midiAcc){for(const i of midiAcc.inputs.values())i.onmidimessage=null;$('midiN').textContent=''}
+ M.midi.on=e.target.checked;save();renderKeys()});
+function onMidi(ev){const[st,d1,d2]=ev.data,type=st&0xf0;let id=null;
+ if(type===0x90&&d2>0)id='Note '+d1;else if(type===0xB0&&d2>=64)id='CC '+d1;if(!id)return;
+ if(learn&&learn.kind==='midi'){M.midi.map[learn.act]=id;learn=null;save();renderKeys();return}
+ const a=Object.keys(M.midi.map).find(k=>M.midi.map[k]===id);if(a)act(a,performance.now())}
 
-/* play */
-function setPlaying(on){
- const b=$('mPlay');b.innerHTML=(on?STOP:PLAY)+`<span>${on?'Stop':'Play'}</span>`;b.setAttribute('aria-label',on?'Stop metronome':'Start metronome');b.classList.toggle('on',on);
- if(!on){root.querySelectorAll('.mcell.now').forEach(c=>c.classList.remove('now'));$('mBarPos').textContent='Tap a beat to change its accent';$('mLamp').className='mlamp';showTempo()}}
-$('mPlay').onclick=()=>{if(T)stop();else{status('');taps.length=0;showTaps();start()}};
+function act(a,ts){
+ if(a==='toggle')togglePlay();
+ else if(a==='tap')tapTempo(ts);
+ else if(a==='up1'||a==='down1'||a==='up5'||a==='down5')setBpm(M.bpm+({up1:1,down1:-1,up5:5,down5:-5})[a]);
+ else if(a==='next'||a==='prev'){if(!M.songs.length){status('No songs saved yet.');return}loadSong(M.song+(a==='next'?1:-1));renderSongs()}
+ else if(a==='fill'){if(T&&!T.calib){T.fillReq=true;status('Fill on the next bar.')}}
+ else if(a==='stage')stageOn?stageExit():stageEnter()}
 addEventListener('keydown',e=>{
- if(root.offsetParent===null)return;
- if(e.code!=='Space'||e.repeat)return;const tg=e.target;if(tg.matches('input,select,textarea,button,summary'))return;
+ if(learn&&learn.kind==='key'){e.preventDefault();e.stopPropagation();if(e.key!=='Escape'){for(const k in M.keys)if(M.keys[k]===e.code)M.keys[k]='';M.keys[learn.act]=e.code;save()}learn=null;renderKeys();return}
+ if(root.offsetParent===null&&!stageOn)return;
+ if(e.key==='Escape'){if(stageOn&&!locked)stageExit();else if(openL)closeLayer();return}
+ const tg=e.target;if(tg.matches('input,select,textarea,[role=tab],[role=spinbutton]')||e.ctrlKey||e.metaKey||e.altKey)return;
+ const a=Object.keys(M.keys).find(k=>M.keys[k]&&M.keys[k]===e.code);if(!a)return;
+ if(a==='toggle'&&!stageOn&&tg.matches('button,summary,[role=button]'))return;
+ if(e.repeat&&!['up1','down1','up5','down5'].includes(a))return;
  e.preventDefault();
- if(T&&($('sAcc').open||T.calib))onTap(evTime(e));else $('mPlay').click()});
+ if(a==='toggle'&&T&&(accVisible()||T.calib)){onTap(evTime(e));return}
+ act(a,e.timeStamp)},true);
 
-/* summaries and conditional fields */
+/* ---------- stage mode ---------- */
+let locked=false,holdT=0;
+async function stageEnter(){
+ closeLayer(true);stageOn=true;$('mStage').hidden=false;$('sgVis').appendChild($('mVisBody'));
+ document.documentElement.classList.add('stage-on');
+ try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
+ wake(true);setLock(false);$('sgPlay').focus();refresh()}
+function stageExit(){
+ stageOn=false;setLock(false);$('mStage').hidden=true;$('mVis').querySelector('.mvhead').after($('mVisBody'));
+ document.documentElement.classList.remove('stage-on');
+ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ if(!(T&&M.wake))wake(false);$('mStageBtn').focus();refresh()}
+function setLock(on){locked=on;$('sgShield').hidden=!on;$('mStage').classList.toggle('locked',on);
+ $('sgLock').innerHTML=ico(on?'unlock':'lock')+`<span>${on?'Hold to unlock':'Lock'}</span>`;$('sgLock').setAttribute('aria-label',on?'Press and hold to unlock':'Lock the screen')}
+$('mStageBtn').onclick=stageEnter;$('sgExit').onclick=stageExit;
+$('sgLock').addEventListener('pointerdown',e=>{if(!locked){setLock(true);return}
+ $('sgLock').classList.add('holding');holdT=setTimeout(()=>{$('sgLock').classList.remove('holding');setLock(false)},900)});
+['pointerup','pointercancel','pointerleave'].forEach(t=>$('sgLock').addEventListener(t,()=>{clearTimeout(holdT);$('sgLock').classList.remove('holding')}));
+$('sgLock').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setLock(!locked)}});
+$('sgShield').addEventListener('pointerdown',e=>{e.preventDefault();status('Locked. Press and hold the lock to unlock.')});
+$('sgPlay').onclick=()=>togglePlay();
+document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stageOn&&!locked){/* left full screen with the system gesture: stay in stage, just not full screen */}});
+
+/* ---------- play ---------- */
+function togglePlay(){if(T)stop();else{status('');taps.length=0;showTaps();start()}}
+function setPlaying(on){
+ for(const id of['mPlay','sgPlay']){const b=$(id);b.innerHTML=(on?STOP:PLAY)+`<span>${on?'Stop':'Play'}</span>`;b.setAttribute('aria-label',on?'Stop metronome':'Start metronome');b.classList.toggle('on',on)}
+ if(!on){root.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));$('mPosB').textContent='–';$('mPosL').textContent='bar · beat';lastBeat=null;showTempo();pose()}}
+$('mPlay').onclick=togglePlay;
+
+/* ---------- summaries and conditional fields ---------- */
 function refresh(){
  fixMeter();
  $('mNum').value=M.num;$('mDen').value=M.den;
@@ -689,60 +952,80 @@ function refresh(){
  const opts=[Array(M.num).fill(1),...comps.slice(0,12)];
  const cur=M.groups.join('+');if(!opts.some(g=>g.join('+')===cur))opts.push(M.groups);
  $('mGroups').innerHTML=opts.map(g=>{const k=g.join('+');return`<button data-g="${k}" aria-pressed="${k===cur}">${g.length===M.num?'Every beat':k}</button>`}).join('');
- $('mGrpV').textContent=M.groups.length===M.num?'Every beat':cur;
- $('sMeterS').textContent=M.num+'/'+M.den+(M.groups.length<M.num&&M.groups.length>1?' · '+cur:'');
+ $('qMeter').textContent=M.num+'/'+M.den+(M.groups.length<M.num&&M.groups.length>1?' · '+cur:'');
  const k=M.sub*M.subIn;
  segSet('mSub',M.sub);segSet('mSubIn',M.subIn);
- $('mSwing').value=M.swing;$('mSwingV').textContent=fmt(M.swing)+'%';$('mSwing').disabled=k%2!==0;
- $('sSubS').textContent=(k>1?subName(M.sub)+(M.subIn>1?' ×'+M.subIn:''):'No subdivision')+(k%2===0&&M.swing!==50?' · swing '+fmt(M.swing)+'%':'');
+ $('mSwing').value=M.swing;$('mSwingV').textContent=k%2===0?fmt(M.swing)+'%':'needs 2, 4, 6 or 8';$('mSwing').disabled=k%2!==0;
+ $('qSub').textContent=k>1?(subName(M.sub)+(M.subIn>1?' ×'+M.subIn:'')):'Off';
+ $('qSwing').textContent=k%2===0?fmt(M.swing)+'%':'–';
  buildFeel();
  const on=M.poly.filter(v=>v.on).map(v=>v.n);
- $('sPolyS').textContent=on.length?[...on,M.num].sort((a,b)=>a-b).join(':'):'Off';
- $('sMixS').textContent=sndName(M.snd)+(CH.some(c=>M.mix[c].s)?' · solo':'');
+ $('qPoly').textContent=on.length?[...on,M.num].sort((a,b)=>a-b).join(':'):'Off';
  $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');
- $('mMaster').value=M.master;$('mMasterV').textContent=Math.round(M.master*100)+'%';
  const tr=M.tr;segSet('mTr',tr.mode);
  root.querySelectorAll('[data-tr]').forEach(el=>el.hidden=tr.mode==='off'||!el.dataset.tr.split(' ').includes(tr.mode));
- root.querySelectorAll('#sTrain .mfields:not([data-tr]),#sTrain .mchk:not([data-tr])').forEach(el=>el.hidden=tr.mode==='off');
  $('trHoldF').hidden=tr.mode==='off'||!tr.pyr;
  $('trHoldU').textContent=tr.mode==='session'||(tr.mode==='steps'&&tr.unit==='seconds')?'seconds':'bars';
  $('trSmooth').checked=tr.smooth;$('trPyr').checked=tr.pyr;
- $('sTrainS').textContent=tr.mode==='off'?'Off':`${fmt(tr.start)} → ${fmt(tr.target)} BPM`+(tr.pyr?' and back':'');
+ $('trNote').textContent=tr.mode==='off'?'Off: the tempo stays where you set it.':`From ${fmt(tr.start)} to ${fmt(tr.target)} BPM`+(tr.pyr?', then back down.':'.')+' Play starts at the start tempo.';
  segSet('mGap',M.gap.mode);root.querySelectorAll('[data-gap]').forEach(el=>el.hidden=!el.dataset.gap.split(' ').includes(M.gap.mode));
- $('sGapS').textContent={off:'Off',fixed:`${M.gap.on} on, ${M.gap.off} off`,random:`${M.gap.prob}% per ${M.gap.per}`,prog:'Progressive'}[M.gap.mode];
  $('dOn').checked=M.drift.on;segSet('mDisp',M.disp);
- $('sDriftS').textContent=[M.drift.on?'Drift ±'+fmt(M.drift.amt):'',M.disp?'Shifted '+({.25:'¼',.5:'½',.75:'¾'}[M.disp]||(Math.abs(M.disp-1/3)<1e-6?'⅓':'⅔'))+' beat':''].filter(Boolean).join(' · ')||'Off';
  segSet('aSrc',M.tap.src);segSet('aGrid',M.tap.grid);$('aMicNote').hidden=M.tap.src!=='mic';
- const s=stats();$('sAccS').textContent=s&&s.n>=4?'Consistency '+s.score:M.tap.src==='mic'?'Microphone':'Taps';
  segSet('mCin',M.cin);segSet('mStop',M.stop);root.querySelectorAll('[data-stop]').forEach(el=>el.hidden=el.dataset.stop!==M.stop);
- $('mWake').checked=M.wake;
- $('sSessS').textContent=(M.cin?M.cin+'-bar count-in':'No count-in')+(M.stop==='bars'?' · stop at '+M.stopBars+' bars':M.stop==='mins'?' · stop at '+M.stopMins+' min':'');
- $('sLatS').textContent=(M.lat>0?'+':'')+M.lat+' ms';
- $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;$('sModS').textContent='';
- showTempo()}
+ $('fOn').checked=M.flash.on;$('fTorch').checked=!!torch;$('hOn').checked=M.hap.on&&canVib;$('hSubs').checked=M.hap.subs;$('mWake').checked=M.wake;$('midiOn').checked=!!midiAcc&&M.midi.on;
+ $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;
+ /* the tool bar marks what is switched on inside each drawer */
+ root.querySelector('[data-open=practice]').classList.toggle('lit',tr.mode!=='off'||M.gap.mode!=='off'||M.drift.on||!!M.disp||M.stop!=='off');
+ root.querySelector('[data-open=sound]').classList.toggle('lit',CH.some(c=>M.mix[c].m||M.mix[c].s));
+ renderSongs();showTempo()}
 
-/* ---------- beat display, timed to what you hear ---------- */
+/* ---------- display, timed to what you hear ---------- */
+let lastBeat=null,beatN=0;
 function frame(){
  requestAnimationFrame(frame);
- if(!T||!ctx||root.offsetParent===null)return;
- const now=heardNow()-userLat();
- let last=null;
- while(T.vis.length&&T.vis[0].t<=now){const v=T.vis.shift();if(v.t<now-.25)continue;show(v)}
-}
-let lampT=0;
+ if(!ctx||(root.offsetParent===null&&!stageOn))return;
+ if(T){
+  const now=heardNow()-userLat();
+  while(T.vis.length&&T.vis[0].t<=now){const v=T.vis.shift();if(v.t<now-.25)continue;show(v)}
+ }
+ pose()}
+/* continuous parts: the ring's hand and the pendulum */
+function pose(){
+ let ph=0,pulse=0,num=M.num,sign=1;
+ if(T&&lastBeat){const now=heardNow()-userLat();ph=clamp((now-lastBeat.t)/lastBeat.pd,0,1);pulse=lastBeat.pulse;num=lastBeat.num;sign=beatN%2?-1:1}
+ if(M.view==='ring'){const h=$('rHand');if(h)h.setAttribute('transform',`rotate(${((pulse+ph)/num*360).toFixed(2)})`)}
+ if(M.view==='pend'){const a=T&&lastBeat?28*Math.cos(Math.PI*ph)*sign:0;$('pArm').setAttribute('transform',`rotate(${a.toFixed(2)} 0 150)`)}}
 function show(v){
- if(v.poly!=null){const row=$('mPolys').querySelector(`[data-v="${v.poly}"]`);if(!row)return;const ds=row.querySelectorAll('i');ds.forEach((d,i)=>d.classList.toggle('now',i===v.m));return}
- const cells=$('mCells').children;
- for(let i=0;i<cells.length;i++)cells[i].classList.toggle('now',i===v.pulse);
- const lamp=$('mLamp');lamp.className='mlamp '+(v.mute?'':v.pulse===0?'big':'on');clearTimeout(lampT);lampT=setTimeout(()=>lamp.className='mlamp',90);
- if(v.cal){$('mBarPos').textContent='Calibrating';return}
- $('mBarPos').textContent=v.cin?'Count-in · '+(v.pulse+1):'Bar '+(v.bar+1)+' · beat '+(v.pulse+1)+(v.gap?' · silent':'');
- if(M.tr.mode!=='off'||M.drift.on)showTempo()}
+ if(v.poly!=null){root.querySelectorAll(`.mprow[data-v="${v.poly}"] i`).forEach((d,i)=>d.classList.toggle('now',i===v.m));
+  $('vRing').querySelectorAll(`.rpd[data-v="${v.poly}"]`).forEach(d=>d.classList.toggle('now',+d.dataset.m===v.m));return}
+ if(v.sub!=null){
+  const cell=$('mCells').children[v.pulse];if(cell){cell.querySelectorAll('.orbs em').forEach((o,i)=>o.classList.toggle('now',i===v.sub))}
+  $('vRing').querySelectorAll('.rtick.now').forEach(t=>t.classList.remove('now'));const tk=$('vRing').querySelector(`.rtick[data-p="${v.pulse}"][data-j="${v.sub}"]`);if(tk)tk.classList.add('now');
+  if(M.hap.on&&M.hap.subs&&canVib&&!v.mute)navigator.vibrate(Math.round(8*M.hap.amt));
+  return}
+ /* a beat */
+ lastBeat=v;beatN++;
+ root.querySelectorAll('.mcell.now,.rseg.now').forEach(c=>c.classList.remove('now'));
+ root.querySelectorAll(`.mcell[data-i="${v.pulse}"],.rseg[data-i="${v.pulse}"]`).forEach(c=>c.classList.add('now'));
+ $('mCells').querySelectorAll('.orbs em.now').forEach(o=>o.classList.remove('now'));const cell=$('mCells').children[v.pulse];if(cell){const o=cell.querySelector('.orbs em');if(o)o.classList.add('now')}
+ const rn=$('rNum');if(rn)rn.textContent=v.pulse+1;
+ const pw=$('pW');if(pw){pw.classList.toggle('hit',!v.mute);pw.classList.toggle('down',v.pulse===0)}
+ if(!v.mute){
+  if(M.flash.on&&(M.flash.which==='all'||v.pulse===0))flash(v.pulse===0);
+  if(torch&&(M.flash.which==='all'||v.pulse===0))torchPulse();
+  if(M.hap.on&&canVib)navigator.vibrate(Math.round((v.pulse===0?55:25)*M.hap.amt))}
+ if(v.cal){$('mPosB').textContent='Calibrating';return}
+ $('mPosB').textContent=v.cin?'Count '+(v.pulse+1):(v.bar+1)+' · '+(v.pulse+1);
+ $('mPosL').textContent=v.cin?'count-in':v.fill?'fill':v.gap?'silent bar':'bar · beat';
+ if(M.tr.mode!=='off')showTempo()}
+function flash(down){
+ const f=$('mFlash');f.style.transition='none';f.style.background=down?'#ff48b0':stageOn?'#f3efe6':'#1d1d4f';f.style.opacity=M.flash.amt;
+ void f.offsetWidth;f.style.transition='opacity .16s ease-out';f.style.opacity=0}
 requestAnimationFrame(frame);
 
 /* ---------- start-up ---------- */
-buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();showLat();showTaps();
+buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();showLat();showTaps();showView();renderKeys();
 $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();
 addEventListener('resize',()=>{if(root.offsetParent!==null)drawHist()});
-window.TritoneMetro={shown(){drawHist()},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_tap:t=>onTap(t),_taps:taps};
+window.TritoneMetro={shown(){drawHist()},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_tap:t=>onTap(t),_taps:taps,_act:act,_tapTempo:tapTempo};
 })();

@@ -25,7 +25,7 @@ Used while playing, so both hands are busy and the screen is read at a distance.
 - Reference-tone pad: 12 notes, an octave selector and a Sustain toggle that holds one or more tones.
 - Tuning: equal temperament or Pythagorean (built from pure 3:2 fifths with A4 fixed); a key setting decides sharps and flats.
 - Settings: A4 from 400 to 480 Hz, tuning and key.
-- Metronome tab: sample-accurate lookahead scheduling, any meter with groupings and per-beat accents, subdivisions with swing and feel, polyrhythm voices, sound packs with spoken counting and imported samples, a mixer, speed and gap trainers, drift and displacement, tap or microphone accuracy readings, count-in and auto-stop, latency calibration and metric modulation.
+- Metronome tab: sample-accurate lookahead scheduling, any meter with groupings and per-beat accents, subdivisions with swing and feel, polyrhythm voices, sound packs with spoken counting and imported samples, a mixer, speed and gap trainers, drift and displacement, tap or microphone accuracy readings, count-in and auto-stop, latency calibration and metric modulation; bar, ring and pendulum displays, screen and torch flash, vibration, smart tap tempo, songs, a lockable stage mode on black, and key, pedal and MIDI control, laid out as one glanceable screen with sheets and drawers for the rest.
 - Known limit: unisons read as one note.
 - Every current feature must stay in any redesign.
 - Must work offline: no dependence on outside servers at runtime, fonts included.

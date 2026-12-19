@@ -99,7 +99,7 @@ Key characteristics:
 - Heavy Archivo for anything read at a distance; small, letter-spaced uppercase labels for everything else.
 - 2px midnight rules and square corners in place of shadows and rounding.
 - Each pitch line is overprinted in two inks, slightly out of register.
-- Light only. A riso print has no dark edition, and the scene is an ordinarily lit practice room.
+- Light by default. The one dark edition is the metronome's stage mode: the same inks reversed out of OLED black, for a dark stage where a cream screen would glare.
 
 ## Colors
 
@@ -109,7 +109,9 @@ Key characteristics:
 - **Fluorescent pink** (#ff48b0) fills exactly two fields, the masthead and the interval panel, plus the settings sheet's title band. It also prints the second ink on note 1's trace.
 - **Low-note blue** (#006aa8) and **high-note red** (#d0303a) belong to note 1 (the lower, left graph) and note 2 (the higher, right graph): name, in-tune cents, trace, screened tint and in-tune band.
 
-**The Two Fields Rule.** Pink is a field, not an accent. It fills whole panels at full strength: on the tuner the masthead and the interval panel, on the metronome the masthead and the tempo panel. The one small use is the beat that is sounding now, printed pink in the accent row, and the solo key in the mixer.
+**The Two Fields Rule.** Pink is a field, not an accent. It fills whole panels at full strength: on the tuner the masthead and the interval panel, on the metronome the masthead and the tempo panel (sheets and drawers carry it as their title band). The small uses all mean "now" or "on": the beat and subdivision sounding now (accent row, orbs, ring arc, the pendulum weight on the downbeat), the mixer's solo key, the marker on a tool whose drawer has something switched on, and the downbeat screen flash.
+
+**The Stage Edition.** Stage mode reverses the page: OLED black (#000) ground, cream (#f3efe6) for ink and rules, pink for the tempo figure and the Play key. Blue and red lift to #4fb0ff and #ff6b73 so poly voices still read on black. It is the only dark surface, and it exists for one setting: playing on a dark stage.
 
 **The Voice Ink Rule.** Blue and red only ever mark a voice: note 1 and note 2 on the tuner, poly voices 2 and 3 on the metronome (voice 4 is pink). Nothing else may use them, except the pressed reference key, which is printed in blue.
 
@@ -123,23 +125,26 @@ One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runt
 - **Interval name:** uppercase 22px/800 (30px on desktop).
 - **Labels:** 11px uppercase, letter-spaced 0.1em.
 - **Wordmark:** "Tritone" set uppercase at 23px/800.
+- **Tempo face:** the metronome BPM at 72–120px/800 on phones, up to 168px on desktop, and 96–220px in pink on stage, tracked -0.04em with tabular numerals.
+- **Steps between:** 10px for the smallest labels in the rhythm strip, 17px for control values, 24px for stage key labels, 26px for the time-signature slash and the modulation equals sign, 44–64px for the note name and tempo face on short screens.
 
 ## Layout
 
 - **Phone portrait:** stacked rows of masthead, two readouts side by side, two graphs (these take all the spare height), interval panel, then the pad (6×2 keys plus a row with octave and Sustain).
 - **900px and wider:** columns of 1fr 1fr 420px. The readouts span the first two columns, with the interval panel beside them. The graphs run full width, and the pad sits in one row of 12 keys plus a 400px row for octave and Sustain.
 - **Short landscape (height ≤ 560px):** readouts and graphs on the left; interval panel and pad stacked in a right column of 40% width, at least 280px.
+- **Metronome:** one screen that does not scroll: tool bar, beat display (takes the spare height), tempo field, rhythm strip, transport pinned to the bottom. At 900px and wider the beat display takes the left column and the tempo field grows to fill the right; in short landscape the tool bar, beat display and rhythm strip sit left with tempo and transport right. Quick sheets rise from the bottom (at most 78% of the height, so the beat stays partly in view); drawers cover the phone screen and slide in as a 440px right panel on desktop.
 - **Spacing:** 6px gutters between keys, a 12px inset from the screen edge, and 14px padding inside panels.
 
 ## Elevation & Depth
 
-The interface is flat: depth comes from overprinting, not light. The only shadow is the settings sheet's soft upward shadow (0 -10px 30px, midnight at 25%), which separates a loose page laid over the log.
+The interface is flat: depth comes from overprinting, not light. The only shadow is the soft one under sheets and drawers (30px blur, neutral black at 20%), which separates a loose page laid over the log.
 
 **The Overprint Rule.** Each pitch line is drawn twice with multiply blending. The main ink is 3.2px. A second ink is 1.6px, offset 2px right and 1.5px down: pink over note 1's blue, blue over note 2's red. The area between the line and the centre is printed as a 5px halftone screen in the note's ink. Keep the offset small, so it reads as misregistration rather than as a glow or a double line.
 
 ## Shapes
 
-Every corner is square (0px): keys, panels, inputs, buttons and the sheet. Containers are separated by 2px midnight rules (graph frames, keys, the octave box, the sheet's top edge and the lines between its rows), never by tinted cards. Small marks are squares too: the beat dot and the Sustain marker.
+Every corner is square (0px): keys, panels, inputs, buttons, sheets and drawers. The ring and the pendulum pivot are the only curves, because they draw time going round. Containers are separated by 2px midnight rules (graph frames, keys, the octave box, the sheet's top edge and the lines between its rows), never by tinted cards. Small marks are squares too: the beat dot and the Sustain marker.
 
 ## Components
 
@@ -150,10 +155,14 @@ Every corner is square (0px): keys, panels, inputs, buttons and the sheet. Conta
 - **Graph:** a 2px midnight frame around a 5px blue halftone ground. It has faint cent rules every 10, an in-tune band of ±2 cents in the note's ink, a 2px midnight centre line with triangle end marks, and the overprinted trace.
 - **Interval panel:** a pink field. The interval name comes first, then three columns (Pure, Equal or Pythagorean, Beats). A value within 2 cents is knocked out as a paper chip with blue text.
 - **Tab row:** Tuner and Metronome as a framed two-part switch (the current tab filled midnight), with the tuner's 1 / 2 note switch at the right. On the metronome a 2px rule closes the row, so scrolled content passes under a clean edge.
-- **Tempo panel:** the metronome's pink field. The BPM, set as the tempo face, is an editable number; beside it sit the beat lamp (a midnight square that fills on each beat, with a ring on the downbeat), the Italian marking and the unit. Under it: six framed tempo steps, the slider, the beat-unit switch drawn as SVG notes, and Tap tempo.
-- **Accent row:** one framed column per beat, its height showing the level (accent tall, normal medium, ghost short, silent a dashed outline). A gap separates additive groups, and the beat sounding now prints pink. Poly voices run underneath as squares on a dotted line.
-- **Transport:** a 56px midnight Play/Stop with a pink glyph. On phones it is pinned to the bottom edge above a 2px rule; on desktop it sits under the accent row.
-- **Metronome sections:** settings fold into ruled sections, each with an uppercase title and a one-line summary of its current setting on the right, so a closed section still says what it is set to.
+- **Tool bar:** five framed cells (Sound, Practice, Songs, Settings, Stage), each an SVG line icon over an 11px label. A pink square marks a tool whose drawer has something switched on.
+- **Beat display:** a framed panel with the meter and a Bars / Ring / Pendulum switch. *Bars:* one column per beat, height showing the level (accent full, normal 60%, ghost 24%, silent a dashed outline); a row of square orbs under each lights the subdivision sounding now. *Ring:* the bar as a circle of arcs, thickness showing the accent, ticks for subdivisions, poly voices as squares on dotted inner circles and a hand sweeping on the audio clock. *Pendulum:* a classic metronome drawn in line, its arm swinging once per beat, over a short accent row. Every beat mark is tappable to cycle its accent.
+- **Tempo panel:** the pink field. A large tempo face that scrubs when dragged sideways and turns into a number field when tapped, flanked by 72px minus and plus keys that repeat when held. Under it: the slider, ÷2 −5 +5 ×2 and the beat-unit switch drawn as SVG notes.
+- **Rhythm strip:** four framed cells (Meter, Subdivision, Swing, Polyrhythm), each a small label over its current value, opening the Meter & grouping or Rhythm & feel sheet.
+- **Transport:** Tap (shows the tap count, then the detected tempo), a 64px midnight Play/Stop with a pink glyph, and a dotted bar · beat readout, above a status line.
+- **Sheets and drawers:** a cream page with a pink title band and a close key; groups inside open with a 2px rule and an uppercase title. Continuous settings are sliders with a live value at the right of their label. Practice uses a five-part tab strip.
+- **Stage mode:** the Stage Edition, full screen: Lock and Exit keys, the beat display, a giant pink tempo with 96px nudges, a framed Tap and a pink Play. Lock lays a shield over everything; a 0.9s press-and-hold, which fills the key pink, releases it.
+- **Screen flash:** the whole screen flashes pink on the downbeat and ink (cream on stage) on other beats, fading over 160ms. It never takes a touch.
 - **Settings sheet:** a cream page sliding up from the bottom, with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight).
 
 ## Do's and Don'ts
@@ -162,7 +171,7 @@ Every corner is square (0px): keys, panels, inputs, buttons and the sheet. Conta
 - Do use tabular numerals for every changing number.
 - Do keep touch targets at 44px or more, and keys at 48px (56px on desktop).
 - Don't add rounded corners, soft cards or tinted card grids.
-- Don't use blue or red for anything other than the two notes.
+- Don't use blue or red for anything other than a voice (the two notes, the poly voices).
 - Don't add a glow, blur or zero-offset halo to the traces; misregistration is the only effect.
 - Don't load fonts or assets from the network; the app must work offline.
-- Don't make a dark theme for this world.
+- Don't add dark surfaces beyond the Stage Edition.
