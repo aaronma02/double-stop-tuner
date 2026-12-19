@@ -204,7 +204,8 @@ async function start(opt={}){
  await setupAudio();
  if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}
  if(T)hardStop();
- if(navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
+ /* playback mode keeps clicking with the ring switch on silent, but it blocks the microphone, so only when no mic is open */
+ if(navigator.audioSession&&!micOn&&navigator.audioSession.type!=='play-and-record')try{navigator.audioSession.type='playback'}catch(e){}
  const t0=ctx.currentTime+.08;
  T={t0,next:t0,pc:0,anchor:t0,an:0,apd:0,pulse:0,bar:0,bars:0,cin:opt.calib?0:M.cin,mainStart:t0,barMuted:false,vis:[],grid:[],calib:opt.calib||null,
   trDone:false,lastBpm:M.bpm,startBpm:M.tr.mode!=='off'?M.tr.start:M.bpm};
@@ -1017,5 +1018,5 @@ requestAnimationFrame(frame);
 buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();showLat();showTaps();showView();renderKeys();
 $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();
 addEventListener('resize',()=>{if(root.offsetParent!==null)drawHist()});
-window.TritoneMetro={shown(){drawHist()},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_tap:t=>onTap(t),_taps:taps,_act:act,_tapTempo:tapTempo};
+window.TritoneMetro={shown(){drawHist()},_reset(){if(T)hardStop();micStop();ready=null;ctx=null;master=null;chans={}},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_tap:t=>onTap(t),_taps:taps,_act:act,_tapTempo:tapTempo};
 })();

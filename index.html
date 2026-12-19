@@ -929,13 +929,16 @@ function ensureCtx(){
 }
 const PLAY='<path d="M7 4.5v15l12.5-7.5z"/>',STOP='<path d="M6 6h12v12H6z"/>';
 function setGo(on){$('goI').innerHTML=on?STOP:PLAY;$('go').setAttribute('aria-label',on?'Stop':'Start listening')}
-function stopAll(){for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
+function stopAll(){if(navigator.audioSession&&mic)try{navigator.audioSession.type='auto'}catch(e){}for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false;setGo(false)}
 /* microphone: ask with the clean settings a tuner wants; if the browser rejects those settings (not the permission),
    ask again plainly. Each failure gets its own message, so "blocked" only ever means the permission really is off. */
 const isSafari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 const MIC={
+ live:()=>false,
  async open(){const md=navigator.mediaDevices;
+  /* iOS: a page in "playback" mode cannot record, and Safari reports that as InvalidStateError */
+  if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
   try{return await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
   catch(e){if(e.name==='NotAllowedError'||e.name==='SecurityError')throw e;return await md.getUserMedia({audio:true})}},
  why(e){const n=e&&e.name;
@@ -944,6 +947,12 @@ const MIC={
   if(n==='NotReadableError'||n==='AbortError')return 'The microphone is busy. Close other apps or tabs using it and try again.';
   return 'The microphone could not start'+(n?' ('+n+')':'')+'.'}};
 window.TritoneMic=MIC;
+/* iOS switches the audio hardware to the microphone's rate when it opens; a context made earlier at another
+   rate cannot take the mic. Start again with a fresh context (the metronome rebuilds on its own next play). */
+function rebuildCtx(){
+ for(const m of[...tones.keys()])toneOff(m);tones.clear();
+ if(window.TritoneMetro&&TritoneMetro._reset)TritoneMetro._reset();
+ try{ac&&ac.close()}catch(e){}ac=null;ensureCtx()}
 async function startListen(){
  stopAll();ensureCtx();
  if(!navigator.mediaDevices?.getUserMedia){msg('No microphone here. Open the page over https.',1);return false}
@@ -952,8 +961,12 @@ async function startListen(){
  }catch(e){msg(MIC.why(e),1);return false}
  try{
   /* iOS can pause the audio context while it switches to recording; wake it before wiring the mic in */
+  const rate=mic.getAudioTracks()[0]?.getSettings?.().sampleRate;
+  if(rate&&rate!==ac.sampleRate&&!(window.TritoneMetro&&TritoneMetro.running))rebuildCtx();
   if(ac.state!=='running')await ac.resume().catch(()=>{});
-  micSrc=ac.createMediaStreamSource(mic);micSrc.connect(an);src.push(micSrc);
+  try{micSrc=ac.createMediaStreamSource(mic)}
+  catch(e){rebuildCtx();await ac.resume().catch(()=>{});micSrc=ac.createMediaStreamSource(mic)}
+  micSrc.connect(an);src.push(micSrc);
   running=true;setGo(true);msg('');breakTraces();return true
  }catch(e){stopAll();msg('The microphone started but audio could not connect'+(e&&e.name?' ('+e.name+')':'')+'. Reload and try again.',1);return false}}
 $('go').onclick=async()=>{
