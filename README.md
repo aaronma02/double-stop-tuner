@@ -3,7 +3,9 @@
 Tritone is a polyphonic tuner and a metronome for string players. The tuner tunes single notes and two strings at once (double stops), and shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
 
 - Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick. A 1 / 2 switch tells it whether to expect a single note or a double stop, so it never has to guess.
-- Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color. The interval is named, with its distance from pure and from equal temperament and its beat rate.
+- Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color.
+- **Tolerance:** choose how close counts as in tune: Wide ±10, Medium ±5, Fine ±2 or Ultra fine ±1 cents.
+- **Layouts:** one note can show a graph, a needle gauge or a strobe; two notes can show two graphs, both on one overlaid graph, two needles or two strobes. The interval is named, with its distance from pure and from equal temperament and its beat rate.
 - A reference-tone pad: 12 note keys, an octave selector and a sustain toggle. Tap a note to hear it in the chosen octave, or turn on Sustain to hold one or more tones to tune against.
 - Tuning: equal temperament or Pythagorean. Pythagorean builds every note from pure 3:2 fifths with A4 fixed, so each note's target moves about 2¢ per step around the circle of fifths (E +2¢, C −5.9¢), and intervals are measured against Pythagorean ratios (major third 81:64). A key setting decides sharps and flats, which matters here because G♯ and A♭ are 23.5¢ apart.
 - Record and replay: the record button in the top bar keeps the last 10, 20 or 30 seconds of your playing (or stop it sooner). Playback scrolls the pitch ribbons, note readouts and interval panel in step with the sound, with pause, a scrubber, and Save as a .wav file.

@@ -48,12 +48,12 @@ typography:
   body:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "16px"
-    fontWeight: 500
+    fontWeight: 650
     lineHeight: 1.4
   label:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "11px"
-    fontWeight: 500
+    fontWeight: 800
     lineHeight: 1.2
     letterSpacing: "0.1em"
 rounded:
@@ -122,11 +122,12 @@ Red on paper measures 4.4:1, so it is used for large text only: note names and b
 
 ## Typography
 
-One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runtime), in two weights: 800 for anything that must read from a stand, 500 for body text and labels.
+One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runtime), in one heavy voice: 800 for anything that must read from a stand and for every uppercase label; 650 for the small print (notes, hints, setting descriptions), 700 for checkbox and key-binding labels. Nothing is set in a thin default weight, so the fine print reads as the same printed job as the headlines.
 - **Note name:** 56–96px at 800, tight tracking (-0.04em). The octave sits as a subscript in midnight ink.
 - **Readouts:** cents and Hz at 22px/800 with tabular numerals, so digits don't jitter.
 - **Interval name:** uppercase 22px/800 (30px on desktop).
-- **Labels:** 11px uppercase, letter-spaced 0.1em.
+- **Labels:** 11px uppercase at 800, letter-spaced 0.1em.
+- **Small print:** 12–13px sentence case at 650 in the muted ink, tracked 0.01em.
 - **Wordmark:** "Tritone" set uppercase at 23px/800.
 - **Tempo face:** the metronome BPM at 72–120px/800 on phones, up to 168px on desktop, and 96–220px in pink on stage, tracked -0.04em with tabular numerals.
 - **Steps between:** 10px for the smallest labels in the rhythm strip, 17px for control values, 24px for stage key labels, 26px for the time-signature slash and the modulation equals sign, 44–64px for the note name and tempo face on short screens.
@@ -155,8 +156,9 @@ Every corner is square (0px): keys, panels, inputs, buttons, sheets and drop pan
 - **Octave stepper:** a framed box holding SVG minus and plus buttons (44px targets) around the octave number and an uppercase "octave" label.
 - **Sustain:** a framed toggle with a square marker. When on, it fills midnight with paper text and the marker turns solid pink.
 - **Start/stop:** a 44px midnight square with a pink play or stop glyph, at the right end of the masthead.
-- **Graph:** a 2px midnight frame around a 5px blue halftone ground. It has faint cent rules every 10, an in-tune band of ±2 cents in the note's ink, a 2px midnight centre line with triangle end marks, and the overprinted trace.
-- **Interval panel:** a pink field. The interval name comes first, then three columns (Pure, Equal or Pythagorean, Beats). A value within 2 cents is knocked out as a paper chip with blue text.
+- **Graph:** a 2px midnight frame around a 5px blue halftone ground. It has faint cent rules every 10, an in-tune band the width of the tolerance (±10, ±5, ±2 or ±1 cents) in the note's ink, a 2px midnight centre line with triangle end marks, and the overprinted trace.
+- **Tuner layouts:** the graphs area takes one of four forms, chosen separately for one note (Graph, Needle, Strobe) and two notes (Graphs, Overlay, Needles, Strobe). Overlay prints both traces on one sheet, each note's name at its own edge. Needle is a printed gauge, ±50 cents with ticks every 5, the tolerance as a wedge in the note's ink, a two-ink needle on a square pivot and the cents set large beneath (small gauges label only −25, 0, +25). Strobe is four framed bands of the note's ink drifting at 1×, 2×, 4× and 8× the error: left when flat, right when sharp, still when in tune, tinted when inside the tolerance; with two notes the bands stack low over high.
+- **Interval panel:** a pink field. The interval name comes first, then three columns (Pure, Equal or Pythagorean, Beats). A value within the tolerance is knocked out as a paper chip with blue text.
 - **Tab row:** Tuner and Metronome as a framed two-part switch (the current tab filled midnight), with the tuner's 1 / 2 note switch at the right. On the metronome a 2px rule closes the row, so scrolled content passes under a clean edge.
 - **Tool bar:** four framed cells (Sound, Practice, Settings, Stage), each an SVG line icon over an 11px label. A pink square marks a tool whose panel has something switched on.
 - **Beat display:** a framed panel with the meter and a Bars / Ring / Pendulum switch. *Bars:* one column per beat, height showing the level (accent full, normal 60%, ghost 24%, silent a dashed outline; an accent on any beat sounds at the downbeat pitch); a row of square orbs under each lights the subdivision sounding now. *Ring:* the bar as a circle of arcs, thickness showing the accent, ticks for subdivisions, poly voices as squares on dotted inner circles and a hand sweeping on the audio clock. *Pendulum:* a classic metronome drawn in line, its arm swinging once per beat, over a short accent row. Every beat mark is tappable to cycle its accent.
