@@ -482,9 +482,9 @@ root.innerHTML=`
 
  <div class="mquick" role="group" aria-label="Rhythm">
   <button class="mq" data-open="meter"><span class="mk">Meter</span><b id="qMeter"></b></button>
-  <button class="mq" data-open="rhythm"><span class="mk">Subdivision</span><b id="qSub"></b></button>
+  <button class="mq" data-open="rhythm"><span class="mk" data-s="Sub">Subdivision</span><b id="qSub"></b></button>
   <button class="mq" data-open="rhythm" data-go="rSwing"><span class="mk">Swing</span><b id="qSwing"></b></button>
-  <button class="mq" data-open="rhythm" data-go="rPoly"><span class="mk">Polyrhythm</span><b id="qPoly"></b></button>
+  <button class="mq" data-open="rhythm" data-go="rPoly"><span class="mk" data-s="Poly">Polyrhythm</span><b id="qPoly"></b></button>
  </div>
 
  <div class="mtrans">
@@ -694,7 +694,7 @@ $('sgTap').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo(e.time
 
 /* ---------- beat display ---------- */
 segBind('mView',v=>{M.view=v;save();showView()});
-function showView(){const v=M.view;$('vBars').hidden=v!=='bars';$('vRing').style.display=v==='ring'?'':'none';$('vPend').hidden=v!=='pend';segSet('mView',v)}
+function showView(){const v=M.view;$('mVis').dataset.view=v;$('vBars').hidden=v!=='bars';$('vRing').style.display=v==='ring'?'':'none';$('vPend').hidden=v!=='pend';segSet('mView',v)}
 function cellsHTML(withOrbs){
  const gs=new Set(groupStarts()),k=M.sub*M.subIn;
  return M.acc.map((a,i)=>`<button class="mcell${gs.has(i)&&i?' gs':''}" data-i="${i}" data-l="${a}" aria-label="Beat ${i+1}: ${LVN[a]}"><i></i>${withOrbs&&k>1?`<span class="orbs">${'<em></em>'.repeat(Math.min(k,16))}</span>`:''}<span class="cn">${i+1}</span></button>`).join('')}

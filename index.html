@@ -467,6 +467,35 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .mplay,.mtapb{height:50px}
  .vring{max-height:none}
 }
+/* phones: everything around the beat display gives up a little height so the bars, ring and pendulum get it */
+@media (max-width:599px){
+ .tab-metro .top{min-height:calc(44px + env(safe-area-inset-top));padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
+ .tab-metro .tab{height:36px}
+ .mview{gap:8px}
+ .mvis{padding:6px 8px}
+ .mvhead .seg.mseg button{height:32px}
+ .mvbody{padding-top:6px}
+ .mvis:not([data-view=bars]) .mhint{display:none}
+ .vring,.vpend svg{max-height:none}
+ .mcells.mini .mcell{height:26px}
+ .mtempo{padding:8px 10px 10px;gap:6px}
+ .mbpmv{font-size:76px}.mbpmin{font-size:68px}
+ .mnudge{height:60px}
+ .msteps button,.mtrow2 .seg.mseg button{height:40px}
+ .mq{min-height:42px}
+ .mplay,.mtapb{height:56px}
+}
+/* short phones: the rhythm strip back to one row, with short labels so none is clipped; the pendulum drops its mini row (accents stay editable in Bars) */
+@media (max-height:760px) and (max-width:599px){
+ .mquick{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .mq{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:4px 8px}
+ .mq:nth-child(n){border-left:var(--rule)}.mq:first-child{border-left:0}
+ .mq:nth-child(n+3){border-top:0}
+ .mq .mk[data-s]{font-size:0;letter-spacing:0}
+ .mq .mk[data-s]::after{content:attr(data-s);font-size:10px;letter-spacing:.1em}
+ .mq b{font-size:15px}
+ .vpend .mcells.mini{display:none}
+}
 @media (max-height:700px) and (max-width:599px){
  .mview{gap:8px;grid-template-rows:auto minmax(118px,1fr) auto auto auto}
  .mhint{display:none}.mbpmv{font-size:56px}.mnudge{height:50px}.mbar button{height:42px}.mbar button span{display:none}.mvhead .seg.mseg button{height:32px}
