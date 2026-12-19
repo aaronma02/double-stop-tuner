@@ -6,7 +6,8 @@ Tritone is a polyphonic tuner and a metronome for string players. The tuner tune
 - Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color. The interval is named, with its distance from pure and from equal temperament and its beat rate.
 - A reference-tone pad: 12 note keys, an octave selector and a sustain toggle. Tap a note to hear it in the chosen octave, or turn on Sustain to hold one or more tones to tune against.
 - Tuning: equal temperament or Pythagorean. Pythagorean builds every note from pure 3:2 fifths with A4 fixed, so each note's target moves about 2¢ per step around the circle of fifths (E +2¢, C −5.9¢), and intervals are measured against Pythagorean ratios (major third 81:64). A key setting decides sharps and flats, which matters here because G♯ and A♭ are 23.5¢ apart.
-- Settings: adjustable A4 (400–480 Hz), tuning and key
+- Record and replay: the record button in the top bar keeps the last 10, 20 or 30 seconds of your playing (or stop it sooner). Playback scrolls the pitch ribbons, note readouts and interval panel in step with the sound, with pause, a scrubber, and Save as a .wav file.
+- Settings: adjustable A4 (400–480 Hz), tuning and key, recording length, and the theme: nine presets (light and dark) or your own six colours, applied across the tuner and the metronome, with a warning when a combination is hard to read
 
 ## Metronome
 

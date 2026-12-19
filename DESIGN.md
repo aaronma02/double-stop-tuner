@@ -99,9 +99,12 @@ Key characteristics:
 - Heavy Archivo for anything read at a distance; small, letter-spaced uppercase labels for everything else.
 - 2px midnight rules and square corners in place of shadows and rounding.
 - Each pitch line is overprinted in two inks, slightly out of register.
-- Light by default. The one dark edition is the metronome's stage mode: the same inks reversed out of OLED black, for a dark stage where a cream screen would glare.
+- Light by default (Riso). Players can switch to another preset or mix their own inks in Settings, including dark themes; the metronome's stage mode stays an OLED-black edition whatever the theme.
 
 ## Colors
+
+**Themes.** Riso, below, is the default and the reference. A theme is six inks: background (paper), text and lines (ink), secondary text (muted ink), panels (the field), note 1 and note 2. Everything else is derived, so any theme keeps the rules below. Text on a field uses whichever of ink or paper reads better on it; the halftone and key tints are note 1 at low alpha; scrims darken on dark backgrounds; trace overprints use multiply on light paper and screen on dark. Presets: Riso, Mint, Lemon, Sunset, Lilac, Paper white, Night, Forest, OLED. The editor warns when text, secondary text or a note ink has too little contrast on the background, or the two notes or the panels and background look alike.
+
 
 - **Paper** (#f3efe6) is the ground everywhere, with an SVG fractal-noise grain layered over it at low alpha.
 - **Midnight ink** (#1d1d4f) carries all text, rules, the centre line and solid buttons.
@@ -163,7 +166,9 @@ Every corner is square (0px): keys, panels, inputs, buttons, sheets and drawers.
 - **Sheets and drawers:** a cream page with a pink title band and a close key; groups inside open with a 2px rule and an uppercase title. Continuous settings are sliders with a live value at the right of their label. Practice uses a five-part tab strip.
 - **Stage mode:** the Stage Edition, full screen: Lock and Exit keys, the beat display, a giant pink tempo with 96px nudges, a framed Tap and a pink Play. Lock lays a shield over everything; a 0.9s press-and-hold, which fills the key pink, releases it.
 - **Screen flash:** the whole screen flashes pink on the downbeat and ink (cream on stage) on other beats, fading over 160ms. It never takes a touch.
-- **Settings sheet:** a cream page sliding up from the bottom, with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight).
+- **Settings sheet:** a cream page sliding up from the bottom, with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight). The theme editor opens inside it: preset cards, each with a five-ink swatch strip; six square colour wells with labels; a contrast warning line; Reset to Riso.
+- **Record key:** a dot in the masthead beside Start. While recording it becomes a midnight square with a blinking pink stop glyph, and the masthead counts up to the set length (10, 20 or 30 s).
+- **Playback bar:** replaces the pad after a recording: a 56px midnight play/pause key with a pink glyph, a scrubber with elapsed and total time, a framed Save (.wav) and a midnight Done. The readouts, interval panel and ribbons show the recording at the playhead.
 
 ## Do's and Don'ts
 

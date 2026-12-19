@@ -180,7 +180,20 @@
         "name": "short-landscape",
         "value": "max-height: 560px and min-width: 600px"
       }
-    ]
+    ],
+    "themes": {
+      "presets": [
+        "Riso",
+        "Mint",
+        "Lemon",
+        "Sunset",
+        "Lilac",
+        "Paper white",
+        "Night",
+        "Forest",
+        "OLED"
+      ]
+    }
   },
   "components": [
     {
@@ -251,6 +264,18 @@
     {
       "name": "Stage Mode",
       "description": "OLED black edition with giant pink tempo, 96px keys and a hold-to-unlock touch lock."
+    },
+    {
+      "name": "Record Key",
+      "description": "Masthead dot beside Start; a midnight square with a blinking pink stop glyph while recording, with a count-up in the masthead."
+    },
+    {
+      "name": "Playback Bar",
+      "description": "Replaces the pad after a recording: midnight play/pause, scrubber with times, framed Save (.wav), midnight Done; ribbons and readouts follow the playhead."
+    },
+    {
+      "name": "Theme Editor",
+      "description": "Inside Settings: preset cards with five-ink swatch strips, six labelled square colour wells, a contrast warning line and Reset to Riso. Six user inks; all other colours derived."
     }
   ],
   "narrative": {
