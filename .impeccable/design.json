@@ -243,7 +243,7 @@
     },
     {
       "name": "Tool Bar",
-      "description": "Four framed icon+label cells opening the Sound, Practice and Settings drawers and Stage mode; a pink square marks a drawer with something switched on."
+      "description": "Four framed icon+label cells opening the Sound, Practice and Settings panels and Stage mode; a pink square marks a panel with something switched on."
     },
     {
       "name": "Beat Display",
@@ -258,8 +258,8 @@
       "description": "Four framed summary cells (meter, subdivision, swing, polyrhythm) that open the quick sheets."
     },
     {
-      "name": "Drawer",
-      "description": "Cream page with pink title band; full screen on phones, 440px right panel at 900px and up."
+      "name": "Drop Panel",
+      "description": "Cream page with pink title band that drops from the top edge; full width on phones (max 88% height), centred 760px page at 900px and up. Options show only when they apply; rare groups fold into collapsible rows with a muted hint."
     },
     {
       "name": "Stage Mode",

@@ -435,6 +435,7 @@ const seg=(id,opts,cur,label)=>`<div class="seg mseg" role="group" aria-label="$
 const num=(id,v,min,max,step,label,unit)=>`<label class="mnum"><span class="mk">${label}</span><span class="mbox"><input id="${id}" type="number" inputmode="decimal" value="${v}" min="${min}" max="${max}" step="${step}">${unit?`<i>${unit}</i>`:''}</span></label>`;
 const slider=(id,label,min,max,step)=>`<label class="mrange"><span class="mrl"><span class="mk">${label}</span><b id="${id}V"></b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"></label>`;
 const layer=(id,title,kind,body)=>`<section class="mlayer ${kind}" id="L-${id}" role="dialog" aria-modal="true" aria-labelledby="L-${id}-h" hidden><header class="mlh"><h2 id="L-${id}-h">${title}</h2><button class="ib mclose" data-close aria-label="Close ${esc(title)}">${ico('close')}</button></header><div class="mlb">${body}</div></section>`;
+const fold=(title,hint,body,id='')=>`<details class="mdet"${id?` id="${id}"`:''}><summary><h3>${title}</h3><span class="mk">${hint}</span></summary><div class="mdb">${body}</div></details>`;
 const group=(title,body,id='')=>`<div class="mgrp"${id?` id="${id}"`:''}><h3>${title}</h3>${body}</div>`;
 const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['fill','Play a fill'],['stage','Stage mode']];
 const keyName=c=>!c?'none':c==='Space'?'Space':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Enter:'Enter'})[c]||c;
@@ -503,25 +504,28 @@ ${layer('meter','Meter & grouping','msheet',`
   <select class="sel" id="mDen" aria-label="Beat value">${[1,2,4,8,16,32].map(d=>`<option>${d}</option>`).join('')}</select></div></div>
  <div class="mchips" id="mPresets">${['2/4','3/4','4/4','5/4','6/8','5/8','7/8','9/8','12/8','11/16','13/8'].map(s=>`<button data-sig="${s}">${s}</button>`).join('')}</div>
  ${group('Grouping',`<div class="mchips" id="mGroups"></div>
-  <label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off"></label>
-  <button class="mbtn ghost" id="mAccReset">Reset accents</button>`)}
- ${group('Metric modulation',`<div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
+  <div class="msave"><label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off"></label><button class="mbtn ghost" id="mAccReset">Reset accents</button></div>`)}
+ ${fold('Metric modulation','new tempo from a note value',`<div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
   <label><span class="mk">New</span><select class="sel" id="modTo">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label></div>
   <div class="mline"><span class="mk">New tempo <b id="modRes"></b></span><button class="mbtn" id="modApply">Apply</button></div>`)}`)}
 ${layer('rhythm','Rhythm & feel','msheet',`
  <span class="mk">Subdivide each beat</span>${seg('mSub',[1,2,3,4,5,6,7,8].map(k=>[k,k===1?'Off':k]),M.sub,'Subdivision')}
- <span class="mk">Split each subdivision again (nested tuplets)</span>${seg('mSubIn',[[1,'No'],[2,'×2'],[3,'×3']],M.subIn,'Nested tuplet')}
- <div id="rSwing">${slider('mSwing','Swing',50,75,0.1)}<span class="mticks"><i>Straight 50%</i><i>Triplet 66.7%</i><i>Heavy 75%</i></span></div>
- ${group('Micro-timing: push (−) or lay back (+), ms',`<div class="mfeel" id="mFeel"></div>`)}
- ${group('Polyrhythm',`<p class="mnote">Extra voices spread evenly across the same bar.</p><div id="mPolyEd"></div>`,'rPoly')}`)}
-${layer('sound','Sound & mixer','drawer',`
+ <p class="mnote" id="rSubNote">Pick a subdivision to add swing, nested tuplets and micro-timing.</p>
+ <div class="mstack" id="rSubMore">
+  <span class="mk">Split each again (nested tuplets)</span>${seg('mSubIn',[[1,'No'],[2,'×2'],[3,'×3']],M.subIn,'Nested tuplet')}
+  <div id="rSwing">${slider('mSwing','Swing',50,75,0.1)}<span class="mticks"><i>Straight 50%</i><i>Triplet 66.7%</i><i>Heavy 75%</i></span></div>
+  <p class="mnote" id="rSwingNote">Swing needs 2, 4, 6 or 8 per beat.</p>
+  ${fold('Micro-timing','push or lay back, ms',`<div class="mfeel" id="mFeel"></div>`)}
+ </div>
+ ${group('Polyrhythm',`<p class="mnote">Extra voices spread evenly across the bar. Their sound and level are in Sound.</p><div id="mPolyEd"></div>`,'rPoly')}`)}
+${layer('sound','Sound & mixer','drop',`
  ${group('Kit',`<div class="mline"><span class="mk">Main sound</span><select class="sel" id="mSnd" aria-label="Main sound"></select></div>
   <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
   ${slider('mMaster','Master',0,1,0.01)}`)}
- ${group('Mixer',`<div id="mMix"></div>`)}
+ ${group('Mixer',`<p class="mnote">Tap a channel's name for its sound, pan and pitch.</p><div id="mMix"></div><p class="mnote" id="mMixNote"></p>`)}
  ${group('Your sounds',`<label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label><ul class="muser" id="mUser"></ul>`)}`)}
-${layer('practice','Practice','drawer',`
- <div class="mtabs" role="tablist" aria-label="Trainers">${[['pSpeed','Speed'],['pGap','Gap'],['pDrift','Drift'],['pAcc','Accuracy'],['pSess','Count & stop']].map(([id,t],i)=>`<button role="tab" id="${id}T" aria-controls="${id}" aria-selected="${i===0}">${t}</button>`).join('')}</div>
+${layer('practice','Practice','drop',`
+ <div class="mtabs" role="tablist" aria-label="Trainers">${[['pSpeed','Speed'],['pGap','Gap'],['pDrift','Drift'],['pAcc','Accuracy'],['pSess','Session']].map(([id,t],i)=>`<button role="tab" id="${id}T" aria-controls="${id}" aria-selected="${i===0}">${t}</button>`).join('')}</div>
  <div class="mtp" id="pSpeed" role="tabpanel" aria-labelledby="pSpeedT">
   ${seg('mTr',[['off','Off'],['steps','Steps'],['ramp','Ramp'],['session','Session']],M.tr.mode,'Trainer mode')}
   <div class="mfields" data-tr="steps ramp session">${num('trStart',M.tr.start,10,1200,0.5,'Start','BPM')}${num('trTarget',M.tr.target,10,1200,0.5,'Target','BPM')}</div>
@@ -559,22 +563,23 @@ ${layer('practice','Practice','drawer',`
   <span class="mk">Auto-stop</span>${seg('mStop',[['off','Off'],['bars','After bars'],['mins','After minutes']],M.stop,'Auto-stop')}
   <div class="mfields" data-stop="bars">${num('mStopBars',M.stopBars,1,9999,1,'Stop after','bars')}</div>
   <div class="mfields" data-stop="mins">${num('mStopMins',M.stopMins,1,600,1,'Stop after','min')}</div></div>`)}
-${layer('settings','Settings','drawer',`
- ${group('Latency',`<p class="mnote">Bluetooth headphones and some interfaces play late. Set how late, so the beat display, the flash and the accuracy readings line up with what you hear.</p>
-  ${slider('mLat','Output offset',-200,200,1)}
-  <div class="mline"><button class="mbtn" id="mCalT">Tap to calibrate</button><span class="mk" id="calN"></span></div>
+${layer('settings','Settings','drop',`
+ ${group('Timing',`${slider('mLat','Output delay',-200,200,1)}
+  <p class="mnote">Bluetooth plays late. Set the delay so the display and flash match what you hear.</p>
+  <div class="mbtns"><button class="mbtn ghost" id="mCalT">Tap to calibrate</button><button class="mbtn ghost" id="mCalM">Measure mic</button></div>
+  <span class="mk" id="calN"></span>
   <button class="mtap" id="mCalPad" hidden>Tap with the click<span>or press Space</span></button>
-  <div class="mline"><span class="mk">Microphone latency <b id="mMicLatV"></b></span><button class="mbtn ghost" id="mCalM">Measure with the speakers</button></div>`)}
- ${group('Flash & vibration',`<label class="mchk"><input type="checkbox" id="fOn"><span>Flash the whole screen on the beat (pink on the downbeat)</span></label>
-  ${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
-  ${slider('fAmt','Flash strength',0.1,1,0.05)}
-  <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p>
-  <label class="mchk"><input type="checkbox" id="fTorch"><span>Flash the camera light too <span class="mk" id="fTorchN"></span></span></label>
-  <label class="mchk"><input type="checkbox" id="hOn"><span>Vibrate on the beat: long on the downbeat, short on beats <span class="mk" id="hOnN"></span></span></label>
-  ${slider('hAmt','Vibration strength',0.3,2,0.1)}
-  <label class="mchk"><input type="checkbox" id="hSubs"><span>Tiny buzz on subdivisions too</span></label>`)}
- ${group('Screen',`<label class="mchk"><input type="checkbox" id="mWake"><span>Keep the screen on while it plays (always on in stage mode)</span></label>`)}
- ${group('Keys, pedals & MIDI',`<p class="mnote">Page-turner pedals send keys such as Page Down or the arrows. Choose Change, then press the key or pedal.</p>
+  <div class="mline"><span class="mk">Microphone delay</span><b class="mval" id="mMicLatV"></b></div>`)}
+ ${group('Flash & vibration',`<label class="mchk"><input type="checkbox" id="fOn"><span>Flash the screen on the beat</span></label>
+  <div class="msub" id="fOpts">${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
+   ${slider('fAmt','Strength',0.1,1,0.05)}
+   <label class="mchk"><input type="checkbox" id="fTorch"><span>Camera light too <span class="mk" id="fTorchN"></span></span></label>
+   <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p></div>
+  <label class="mchk"><input type="checkbox" id="hOn"><span>Vibrate on the beat <span class="mk" id="hOnN"></span></span></label>
+  <div class="msub" id="hOpts">${slider('hAmt','Strength',0.3,2,0.1)}
+   <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>`)}
+ ${group('Screen',`<label class="mchk"><input type="checkbox" id="mWake"><span>Keep the screen on while playing</span></label>`)}
+ ${fold('Keys, pedals & MIDI','<span id="kSum"></span>',`<p class="mnote">Tap a key to change it, then press the new key or pedal.</p>
   <div class="mkeys" id="mKeys"></div>
   <label class="mchk"><input type="checkbox" id="midiOn"><span>Listen to MIDI controllers <span class="mk" id="midiN"></span></span></label>`)}`)}
 
@@ -747,14 +752,13 @@ function buildFeel(){
  $('mFeel').innerHTML=k<2?'<p class="mnote">Turn on a subdivision to nudge its positions.</p>':names.map((n,j)=>`<label class="mfr"><span>${n}</span><input type="range" min="-30" max="30" step="1" value="${M.feel[j]||0}" data-j="${j}" aria-label="Offset for position ${n}, in milliseconds"><b>${fmtMs(M.feel[j]||0)}</b></label>`).join('')}
 $('mFeel').addEventListener('input',e=>{const j=+e.target.dataset.j;if(isNaN(j))return;M.feel[j]=+e.target.value;e.target.nextElementSibling.textContent=fmtMs(M.feel[j]);save()});
 function buildPolyEd(){
- $('mPolyEd').innerHTML=M.poly.map((v,i)=>`<div class="mpoly" data-i="${i}">
+ $('mPolyEd').innerHTML=M.poly.map((v,i)=>`<div class="mpoly${v.on?' on':''}" data-i="${i}">
   <label class="mchk"><input type="checkbox" data-k="on"${v.on?' checked':''}><span>Voice ${i+2}</span></label>
-  <div class="stp2"><button data-k="dn" aria-label="Fewer hits for voice ${i+2}">${MINUS}</button><input type="number" min="1" max="16" value="${v.n}" data-k="n" aria-label="Hits per bar for voice ${i+2}"><button data-k="up" aria-label="More hits for voice ${i+2}">${PLUS}</button></div>
-  <span class="mk">per bar</span>
-  ${seg('pP'+i,[[0,'High'],[1,'Mid'],[2,'Low']],v.pitch,'Pitch of voice '+(i+2))}</div>`).join('')+'<p class="mnote">Each voice\'s sound, level and pan are in Sound.</p>';
+  <div class="mpo"><div class="stp2"><button data-k="dn" aria-label="Fewer hits for voice ${i+2}">${MINUS}</button><input type="number" min="1" max="16" value="${v.n}" data-k="n" aria-label="Hits per bar for voice ${i+2}"><button data-k="up" aria-label="More hits for voice ${i+2}">${PLUS}</button></div>
+  <span class="mk">per bar</span>${seg('pP'+i,[[0,'High'],[1,'Mid'],[2,'Low']],v.pitch,'Pitch of voice '+(i+2))}</div></div>`).join('');
  M.poly.forEach((v,i)=>segBind('pP'+i,x=>{v.pitch=+x;save()}))}
 $('mPolyEd').addEventListener('change',e=>{const r=e.target.closest('.mpoly');if(!r)return;const v=M.poly[+r.dataset.i];
- if(e.target.dataset.k==='on')v.on=e.target.checked;if(e.target.dataset.k==='n'){v.n=clamp(Math.round(+e.target.value)||v.n,1,16);e.target.value=v.n}save();refresh();buildCells();buildMix()});
+ if(e.target.dataset.k==='on'){v.on=e.target.checked;r.classList.toggle('on',v.on)}if(e.target.dataset.k==='n'){v.n=clamp(Math.round(+e.target.value)||v.n,1,16);e.target.value=v.n}save();refresh();buildCells();buildMix()});
 $('mPolyEd').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const r=b.closest('.mpoly'),v=M.poly[+r.dataset.i];
  v.n=clamp(v.n+(b.dataset.k==='up'?1:-1),1,16);r.querySelector('input[data-k=n]').value=v.n;save();refresh();buildCells()});
 
@@ -767,19 +771,25 @@ function buildSoundSelects(){
  buildMix()}
 const panTxt=p=>Math.abs(p)<.03?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
 const pitTxt=p=>(p>0?'+':p<0?'−':'')+Math.abs(p)+' st';
+const mixSum=c=>{const x=M.mix[c];return sndName(x.snd)+' · '+panTxt(x.p)+(x.pitch?' · '+pitTxt(x.pitch):'')};
+/* one compact row per channel: name (opens sound, pan and pitch), level, mute, solo. Voices that are off stay out. */
 function buildMix(){
- $('mMix').innerHTML=CH.map(c=>{const x=M.mix[c],pi=c[0]==='p'?+c[1]-1:-1,off=pi>=0&&!M.poly[pi].on;x.pitch=x.pitch||0;
-  return`<div class="mch${off?' off':''}" data-c="${c}"><div class="mchh"><b>${CHN[c]}</b>${off?'<span class="mk">off</span>':''}
+ const vis=CH.filter(c=>c[0]!=='p'||M.poly[+c[1]-1].on),open=new Set([...$('mMix').querySelectorAll('.mxn[aria-expanded=true]')].map(b=>b.closest('.mxr').dataset.c));
+ $('mMix').innerHTML=vis.map(c=>{const x=M.mix[c],o=open.has(c);x.pitch=x.pitch||0;
+  return`<div class="mxr" data-c="${c}"><div class="mxh"><button class="mxn" aria-expanded="${o}" aria-controls="mxd-${c}"><b>${CHN[c]}</b><span class="mxs">${esc(mixSum(c))}</span></button>
    <button class="mms" data-k="m" aria-pressed="${x.m}" aria-label="Mute ${CHN[c]}">M</button><button class="mms" data-k="s" aria-pressed="${x.s}" aria-label="Solo ${CHN[c]}">S</button></div>
-   <select class="sel" data-k="snd" aria-label="Sound for ${CHN[c]}">${soundOptions(pi<0)}</select>
-   <label class="mfader"><span class="mrl"><span class="mk">Level</span><b>${Math.round(x.v*100)}%</b></span><input type="range" min="0" max="1" step="0.01" value="${x.v}" data-k="v" aria-label="Level for ${CHN[c]}"></label>
+   <label class="mxl"><input type="range" min="0" max="1" step="0.01" value="${x.v}" data-k="v" aria-label="Level for ${CHN[c]}"><b>${Math.round(x.v*100)}%</b></label>
+   <div class="mxd" id="mxd-${c}"${o?'':' hidden'}><select class="sel" data-k="snd" aria-label="Sound for ${CHN[c]}">${soundOptions(c[0]!=='p')}</select>
    <label class="mfader"><span class="mrl"><span class="mk">Pan</span><b>${panTxt(x.p)}</b></span><input type="range" min="-1" max="1" step="0.05" value="${x.p}" data-k="p" aria-label="Pan for ${CHN[c]}"></label>
-   <label class="mfader"><span class="mrl"><span class="mk">Pitch</span><b>${pitTxt(x.pitch)}</b></span><input type="range" min="-12" max="12" step="1" value="${x.pitch}" data-k="pitch" aria-label="Pitch for ${CHN[c]}, in semitones"></label></div>`}).join('');
- $('mMix').querySelectorAll('select').forEach(s=>{const c=s.closest('.mch').dataset.c;s.value=M.mix[c].snd;if(s.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'cow':'pack';s.value=M.mix[c].snd}})}
-$('mMix').addEventListener('input',e=>{const r=e.target.closest('.mch');if(!r)return;const x=M.mix[r.dataset.c],k=e.target.dataset.k;
- if(k==='v'||k==='p'||k==='pitch'){x[k]=+e.target.value;e.target.previousElementSibling.querySelector('b').textContent=k==='v'?Math.round(x.v*100)+'%':k==='p'?panTxt(x.p):pitTxt(x.pitch);applyMix();save()}});
-$('mMix').addEventListener('change',e=>{const r=e.target.closest('.mch');if(!r)return;if(e.target.dataset.k==='snd'){M.mix[r.dataset.c].snd=e.target.value;save();refresh()}});
-$('mMix').addEventListener('click',e=>{const b=e.target.closest('.mms');if(!b)return;const x=M.mix[b.closest('.mch').dataset.c];x[b.dataset.k]=!x[b.dataset.k];b.setAttribute('aria-pressed',x[b.dataset.k]);applyMix();save()});
+   <label class="mfader"><span class="mrl"><span class="mk">Pitch</span><b>${pitTxt(x.pitch)}</b></span><input type="range" min="-12" max="12" step="1" value="${x.pitch}" data-k="pitch" aria-label="Pitch for ${CHN[c]}, in semitones"></label></div></div>`}).join('');
+ $('mMixNote').textContent=vis.length<CH.length?'Polyrhythm voices appear here when you turn them on in Rhythm & feel.':'';
+ $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(sl.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'cow':'pack';sl.value=M.mix[c].snd}})}
+$('mMix').addEventListener('input',e=>{const r=e.target.closest('.mxr'),k=e.target.dataset.k;if(!r||!['v','p','pitch'].includes(k))return;const c=r.dataset.c,x=M.mix[c];
+ x[k]=+e.target.value;e.target.closest('label').querySelector('b').textContent=k==='v'?Math.round(x.v*100)+'%':k==='p'?panTxt(x.p):pitTxt(x.pitch);r.querySelector('.mxs').textContent=mixSum(c);applyMix();save()});
+$('mMix').addEventListener('change',e=>{const r=e.target.closest('.mxr');if(!r||e.target.dataset.k!=='snd')return;M.mix[r.dataset.c].snd=e.target.value;r.querySelector('.mxs').textContent=mixSum(r.dataset.c);save();refresh()});
+$('mMix').addEventListener('click',e=>{
+ const n=e.target.closest('.mxn');if(n){const d=$(n.getAttribute('aria-controls')),o=d.hidden;d.hidden=!o;n.setAttribute('aria-expanded',o);return}
+ const b=e.target.closest('.mms');if(!b)return;const x=M.mix[b.closest('.mxr').dataset.c];x[b.dataset.k]=!x[b.dataset.k];b.setAttribute('aria-pressed',x[b.dataset.k]);applyMix();save();refresh()});
 $('mSnd').addEventListener('change',e=>{M.snd=e.target.value;save();refresh()});
 segBind('mCount',v=>{M.count=v;save()});
 sliderBind('mMaster',()=>M.master,v=>{M.master=v;applyMix()},v=>Math.round(v*100)+'%');
@@ -851,13 +861,14 @@ async function torchOn(on){
   torch=st;return true}catch(e){$('fTorchN').textContent='(camera not available)';return false}}
 const torchPulse=()=>{if(!torch)return;const tr=torch.getVideoTracks()[0];tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{});setTimeout(()=>tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}),70)};
 $('fTorch').addEventListener('change',async e=>{if(e.target.checked){if(!(await torchOn(true)))e.target.checked=false}else torchOn(false);M.torch=e.target.checked;save()});
-$('fTorchN').textContent='(Android; it can lag the click)';
+$('fTorchN').textContent='(Android)';
 $('mWake').addEventListener('change',e=>{M.wake=e.target.checked;save();if(T)wake(M.wake);if(!M.wake&&!stageOn)wake(false)});
 
 let learn=null; /* {act, kind:'key'|'midi'} */
 function renderKeys(){
- $('mKeys').innerHTML=ACTIONS.map(([a,n])=>{const lk=learn&&learn.act===a;
-  return`<div class="mkey"><span>${n}</span><kbd>${lk&&learn.kind==='key'?'press a key…':esc(keyName(M.keys[a]))}</kbd><button class="mbtn ghost" data-learn="${a}" aria-label="Change the key for ${n}">Change</button>${M.midi.on?`<button class="mbtn ghost" data-midi="${a}" aria-label="Choose a MIDI control for ${n}">${lk&&learn.kind==='midi'?'play a control…':M.midi.map[a]?esc(M.midi.map[a]):'MIDI'}</button>`:''}</div>`}).join('')}
+ $('mKeys').innerHTML=ACTIONS.map(([a,n])=>{const lk=learn&&learn.act===a,kw=lk&&learn.kind==='key',mw=lk&&learn.kind==='midi';
+  return`<div class="mkey"><span>${n}</span><button class="kchip${kw?' wait':''}" data-learn="${a}" aria-label="${n}: ${esc(keyName(M.keys[a]))}. Change">${kw?'Press…':esc(keyName(M.keys[a]))}</button>${M.midi.on?`<button class="kchip${mw?' wait':''}" data-midi="${a}" aria-label="MIDI control for ${n}">${mw?'Play…':M.midi.map[a]?esc(M.midi.map[a]):'MIDI'}</button>`:''}</div>`}).join('');
+ $('kSum').textContent=['toggle','tap','fill','stage'].map(a=>keyName(M.keys[a])).join(' · ')}
 $('mKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  learn={act:b.dataset.learn||b.dataset.midi,kind:b.dataset.learn?'key':'midi'};renderKeys()});
 let midiAcc=null;
@@ -931,7 +942,8 @@ function refresh(){
  $('qMeter').textContent=M.num+'/'+M.den+(M.groups.length<M.num&&M.groups.length>1?' · '+cur:'');
  const k=M.sub*M.subIn;
  segSet('mSub',M.sub);segSet('mSubIn',M.subIn);
- $('mSwing').value=M.swing;$('mSwingV').textContent=k%2===0?fmt(M.swing)+'%':'needs 2, 4, 6 or 8';$('mSwing').disabled=k%2!==0;
+ $('mSwing').value=M.swing;$('mSwingV').textContent=fmt(M.swing)+'%';
+ $('rSubNote').hidden=k>1;$('rSubMore').hidden=k<2;$('rSwing').hidden=k%2!==0;$('rSwingNote').hidden=k%2===0;
  $('qSub').textContent=k>1?(subName(M.sub)+(M.subIn>1?' ×'+M.subIn:'')):'Off';
  $('qSwing').textContent=k%2===0?fmt(M.swing)+'%':'–';
  buildFeel();
@@ -948,6 +960,7 @@ function refresh(){
  $('dOn').checked=M.drift.on;segSet('mDisp',M.disp);
  segSet('aSrc',M.tap.src);segSet('aGrid',M.tap.grid);$('aMicNote').hidden=M.tap.src!=='mic';
  segSet('mCin',M.cin);segSet('mStop',M.stop);root.querySelectorAll('[data-stop]').forEach(el=>el.hidden=el.dataset.stop!==M.stop);
+ $('fOpts').hidden=!M.flash.on;$('hOpts').hidden=!(M.hap.on&&canVib);
  $('fOn').checked=M.flash.on;$('fTorch').checked=!!torch;$('hOn').checked=M.hap.on&&canVib;$('hSubs').checked=M.hap.subs;$('mWake').checked=M.wake;$('midiOn').checked=!!midiAcc&&M.midi.on;
  $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;
  /* the tool bar marks what is switched on inside each drawer */
@@ -988,7 +1001,7 @@ function show(v){
  const pw=$('pW');if(pw){pw.classList.toggle('hit',!v.mute);pw.classList.toggle('down',v.pulse===0)}
  if(!v.mute){
   if(M.flash.on&&(M.flash.which==='all'||v.pulse===0))flash(v.pulse===0);
-  if(torch&&(M.flash.which==='all'||v.pulse===0))torchPulse();
+  if(M.flash.on&&torch&&(M.flash.which==='all'||v.pulse===0))torchPulse();
   if(M.hap.on&&canVib)navigator.vibrate(Math.round((v.pulse===0?55:25)*M.hap.amt))}
  if(v.cal){$('mPosB').textContent='Calibrating';return}
  $('mPosB').textContent=v.cin?'Count '+(v.pulse+1):(v.bar+1)+' · '+(v.pulse+1);

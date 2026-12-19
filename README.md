@@ -13,7 +13,7 @@ Tritone is a polyphonic tuner and a metronome for string players. The tuner tune
 
 The Metronome tab schedules every click on the audio hardware clock (Web Audio's `currentTime`) with a lookahead scheduler: a worker timer queues whatever falls in the next 150 ms (1.2 s while the page is in the background). Click times are computed from a fixed anchor rather than added up, so there is no drift however long it runs, and each click lands on an exact sample.
 
-- **One screen:** a tool bar (Sound, Practice, Settings, Stage), the beat display, the tempo, a rhythm strip (meter, subdivision, swing, polyrhythm) and the transport. Quick sheets open from the rhythm strip; the deeper controls live in drawers.
+- **One screen:** a tool bar (Sound, Practice, Settings, Stage), the beat display, the tempo, a rhythm strip (meter, subdivision, swing, polyrhythm) and the transport. Quick sheets rise from the rhythm strip at the bottom; the deeper controls drop down from the tool bar at the top, with rarely used options folded away.
 - **Beat display:** bars with subdivision orbs, a radial ring (handy for polyrhythms and compound meters) or a classic pendulum. Tap any beat to change its accent.
 - **Tempo:** 10–1200 BPM with decimals, a beat unit (quarter, dotted quarter, eighth, half), drag the number to scrub or tap it to type, − and + (hold to repeat), ÷2 ×2 −5 +5, a slider and the Italian marking.
 - **Smart tap tempo:** averages the last 3–8 taps, drops outliers, and starts afresh after a pause.
