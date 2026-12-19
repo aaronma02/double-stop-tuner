@@ -380,12 +380,13 @@ async function micStart(){
    else if(e>this.s*8&&e>2e-6){let k=0;for(;k<x.length;k++){if(Math.abs(x[k])>Math.sqrt(e))break}this.port.postMessage(t+k/sampleRate);this.h=.09}
    this.s=this.s*.995+e*.005;return true}}registerProcessor('tritone-onset',O)`;
    await ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([code],{type:'text/javascript'})));micStart.mod=1}
-  const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  let stream;try{stream=await window.TritoneMic.open()}catch(e){status(window.TritoneMic.why(e));return false}
+  if(ctx.state!=='running')await ctx.resume().catch(()=>{});
   const src=ctx.createMediaStreamSource(stream),node=new AudioWorkletNode(ctx,'tritone-onset');
   const z=ctx.createGain();z.gain.value=0;src.connect(node);node.connect(z);z.connect(ctx.destination);
   node.port.onmessage=e=>micOnset(e.data);
   micOn={stream,node,src,z};return true
- }catch(e){status(e.name==='NotAllowedError'?'Microphone blocked. Allow it for this page.':'The microphone could not start.');return false}}
+ }catch(e){status('The microphone could not start'+(e&&e.name?' ('+e.name+')':'')+'.');return false}}
 function micStop(){if(!micOn)return;micOn.stream.getTracks().forEach(t=>t.stop());try{micOn.src.disconnect();micOn.node.disconnect();micOn.z.disconnect()}catch(e){}micOn=null}
 let micCal=null;
 /* an onset processed at audio time f was played at f minus the round trip (output plus input

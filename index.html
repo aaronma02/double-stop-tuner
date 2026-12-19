@@ -931,14 +931,31 @@ const PLAY='<path d="M7 4.5v15l12.5-7.5z"/>',STOP='<path d="M6 6h12v12H6z"/>';
 function setGo(on){$('goI').innerHTML=on?STOP:PLAY;$('go').setAttribute('aria-label',on?'Stop':'Start listening')}
 function stopAll(){for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
  if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false;setGo(false)}
+/* microphone: ask with the clean settings a tuner wants; if the browser rejects those settings (not the permission),
+   ask again plainly. Each failure gets its own message, so "blocked" only ever means the permission really is off. */
+const isSafari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
+const MIC={
+ async open(){const md=navigator.mediaDevices;
+  try{return await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}
+  catch(e){if(e.name==='NotAllowedError'||e.name==='SecurityError')throw e;return await md.getUserMedia({audio:true})}},
+ why(e){const n=e&&e.name;
+  if(n==='NotAllowedError'||n==='SecurityError')return isSafari?'Microphone blocked. Tap aA in the address bar, then Website Settings, Microphone, Allow, and reload.':'Microphone blocked. Allow it for this page in the browser settings, then reload.';
+  if(n==='NotFoundError'||n==='OverconstrainedError')return 'No microphone found.';
+  if(n==='NotReadableError'||n==='AbortError')return 'The microphone is busy. Close other apps or tabs using it and try again.';
+  return 'The microphone could not start'+(n?' ('+n+')':'')+'.'}};
+window.TritoneMic=MIC;
 async function startListen(){
  stopAll();ensureCtx();
  if(!navigator.mediaDevices?.getUserMedia){msg('No microphone here. Open the page over https.',1);return false}
  try{
-  mic=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  mic=await MIC.open();
+ }catch(e){msg(MIC.why(e),1);return false}
+ try{
+  /* iOS can pause the audio context while it switches to recording; wake it before wiring the mic in */
+  if(ac.state!=='running')await ac.resume().catch(()=>{});
   micSrc=ac.createMediaStreamSource(mic);micSrc.connect(an);src.push(micSrc);
   running=true;setGo(true);msg('');breakTraces();return true
- }catch(e){msg(e.name==='NotFoundError'?'No microphone found.':'Microphone blocked. Allow it for this page.',1);return false}}
+ }catch(e){stopAll();msg('The microphone started but audio could not connect'+(e&&e.name?' ('+e.name+')':'')+'. Reload and try again.',1);return false}}
 $('go').onclick=async()=>{
  if(rec){recStop();return}
  if(running){stopAll();msg('Stopped');return}
