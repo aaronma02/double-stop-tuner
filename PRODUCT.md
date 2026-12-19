@@ -19,12 +19,13 @@ Most tuners hear one note. Tritone hears two at once, open or fingered, on any i
 Used while playing, so both hands are busy and the screen is read at a distance. It is open on a phone or tablet on a music stand, or on a laptop or desktop nearby; no single device dominates, so every layout has to work well. Used in practice rooms, lessons and rehearsals, alone or with others.
 
 ## Capabilities and Constraints
-- Detects any one or two notes from about E1 (41 Hz) to C7 (2.1 kHz).
+- Detects any one or two notes from about E1 (41 Hz) to C7 (2.1 kHz); a 1 / 2 switch sets whether it listens for a single note or a double stop.
 - Each note has its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color.
 - Interval strip: interval name, distance from pure, distance from the selected tuning, beat rate.
 - Reference-tone pad: 12 notes, an octave selector and a Sustain toggle that holds one or more tones.
 - Tuning: equal temperament or Pythagorean (built from pure 3:2 fifths with A4 fixed); a key setting decides sharps and flats.
 - Settings: A4 from 400 to 480 Hz, tuning and key.
+- Metronome tab: sample-accurate lookahead scheduling, any meter with groupings and per-beat accents, subdivisions with swing and feel, polyrhythm voices, sound packs with spoken counting and imported samples, a mixer, speed and gap trainers, drift and displacement, tap or microphone accuracy readings, count-in and auto-stop, latency calibration and metric modulation.
 - Known limit: unisons read as one note.
 - Every current feature must stay in any redesign.
 - Must work offline: no dependence on outside servers at runtime, fonts included.

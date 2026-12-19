@@ -1,14 +1,30 @@
 # Tritone
 
-Tritone is a polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops). It also shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
+Tritone is a polyphonic tuner and a metronome for string players. The tuner tunes single notes and two strings at once (double stops), and shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
 
-- Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick.
+- Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick. A 1 / 2 switch tells it whether to expect a single note or a double stop, so it never has to guess.
 - Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color. The interval is named, with its distance from pure and from equal temperament and its beat rate.
-- A reference-tone pad: 12 note buttons in a ring around an octave selector and a sustain toggle. Tap a note to hear it in the chosen octave, or turn on Sustain to hold one or more tones to tune against.
+- A reference-tone pad: 12 note keys, an octave selector and a sustain toggle. Tap a note to hear it in the chosen octave, or turn on Sustain to hold one or more tones to tune against.
 - Tuning: equal temperament or Pythagorean. Pythagorean builds every note from pure 3:2 fifths with A4 fixed, so each note's target moves about 2¢ per step around the circle of fifths (E +2¢, C −5.9¢), and intervals are measured against Pythagorean ratios (major third 81:64). A key setting decides sharps and flats, which matters here because G♯ and A♭ are 23.5¢ apart.
 - Settings: adjustable A4 (400–480 Hz), tuning and key
 
-It's one self-contained `index.html` with no build step. The microphone needs a secure page (https or a local file), so GitHub Pages works.
+## Metronome
+
+The Metronome tab schedules every click on the audio hardware clock (Web Audio's `currentTime`) with a lookahead scheduler: a worker timer queues whatever falls in the next 150 ms (1.2 s while the page is in the background). Click times are computed from a fixed anchor rather than added up, so there is no drift however long it runs, and each click lands on an exact sample.
+
+- **Tempo:** 10–1200 BPM with decimals, a beat unit (quarter, dotted quarter, eighth, half), ÷2 ×2 −5 −1 +1 +5, a slider, tap tempo and the Italian marking.
+- **Meter:** any N/M up to 32 beats, presets for odd and compound meters, additive groupings (7/8 as 2+2+3, 3+2+2 or your own), and a per-beat accent row: Accent, Silent, Ghost, Normal.
+- **Subdivision and feel:** 2 to 8 per beat, split again by 2 or 3 for nested tuplets, swing from 50% to 75%, and a push or lay-back offset for each subdivision position.
+- **Polyrhythm:** up to three extra voices spread evenly across the bar (3:4, 5:4, 3:4:5…), each with its own sound, pitch, level and pan.
+- **Sound and mixer:** woodblock, claves, rimshot, cowbell, sine beep, drum machine, marimba, brushed snare, spoken counting ("1 2 3", "1 e & a", "1 trip let") and imported .wav or .mp3 samples. Level, pan, mute and solo for downbeat, beats, subdivisions and each poly voice.
+- **Trainers:** a speed trainer (steps every N bars or seconds, a ramp over N bars, or a session spread over N minutes, with an optional pyramid); a gap click (fixed, random per bar or beat, or gradually more silent bars); tempo drift around the set BPM; and click displacement (for example, only on the "and" of 2 and 4).
+- **Accuracy:** tap the screen, press Space or play into the microphone; it shows each hit's offset in ms, whether you are rushing or dragging, the spread, a consistency score and a histogram.
+- **Session:** a 1- or 2-bar count-in, auto-stop after N bars or minutes, keep the screen on.
+- **Latency:** an offset from −200 to +200 ms with tap-to-calibrate, plus a speaker loopback measurement for the microphone.
+- **Interruptions:** it stops cleanly, rather than carrying on loudly, when the audio is interrupted (a call) or the output device changes (headphones unplugged). It asks the browser to keep playing in the background; how long a locked phone allows that is up to the browser.
+- **Metric modulation:** pick an old and a new note value (a triplet eighth becomes the new quarter) and apply the new tempo.
+
+It's a static page with no build step: `index.html`, `metronome.js` and `assets/` (fonts and the spoken-count samples). The microphone needs a secure page (https or a local file), so GitHub Pages works.
 
 Octaves, twelfths and double octaves are detected too. Every partial of the upper note sits almost on a partial of the lower one, so the tuner fits one and two sine waves to each shared partial and finds the faint second one, using the partials the notes don't share as a control against vibrato. These intervals show up once they're about 1–2 cents out. When one is dead in tune it holds and reads in tune.
 

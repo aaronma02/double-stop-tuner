@@ -1,6 +1,6 @@
 ---
 name: Tritone
-description: A polyphonic tuner printed like a riso practice log.
+description: A polyphonic tuner and metronome printed like a riso practice log.
 colors:
   paper: "#f3efe6"
   midnight-ink: "#1d1d4f"
@@ -27,6 +27,19 @@ typography:
     fontWeight: 800
     lineHeight: 1
     fontFeature: "tnum"
+  tempo:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "clamp(72px, 24vw, 128px)"
+    fontWeight: 800
+    lineHeight: 0.88
+    letterSpacing: "-0.04em"
+    fontFeature: "tnum"
+  section-title:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 800
+    lineHeight: 1.2
+    letterSpacing: "0.04em"
   interval-name:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "22px"
@@ -96,9 +109,9 @@ Key characteristics:
 - **Fluorescent pink** (#ff48b0) fills exactly two fields, the masthead and the interval panel, plus the settings sheet's title band. It also prints the second ink on note 1's trace.
 - **Low-note blue** (#006aa8) and **high-note red** (#d0303a) belong to note 1 (the lower, left graph) and note 2 (the higher, right graph): name, in-tune cents, trace, screened tint and in-tune band.
 
-**The Two Fields Rule.** Pink is a field, not an accent. It fills whole panels at full strength and never appears as a thin highlight, text colour or border.
+**The Two Fields Rule.** Pink is a field, not an accent. It fills whole panels at full strength: on the tuner the masthead and the interval panel, on the metronome the masthead and the tempo panel. The one small use is the beat that is sounding now, printed pink in the accent row, and the solo key in the mixer.
 
-**The Note Ink Rule.** Blue and red only ever mean note 1 and note 2. Nothing else in the interface may use them, except the pressed reference key, which is printed in blue.
+**The Voice Ink Rule.** Blue and red only ever mark a voice: note 1 and note 2 on the tuner, poly voices 2 and 3 on the metronome (voice 4 is pink). Nothing else may use them, except the pressed reference key, which is printed in blue.
 
 Red on paper measures 4.4:1, so it is used for large text only: note names and bold readouts of 22px or more.
 
@@ -136,6 +149,11 @@ Every corner is square (0px): keys, panels, inputs, buttons and the sheet. Conta
 - **Start/stop:** a 44px midnight square with a pink play or stop glyph, at the right end of the masthead.
 - **Graph:** a 2px midnight frame around a 5px blue halftone ground. It has faint cent rules every 10, an in-tune band of ±2 cents in the note's ink, a 2px midnight centre line with triangle end marks, and the overprinted trace.
 - **Interval panel:** a pink field. The interval name comes first, then three columns (Pure, Equal or Pythagorean, Beats). A value within 2 cents is knocked out as a paper chip with blue text.
+- **Tab row:** Tuner and Metronome as a framed two-part switch (the current tab filled midnight), with the tuner's 1 / 2 note switch at the right. On the metronome a 2px rule closes the row, so scrolled content passes under a clean edge.
+- **Tempo panel:** the metronome's pink field. The BPM, set as the tempo face, is an editable number; beside it sit the beat lamp (a midnight square that fills on each beat, with a ring on the downbeat), the Italian marking and the unit. Under it: six framed tempo steps, the slider, the beat-unit switch drawn as SVG notes, and Tap tempo.
+- **Accent row:** one framed column per beat, its height showing the level (accent tall, normal medium, ghost short, silent a dashed outline). A gap separates additive groups, and the beat sounding now prints pink. Poly voices run underneath as squares on a dotted line.
+- **Transport:** a 56px midnight Play/Stop with a pink glyph. On phones it is pinned to the bottom edge above a 2px rule; on desktop it sits under the accent row.
+- **Metronome sections:** settings fold into ruled sections, each with an uppercase title and a one-line summary of its current setting on the right, so a closed section still says what it is set to.
 - **Settings sheet:** a cream page sliding up from the bottom, with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight).
 
 ## Do's and Don'ts

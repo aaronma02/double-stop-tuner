@@ -119,6 +119,14 @@
    "label": {
     "displayName": "Label",
     "purpose": "Uppercase spaced labels under values."
+   },
+   "tempo": {
+    "displayName": "Tempo",
+    "purpose": "The metronome BPM in the tempo panel."
+   },
+   "section-title": {
+    "displayName": "Section title",
+    "purpose": "Metronome section headings."
    }
   },
   "shadows": [
@@ -206,12 +214,12 @@
   "rules": [
    {
     "name": "The Two Fields Rule",
-    "body": "Pink is a field, not an accent. It fills whole panels at full strength and never appears as a thin highlight, text colour or border.",
+    "body": "Pink is a field, not an accent. It fills whole panels at full strength: on the tuner the masthead and the interval panel, on the metronome the masthead and the tempo panel. The one small use is the beat that is sounding now, printed pink in the accent row, and the solo key in the mixer.",
     "section": "colors"
    },
    {
-    "name": "The Note Ink Rule",
-    "body": "Blue and red only ever mean note 1 and note 2. Nothing else in the interface may use them, except the pressed reference key, which is printed in blue.",
+    "name": "The Voice Ink Rule",
+    "body": "Blue and red only ever mark a voice: note 1 and note 2 on the tuner, poly voices 2 and 3 on the metronome (voice 4 is pink). Nothing else may use them, except the pressed reference key, which is printed in blue.",
     "section": "colors"
    },
    {
