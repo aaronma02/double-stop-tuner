@@ -34,9 +34,8 @@ const DEF={
  view:'bars',
  flash:{on:false,which:'all',amt:.8},torch:false,
  hap:{on:false,amt:1,subs:false},
- keys:{toggle:'Space',tap:'KeyT',up1:'ArrowRight',down1:'ArrowLeft',up5:'ArrowUp',down5:'ArrowDown',next:'PageDown',prev:'PageUp',fill:'KeyF',stage:'KeyS'},
- midi:{on:false,map:{}},
- songs:[],song:-1
+ keys:{toggle:'Space',tap:'KeyT',up1:'ArrowRight',down1:'ArrowLeft',up5:'ArrowUp',down5:'ArrowDown',fill:'KeyF',stage:'KeyS'},
+ midi:{on:false,map:{}}
 };
 const M=structuredClone(DEF);
 (function load(){try{const o=JSON.parse(localStorage.getItem('tritone-metro')||'{}');
@@ -44,7 +43,10 @@ const M=structuredClone(DEF);
   if(DEF[k]&&typeof DEF[k]==='object'&&!Array.isArray(DEF[k])&&o[k]&&typeof o[k]==='object'){
    if(k==='mix'){for(const c of CH)Object.assign(M.mix[c],o.mix[c]||{})}else Object.assign(M[k],o[k])}
   else if(k==='poly'&&Array.isArray(o.poly)){o.poly.slice(0,3).forEach((p,i)=>Object.assign(M.poly[i],p))}
-  else M[k]=o[k]}}catch(e){}})();
+  else M[k]=o[k]}
+ /* drop shortcuts for actions that no longer exist (next/previous song) */
+ for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
+ for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}})();
 let saveT=0;
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('tritone-metro',JSON.stringify(M))}catch(e){}},250)};
 
@@ -413,12 +415,11 @@ async function calibrateMic(){
 /* ---------- UI ----------
    Main screen: tool bar, beat display, tempo, a rhythm strip and the transport.
    Quick sheets (meter, rhythm) open over the bottom so the beat stays in view;
-   drawers (sound, practice, songs, settings) hold the deeper controls.
+   drawers (sound, practice, settings) hold the deeper controls.
    None of this touches the scheduler: it only reads and writes M. */
 const ICON={
  sound:'<path d="M6 4v16M12 4v16M18 4v16"/><path d="M3.5 14h5M9.5 8h5M15.5 16h5" stroke-width="3"/>',
  practice:'<path d="M4 18l5-6 4 3 7-9"/><path d="M15 6h5v5"/>',
- songs:'<path d="M9 7h11M9 12h11M9 17h11"/><path d="M4 7h1.5M4 12h1.5M4 17h1.5" stroke-width="3"/>',
  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
  stage:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
  lock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -434,7 +435,7 @@ const num=(id,v,min,max,step,label,unit)=>`<label class="mnum"><span class="mk">
 const slider=(id,label,min,max,step)=>`<label class="mrange"><span class="mrl"><span class="mk">${label}</span><b id="${id}V"></b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"></label>`;
 const layer=(id,title,kind,body)=>`<section class="mlayer ${kind}" id="L-${id}" role="dialog" aria-modal="true" aria-labelledby="L-${id}-h" hidden><header class="mlh"><h2 id="L-${id}-h">${title}</h2><button class="ib mclose" data-close aria-label="Close ${esc(title)}">${ico('close')}</button></header><div class="mlb">${body}</div></section>`;
 const group=(title,body,id='')=>`<div class="mgrp"${id?` id="${id}"`:''}><h3>${title}</h3>${body}</div>`;
-const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['next','Next song'],['prev','Previous song'],['fill','Play a fill'],['stage','Stage mode']];
+const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['fill','Play a fill'],['stage','Stage mode']];
 const keyName=c=>!c?'none':c==='Space'?'Space':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Enter:'Enter'})[c]||c;
 
 root.innerHTML=`
@@ -442,13 +443,12 @@ root.innerHTML=`
  <nav class="mbar" aria-label="Metronome tools">
   <button data-open="sound">${ico('sound')}<span>Sound</span></button>
   <button data-open="practice">${ico('practice')}<span>Practice</span></button>
-  <button data-open="songs">${ico('songs')}<span>Songs</span></button>
   <button data-open="settings">${ico('settings')}<span>Settings</span></button>
   <button id="mStageBtn">${ico('stage')}<span>Stage</span></button>
  </nav>
 
  <section class="mvis" id="mVis" aria-label="Beat display">
-  <div class="mvhead"><b id="mSig"></b><span class="mk" id="mSong"></span>
+  <div class="mvhead"><b id="mSig"></b>
    ${seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style')}</div>
   <div class="mvbody" id="mVisBody">
    <div class="vbars" id="vBars"><div class="mcells" id="mCells"></div><div class="mpolys" id="mPolys"></div></div>
@@ -558,11 +558,6 @@ ${layer('practice','Practice','drawer',`
   <span class="mk">Auto-stop</span>${seg('mStop',[['off','Off'],['bars','After bars'],['mins','After minutes']],M.stop,'Auto-stop')}
   <div class="mfields" data-stop="bars">${num('mStopBars',M.stopBars,1,9999,1,'Stop after','bars')}</div>
   <div class="mfields" data-stop="mins">${num('mStopMins',M.stopMins,1,600,1,'Stop after','min')}</div></div>`)}
-${layer('songs','Songs','drawer',`
- <p class="mnote">Save the tempo, meter, accents and rhythm as a song. A pedal or Page Down steps to the next song.</p>
- <div class="mline"><button class="mbtn ghost" id="sgPrevS">Previous</button><b id="sgCur" class="mval"></b><button class="mbtn ghost" id="sgNextS">Next</button></div>
- <ol class="msongs" id="mSongs"></ol>
- <div class="msave"><label class="mtext"><span class="mk">Save what is set now as</span><input id="sgName" placeholder="Song name" maxlength="40" autocomplete="off"></label><button class="mbtn" id="sgSave">Save song</button></div>`)}
 ${layer('settings','Settings','drawer',`
  ${group('Latency',`<p class="mnote">Bluetooth headphones and some interfaces play late. Set how late, so the beat display, the flash and the accuracy readings line up with what you hear.</p>
   ${slider('mLat','Output offset',-200,200,1)}
@@ -584,7 +579,7 @@ ${layer('settings','Settings','drawer',`
 
 <div class="mflash" id="mFlash" aria-hidden="true"></div>
 <section class="mstage" id="mStage" role="dialog" aria-modal="true" aria-label="Stage mode" hidden>
- <div class="sgtop"><button class="sglock" id="sgLock" aria-label="Lock the screen">${ico('lock')}<span>Lock</span></button><b class="sgsong" id="sgSong"></b><button class="sgexit" id="sgExit" aria-label="Leave stage mode">${ico('close')}<span>Exit</span></button></div>
+ <div class="sgtop"><button class="sglock" id="sgLock" aria-label="Lock the screen">${ico('lock')}<span>Lock</span></button><span class="sgsp"></span><button class="sgexit" id="sgExit" aria-label="Leave stage mode">${ico('close')}<span>Exit</span></button></div>
  <div class="sgvis" id="sgVis"></div>
  <div class="sgbpm"><button class="sgn" data-d="-1" aria-label="Slower by 1">${MINUS}</button><div><b id="sgBpm"></b><span class="mk" id="sgMark"></span></div><button class="sgn" data-d="1" aria-label="Faster by 1">${PLUS}</button></div>
  <div class="sgbot"><button class="sgtap" id="sgTap">Tap</button><button class="sgplay" id="sgPlay" aria-label="Start metronome">${PLAY}<span>Play</span></button></div>
@@ -834,25 +829,6 @@ function finishTaps(msg){const s=stats();if(s&&s.n>=4)status((msg?msg+' ':'')+`S
 segBind('mCin',v=>{M.cin=+v;save()});segBind('mStop',v=>{M.stop=v;save();refresh()});
 numBind('mStopBars',v=>M.stopBars=v,1,9999);numBind('mStopMins',v=>M.stopMins=v,1,600);
 
-/* ---------- songs ---------- */
-const SONGF=['bpm','unit','num','den','groups','acc','sub','subIn','swing','feel','disp','poly'];
-function songOf(name){const s={name};for(const f of SONGF)s[f]=structuredClone(M[f]);return s}
-function loadSong(i){
- if(!M.songs.length)return;i=(i+M.songs.length)%M.songs.length;const s=M.songs[i];
- for(const f of SONGF)if(s[f]!==undefined)M[f]=structuredClone(s[f]);
- M.song=i;fixMeter();save();buildCells();buildPolyEd();refresh();status('Song: '+s.name)}
-function renderSongs(){
- $('mSongs').innerHTML=M.songs.map((s,i)=>`<li class="${i===M.song?'cur':''}"><button class="msong" data-load="${i}"><b>${esc(s.name)}</b><span class="mk">${fmt(s.bpm)} BPM · ${s.num}/${s.den}</span></button><button class="mbtn ghost" data-upd="${i}" aria-label="Save the current settings into ${esc(s.name)}">Update</button><button class="mbtn ghost" data-delS="${i}" aria-label="Delete ${esc(s.name)}">Delete</button></li>`).join('')||'<li class="mnote">No songs yet.</li>';
- const cur=M.songs[M.song];$('sgCur').textContent=cur?cur.name:'No song';$('mSong').textContent=cur?cur.name:'';$('sgSong').textContent=cur?cur.name:''}
-$('mSongs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
- if(b.dataset.load!=null)loadSong(+b.dataset.load);
- else if(b.dataset.upd!=null){const i=+b.dataset.upd;M.songs[i]=songOf(M.songs[i].name);M.song=i;save();status('Updated '+M.songs[i].name+'.')}
- else if(b.dataset.dels!=null){const i=+b.dataset.dels;M.songs.splice(i,1);if(M.song>=M.songs.length)M.song=M.songs.length-1;save()}
- renderSongs()});
-$('sgSave').onclick=()=>{const n=$('sgName').value.trim()||('Song '+(M.songs.length+1));M.songs.push(songOf(n));M.song=M.songs.length-1;$('sgName').value='';save();renderSongs();status('Saved '+n+'.')};
-$('sgName').addEventListener('keydown',e=>{if(e.key==='Enter')$('sgSave').click()});
-$('sgNextS').onclick=()=>{loadSong(M.song+1);renderSongs()};$('sgPrevS').onclick=()=>{loadSong(M.song-1);renderSongs()};
-
 /* ---------- settings: latency, flash, vibration, screen, keys ---------- */
 function showLat(){$('mLat').value=M.lat;$('mLatV').textContent=(M.lat>0?'+':'')+M.lat+' ms';$('mMicLatV').textContent=M.micLat==null?'not measured':M.micLat+' ms'}
 $('mLat').addEventListener('input',e=>{M.lat=+e.target.value;save();showLat()});
@@ -899,7 +875,6 @@ function act(a,ts){
  if(a==='toggle')togglePlay();
  else if(a==='tap')tapTempo(ts);
  else if(a==='up1'||a==='down1'||a==='up5'||a==='down5')setBpm(M.bpm+({up1:1,down1:-1,up5:5,down5:-5})[a]);
- else if(a==='next'||a==='prev'){if(!M.songs.length){status('No songs saved yet.');return}loadSong(M.song+(a==='next'?1:-1));renderSongs()}
  else if(a==='fill'){if(T&&!T.calib){T.fillReq=true;status('Fill on the next bar.')}}
  else if(a==='stage')stageOn?stageExit():stageEnter()}
 addEventListener('keydown',e=>{
@@ -977,7 +952,7 @@ function refresh(){
  /* the tool bar marks what is switched on inside each drawer */
  root.querySelector('[data-open=practice]').classList.toggle('lit',tr.mode!=='off'||M.gap.mode!=='off'||M.drift.on||!!M.disp||M.stop!=='off');
  root.querySelector('[data-open=sound]').classList.toggle('lit',CH.some(c=>M.mix[c].m||M.mix[c].s));
- renderSongs();showTempo()}
+ showTempo()}
 
 /* ---------- display, timed to what you hear ---------- */
 let lastBeat=null,beatN=0;

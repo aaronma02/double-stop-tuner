@@ -151,7 +151,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mview{min-height:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(150px,1fr) auto auto auto;gap:10px;padding:8px 12px 0;max-width:1180px;margin:0 auto;box-sizing:border-box}
 .ico{width:22px;height:22px;flex:none}
 /* tool bar */
-.mbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border:var(--rule)}
+.mbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:var(--rule)}
 .mbar button{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;position:relative}
 .mbar button+button{border-left:var(--rule)}
 .mbar button:active{background:var(--ink);color:var(--paper)}
@@ -350,14 +350,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mtabs button+button{border-left:var(--rule)}
 .mtabs button[aria-selected=true]{background:var(--ink);color:var(--paper)}
 .mtp{display:flex;flex-direction:column;gap:12px}
-.msongs{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
-.msongs li{display:flex;gap:6px;align-items:stretch}
-.msongs li.cur .msong{background:var(--ink);color:var(--paper)}
-.msong{flex:1;min-width:0;min-height:52px;border:var(--rule);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;padding:4px 10px;text-align:left}
-.msong b{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-.msongs .mbtn{height:auto}
-.msave{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap}
-.msave .mtext{flex:1;min-width:180px}
 .mkeys{display:flex;flex-direction:column}
 .mkey{display:flex;align-items:center;gap:8px;min-height:52px;border-bottom:2px dotted var(--ink)}
 .mkey span{flex:1;font-weight:800}
@@ -409,7 +401,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mstage{position:fixed;inset:0;z-index:20;--paper:#000;--ink:#f3efe6;--mute:#b9b6c9;--lo:#4fb0ff;--hi:#ff6b73;--rule:2px solid #f3efe6;--tint:rgba(255,72,176,.3);background:#000;color:#f3efe6;color-scheme:dark;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .sgtop{display:flex;align-items:center;gap:10px}
 .sgtop button{height:52px;padding:0 14px;display:flex;align-items:center;gap:8px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#f3efe6;position:relative;overflow:hidden}
-.sgsong{flex:1;text-align:center;font-weight:800;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sgsp{flex:1}
 .sglock.holding::before{content:"";position:absolute;inset:0;background:var(--pink);transform-origin:left;animation:hold .9s linear forwards;z-index:-1}
 @keyframes hold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .mstage.locked .sglock{border-color:var(--pink);color:var(--pink)}

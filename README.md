@@ -12,14 +12,13 @@ Tritone is a polyphonic tuner and a metronome for string players. The tuner tune
 
 The Metronome tab schedules every click on the audio hardware clock (Web Audio's `currentTime`) with a lookahead scheduler: a worker timer queues whatever falls in the next 150 ms (1.2 s while the page is in the background). Click times are computed from a fixed anchor rather than added up, so there is no drift however long it runs, and each click lands on an exact sample.
 
-- **One screen:** a tool bar (Sound, Practice, Songs, Settings, Stage), the beat display, the tempo, a rhythm strip (meter, subdivision, swing, polyrhythm) and the transport. Quick sheets open from the rhythm strip; the deeper controls live in drawers.
+- **One screen:** a tool bar (Sound, Practice, Settings, Stage), the beat display, the tempo, a rhythm strip (meter, subdivision, swing, polyrhythm) and the transport. Quick sheets open from the rhythm strip; the deeper controls live in drawers.
 - **Beat display:** bars with subdivision orbs, a radial ring (handy for polyrhythms and compound meters) or a classic pendulum. Tap any beat to change its accent.
 - **Tempo:** 10–1200 BPM with decimals, a beat unit (quarter, dotted quarter, eighth, half), drag the number to scrub or tap it to type, − and + (hold to repeat), ÷2 ×2 −5 +5, a slider and the Italian marking.
 - **Smart tap tempo:** averages the last 3–8 taps, drops outliers, and starts afresh after a pause.
 - **Flash and vibration:** a full-screen flash (pink on the downbeat), the phone's camera light on Android, and vibration (long on the downbeat, short on beats, optional ticks on subdivisions), all timed to what you hear.
 - **Stage mode:** full screen on black, a giant tempo and oversized keys, a touch lock (hold to unlock), and the screen kept on.
-- **Songs:** save tempo, meter, accents and rhythm as songs, and step through them.
-- **Keys, pedals and MIDI:** Space start/stop, arrows ±1/±5, T tap, Page Down/Up next and previous song, F a fill, S stage mode. Every key can be reassigned (page-turner pedals send keys), and MIDI notes or controllers can be learned for each action.
+- **Keys, pedals and MIDI:** Space start/stop, arrows ±1/±5, T tap, F a fill, S stage mode. Every key can be reassigned (page-turner pedals send keys), and MIDI notes or controllers can be learned for each action.
 - **Meter:** any N/M up to 32 beats, presets for odd and compound meters, additive groupings (7/8 as 2+2+3, 3+2+2 or your own), and a per-beat accent row: Accent, Silent, Ghost, Normal.
 - **Subdivision and feel:** 2 to 8 per beat, split again by 2 or 3 for nested tuplets, swing from 50% to 75%, and a push or lay-back offset for each subdivision position.
 - **Polyrhythm:** up to three extra voices spread evenly across the bar (3:4, 5:4, 3:4:5…), each with its own sound, pitch, level and pan.
