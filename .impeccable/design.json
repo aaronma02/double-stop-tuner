@@ -230,7 +230,7 @@
     },
     {
       "name": "Tool Bar",
-      "description": "Five framed icon+label cells opening the Sound, Practice, Songs and Settings drawers and Stage mode; a pink square marks a drawer with something switched on."
+      "description": "Four framed icon+label cells opening the Sound, Practice and Settings drawers and Stage mode; a pink square marks a drawer with something switched on."
     },
     {
       "name": "Beat Display",
