@@ -20,7 +20,7 @@ Used while playing, so both hands are busy and the screen is read at a distance.
 
 ## Capabilities and Constraints
 - Detects any one or two notes from about E1 (41 Hz) to C7 (2.1 kHz); a 1 / 2 switch sets whether it listens for a single note or a double stop.
-- Each note has its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color, or a needle or strobe if preferred (two notes can also share one overlaid graph). How close counts as in tune is adjustable from ±10 to ±1 cents.
+- Each note has its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color, or a needle or slider if preferred (two notes can also share one overlaid graph). How close counts as in tune is adjustable from ±10 to ±1 cents.
 - Interval strip: interval name, distance from pure, distance from the selected tuning, beat rate.
 - Reference-tone pad: 12 notes, an octave selector and a Sustain toggle that holds one or more tones.
 - Tuning: equal temperament or Pythagorean (built from pure 3:2 fifths with A4 fixed); a key setting decides sharps and flats.
