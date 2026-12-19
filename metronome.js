@@ -15,7 +15,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ---------- settings ---------- */
 const CH=['down','beat','sub','p1','p2','p3'];
 const CHN={down:'Downbeat',beat:'Beats',sub:'Subdivisions',p1:'Poly voice 2',p2:'Poly voice 3',p3:'Poly voice 4'};
-const LV=[0,.28,.62,1];                       /* silent, ghost, normal, accent */
+const LV=[0,.22,.55,1];                       /* silent, ghost, normal, accent */
 const LVN=['Silent','Ghost','Normal','Accent'];
 const mixDef=(snd,v)=>({v,p:0,m:false,s:false,snd});
 const DEF={
@@ -296,7 +296,8 @@ function schedulePulse(){
   const k=M.sub*M.subIn;
   const gs=groupStarts(),gi=gs.filter(s=>s<=p).length-1,inGroup=p-gs[gi];
   const word=String(M.count==='group'?inGroup+1:p+1);
-  const ch=p===0?'down':'beat',vv=p===0?0:1;
+  /* an accent anywhere takes the high (downbeat) pitch, so it is heard as an accent and not just a little louder */
+  const ch=p===0?'down':'beat',vv=p===0||lvl===3?0:1;
   if(lvl>0&&!beatMute)play(ch,vv,t+disp+(M.feel[0]||0)/1000,LV[lvl],word);
   T.grid.push({t,kind:'beat',pd});
   T.vis.push({t:t+disp,pulse:p,num,pd,k,lvl,mute:beatMute||lvl===0,gap:T.barMuted&&!fill,cin:inCount,bar:T.bars,bpm,fill});
@@ -458,7 +459,7 @@ root.innerHTML=`
      <g id="pArm"><path class="prod" d="M0 150V6"/><rect class="pweight" id="pW" x="-15" y="54" width="30" height="22"/></g><circle class="ppivot" cx="0" cy="150" r="6"/></svg>
     <div class="mcells mini" id="mCellsP"></div></div>
   </div>
-  <p class="mhint" id="mHint">Tap a beat to change its accent: Accent, Silent, Ghost, Normal.</p>
+  <p class="mhint" id="mHint">Tap a beat to change it: loud (accent), off, soft (ghost), normal.</p>
  </section>
 
  <section class="mtempo" aria-label="Tempo">
@@ -698,7 +699,7 @@ function buildCells(){
  $('mSig').textContent=sig;
  buildPolyRows();buildRing()}
 /* accent → silent → ghost → normal → accent */
-function cycleAcc(i){M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;save();
+function cycleAcc(i){M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;save();status(`Beat ${i+1}: ${['Silent, off','Ghost, soft','Normal','Accent, loud'][M.acc[i]]}`);
  root.querySelectorAll(`.mcell[data-i="${i}"]`).forEach(b=>{b.dataset.l=M.acc[i];b.setAttribute('aria-label',`Beat ${i+1}: ${LVN[M.acc[i]]}`)});buildRing()}
 root.addEventListener('click',e=>{const b=e.target.closest('.mcell');if(b)cycleAcc(+b.dataset.i)});
 function buildPolyRows(){
