@@ -127,7 +127,7 @@ One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runt
 - **Readouts:** cents and Hz at 22px/800 with tabular numerals, so digits don't jitter.
 - **Interval name:** uppercase 22px/800 (30px on desktop).
 - **Labels:** 11px uppercase at 800, letter-spaced 0.1em.
-- **Small print:** 12–13px sentence case at 650 in the muted ink, tracked 0.01em.
+- **Small print:** 12–13px sentence case at 650 in the muted ink, tracked 0.01em. Use it sparingly: no instructions for the obvious (playing a note, opening a row, tapping a chip). Notes stay only where a feature is not self-evident (accents, latency, the gap trainer, the microphone check) or where a control is unavailable and needs a reason.
 - **Wordmark:** "Tritone" set uppercase at 23px/800.
 - **Tempo face:** the metronome BPM at 72–120px/800 on phones, up to 168px on desktop, and 96–220px in pink on stage, tracked -0.04em with tabular numerals.
 - **Steps between:** 10px for the smallest labels in the rhythm strip, 17px for control values, 24px for stage key labels, 26px for the time-signature slash and the modulation equals sign, 44–64px for the note name and tempo face on short screens.
