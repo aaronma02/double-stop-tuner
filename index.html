@@ -71,8 +71,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .top .st.err{text-transform:none;letter-spacing:0;white-space:normal;line-height:1.2}
 .ib{width:44px;height:44px;display:grid;place-items:center;flex:none}
 .ib svg{width:22px;height:22px}
-.ib.go{background:var(--ink);color:var(--pink)}
-.ib.go svg{width:18px;height:18px;fill:currentColor}
 
 /* readouts */
 .heads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -85,6 +83,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .head:not(.on) .nn .l{font-size:.6em;line-height:1.5}
 .nums{display:flex;gap:14px;margin-top:6px}
 .nums div{display:flex;flex-direction:column}
+.nums .ar{font:800 26px/1 Archivo,sans-serif;color:var(--col);min-width:1em;justify-content:center}
 .nums b{font:800 22px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nums span{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
 .head.ok .nums .c b{color:var(--col)}
@@ -174,7 +173,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (min-width:900px){.single .heads{grid-column:1/-1}}
 @media (max-height:560px) and (min-width:600px){.single .pad,.single .rbar{grid-row:3/5}}
 .metro{display:none}
-.tab-metro .heads,.tab-metro .graphs,.tab-metro .ival,.tab-metro .pad,.tab-metro .mode,.tab-metro #go,.tab-metro #gear,.tab-metro #rec,.tab-metro #msg,.tab-metro .rbar{display:none!important}
+.tab-metro .heads,.tab-metro .graphs,.tab-metro .ival,.tab-metro .pad,.tab-metro .mode,.tab-metro #gear,.tab-metro #rec,.tab-metro #msg,.tab-metro .rbar{display:none!important}
 .tab-metro{grid-template-rows:auto auto minmax(0,1fr)!important}
 .tab-metro .tabs{padding-bottom:6px;border-bottom:var(--rule)}
 .tab-metro .metro{display:block;grid-column:1/-1;grid-row:3;min-height:0}
@@ -623,7 +622,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <h1>Tritone</h1><div class="st" id="msg" role="status"></div>
   <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <button class="ib rec" id="rec" aria-pressed="false" aria-label="Record"><svg viewBox="0 0 24 24" id="recI" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg></button>
-  <button class="ib go" id="go" aria-label="Start listening"><svg viewBox="0 0 24 24" id="goI" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg></button>
  </header>
 
  <nav class="tabs">
@@ -635,8 +633,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  </nav>
 
  <section class="heads" id="tunerView">
-  <div class="head" id="h0"><div class="nn"><span class="l">–</span></div><div class="nums"><div class="c"><b>–</b><span>cents</span></div><div><b>–</b><span>Hz</span></div></div></div>
-  <div class="head" id="h1"><div class="nn"><span class="l">–</span></div><div class="nums"><div class="c"><b>–</b><span>cents</span></div><div><b>–</b><span>Hz</span></div></div></div>
+  <div class="head" id="h0"><div class="nn"><span class="l">–</span></div><div class="nums"><div class="ar" aria-hidden="true"></div><div class="c"><b>–</b><span>cents</span></div><div><b>–</b><span>Hz</span></div></div></div>
+  <div class="head" id="h1"><div class="nn"><span class="l">–</span></div><div class="nums"><div class="ar" aria-hidden="true"></div><div class="c"><b>–</b><span>cents</span></div><div><b>–</b><span>Hz</span></div></div></div>
  </section>
 
  <section class="graphs" aria-label="Pitch over the last few seconds">
@@ -883,7 +881,7 @@ const JUST=[[1,1],[16,15],[9,8],[6,5],[5,4],[4,3],[45,32],[3,2],[8,5],[5,3],[16,
 const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
-const S={aref:440,oct:4,tun:'eq',key:0,mode:'double',tab:'tuner',recLen:20,tol:2,lay1:'graph',lay2:'graph'};
+const S={aref:441,oct:4,tun:'pyth',key:0,mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun:S.tun,key:S.key,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2}))}catch(e){}};
 const etF=m=>S.aref*2**((m-69)/12);
@@ -919,7 +917,7 @@ let msgT='';
 const msg=(t,err)=>{msgT=t;$('msg').textContent=t||stDef();$('msg').className='st'+(err?' err':'')};
 
 /* ---------- audio ---------- */
-let vt=0;/* graph clock (ms): only advances while listening, so a pause freezes the graphs */
+let vt=0,heard=false;/* graph clock (ms): only advances while a note sounds, so silence freezes the graphs */
 const breakTraces=()=>{for(const H of hist)H.push({t:vt,gap:true});tracks=[];slots[0]=slots[1]=null};
 let ac=null,an=null,zero=null,micSrc=null,src=[],buf=null,mic=null,running=false;
 function ensureCtx(){
@@ -927,10 +925,8 @@ function ensureCtx(){
   zero=ac.createGain();zero.gain.value=0;an.connect(zero);zero.connect(ac.destination);buf=new Float32Array(an.fftSize)}
  if(ac.state==='suspended')ac.resume();
 }
-const PLAY='<path d="M7 4.5v15l12.5-7.5z"/>',STOP='<path d="M6 6h12v12H6z"/>';
-function setGo(on){$('goI').innerHTML=on?STOP:PLAY;$('go').setAttribute('aria-label',on?'Stop':'Start listening')}
 function stopAll(){if(navigator.audioSession&&mic)try{navigator.audioSession.type='auto'}catch(e){}for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
- if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false;setGo(false)}
+ if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false}
 /* microphone: ask with the clean settings a tuner wants; if the browser rejects those settings (not the permission),
    ask again plainly. Each failure gets its own message, so "blocked" only ever means the permission really is off. */
 const isSafari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
@@ -953,7 +949,10 @@ function rebuildCtx(){
  for(const m of[...tones.keys()])toneOff(m);tones.clear();
  if(window.TritoneMetro&&TritoneMetro._reset)TritoneMetro._reset();
  try{ac&&ac.close()}catch(e){}ac=null;ensureCtx()}
-async function startListen(){
+/* one opening at a time: the page start, a tap and Record can all ask at once */
+let opening=null;
+const startListen=()=>opening||(opening=openListen().finally(()=>opening=null));
+async function openListen(){
  stopAll();ensureCtx();
  if(!navigator.mediaDevices?.getUserMedia){msg('No microphone here. Open the page over https.',1);return false}
  try{
@@ -967,13 +966,11 @@ async function startListen(){
   try{micSrc=ac.createMediaStreamSource(mic)}
   catch(e){rebuildCtx();await ac.resume().catch(()=>{});micSrc=ac.createMediaStreamSource(mic)}
   micSrc.connect(an);src.push(micSrc);
-  running=true;setGo(true);msg('');breakTraces();return true
+  running=true;msg(ac.state==='running'?'':'Tap anywhere to start listening');breakTraces();return true
  }catch(e){stopAll();msg('The microphone started but audio could not connect'+(e&&e.name?' ('+e.name+')':'')+'. Reload and try again.',1);return false}}
-$('go').onclick=async()=>{
- if(rec){recStop();return}
- if(running){stopAll();msg('Stopped');return}
- if(take)exitReplay();
- await startListen()};
+/* browsers only let sound start after a tap: the first tap wakes the audio, or retries a mic that failed */
+addEventListener('pointerdown',()=>{if(take||rec)return;
+ if(!running)startListen();else if(ac.state!=='running')ac.resume().then(()=>{if(msgT==='Tap anywhere to start listening')msg('')})},true);
 /* reference tones from the pad */
 const tones=new Map();let sustain=false;
 function toneOn(m){
@@ -1003,11 +1000,12 @@ function track(notes){
  tracks.sort((a,b)=>b.hits-a.hits);if(tracks.length>3)tracks.length=3;
  return tracks.filter(t=>t.hits>=2&&t.miss<=3).slice(0,S.mode==='single'?1:2).sort((a,b)=>a.f-b.f);
 }
-/* each note keeps its own graph while it sounds; the lower note sits on the left */
+/* each note keeps its own graph while it sounds; the lower note sits on the left, and a single note always does */
 const slots=[null,null],hist=[[],[]];
 function assign(vis){
  for(let s=0;s<2;s++)if(slots[s]&&!vis.includes(slots[s]))slots[s]=null;
- for(const t of vis){if(slots.includes(t))continue;const s=slots[0]?1:0;slots[s]=t;hist[s].push({t:vt,gap:true})}
+ for(const t of vis){if(slots.includes(t))continue;slots[slots[0]?1:0]=t}
+ if(!slots[0]&&slots[1]){slots[0]=slots[1];slots[1]=null}
  if(slots[0]&&slots[1]&&slots[0].f>slots[1].f){slots.reverse();hist.reverse()}
 }
 
@@ -1020,9 +1018,9 @@ function render(sl=slots,HH=hist){
   if(t){const{m,c}=noteOf(t.f);cur[s]={m,c,merged:t.merged};
    const[L,A,O]=spell(m);
    nn.innerHTML=`<span class="l">${L}</span>${A?`<span class="ac">${A}</span>`:''}<sub>${O}</sub>`;
-   cb.textContent=fmtC(c);fb.textContent=t.f.toFixed(1);
+   cb.textContent=fmtC(c);fb.textContent=t.f.toFixed(1);h.querySelector('.ar').textContent=isOk(c)?'':c<0?'▲':'▼';
    h.classList.add('on');h.classList.toggle('ok',isOk(c))}
-  else{cur[s]=null;h.classList.remove('on','ok')}
+  else{cur[s]=null;h.classList.remove('on','ok');h.querySelector('.ar').textContent=''}
  }
  const v=sl.filter(Boolean).sort((a,b)=>a.f-b.f);
  if(v.length===2){
@@ -1063,6 +1061,7 @@ function ctxOf(s){const c=cvs[s],[w,h,d]=sizeC(c),x=c.getContext('2d');x.setTran
 const inks=s=>({ink:col('--ink'),mute:col('--mute'),v:col(s?'--hi':'--lo'),v2:col(s?'--hi2':'--lo2')});
 const isOk=c=>Math.abs(c)<=S.tol;
 /* graph: pitch over time, newest at the top; overlay prints both notes on one sheet */
+const gl=[0,0];
 function drawG(s,now,H=hist[s],both){
  const[x,w,h,d]=ctxOf(s),C=inks(s);
  const top=16,bot=h-30,X=cc=>w/2+Math.max(-50,Math.min(50,cc))/50*(w/2-10);
@@ -1071,6 +1070,8 @@ function drawG(s,now,H=hist[s],both){
  x.fillStyle=C.ink;
  for(let g=-40;g<=40;g+=10){if(!g)continue;x.globalAlpha=Math.abs(g)%20?.1:.22;x.fillRect(Math.round(X(g)),top,1,bot-top)}
  const live=list.map(([k])=>cur[k]).filter(Boolean),ok=live.length>0&&live.every(c=>isOk(c.c));
+ gl[s]+=((ok?1:0)-gl[s])*Math.min(1,frameDt*(ok?3:8));
+ if(gl[s]>.01){const e=S.tol+12*gl[s];x.fillStyle=both?C.ink:C.v;x.globalAlpha=.2*gl[s];x.fillRect(X(-e),top,X(e)-X(-e),bot-top)}
  x.fillStyle=both?C.ink:C.v;x.globalAlpha=both?(ok?.16:.06):(ok?.28:.1);x.fillRect(X(-S.tol),top,X(S.tol)-X(-S.tol),bot-top);x.globalAlpha=1;
  x.fillStyle=C.ink;x.fillRect(Math.round(w/2)-1,top,2,bot-top);
  const tri=(cx,y,dn,f)=>{x.fillStyle=f;x.beginPath();x.moveTo(cx-7,y);x.lineTo(cx+7,y);x.lineTo(cx,y+(dn?9:-9));x.closePath();x.fill()};
@@ -1085,7 +1086,8 @@ function drawG(s,now,H=hist[s],both){
    seg.push(p)}
   if(seg.length)segs.push(seg);
   x.globalCompositeOperation=window.TritoneTheme&&TritoneTheme.dark?'screen':'multiply';x.lineJoin='round';x.lineCap='round';
-  const path=(ox,oy)=>{x.beginPath();segs.forEach(sg=>{if(sg.length<2)return;sg.forEach((p,i)=>i?x.lineTo(X(p.c)+ox,Y(p.t)+oy):x.moveTo(X(p.c)+ox,Y(p.t)+oy))})};
+  const path=(ox,oy)=>{x.beginPath();let pen=false;for(let i=HH.length-1;i>=0;i--){const p=HH[i];if(p.gap){pen=false;continue}
+   pen?x.lineTo(X(p.c)+ox,Y(p.t)+oy):x.moveTo(X(p.c)+ox,Y(p.t)+oy);pen=true}};
   for(const sg of segs){if(sg.length<2)continue;
    x.beginPath();x.moveTo(w/2,Y(sg[0].t));for(const p of sg)x.lineTo(X(p.c),Y(p.t));x.lineTo(w/2,Y(sg[sg.length-1].t));x.closePath();
    x.fillStyle=screen(x,K.v,d);x.fill()}
@@ -1257,7 +1259,7 @@ function enterReplay(){
  document.querySelector('.app').classList.add('replay');
  $('rPos').max=take.dur.toFixed(2);$('rDur').textContent=fmtT(take.dur);
  buildRHist();rp.at=0;rp.playing=false;rpPlay();msg('Replay')}
-function exitReplay(){if(!take)return;rpPause();take=null;document.querySelector('.app').classList.remove('replay');render();msg('')}
+function exitReplay(){if(!take)return;rpPause();take=null;document.querySelector('.app').classList.remove('replay');render();msg('');startListen()}
 function rpPos(){if(!take)return 0;if(!rp.playing)return rp.at;return Math.max(0,Math.min(take.dur,ac.currentTime-rp.base-(ac.outputLatency||0)))}
 function rpShow(){$('rPlayI').innerHTML=rp.playing?'<path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/>':'<path d="M7 4.5v15l12.5-7.5z"/>';$('rPlay').setAttribute('aria-label',rp.playing?'Pause':'Play the recording')}
 function rpPlay(){if(!take)return;ensureCtx();if(rp.at>=take.dur-.05)rp.at=0;
@@ -1287,7 +1289,7 @@ $('rSave').onclick=()=>{if(!take)return;const a=document.createElement('a'),u=UR
 /* tolerance and layouts */
 const LAYS={lay1:['graph','needle','slider'],lay2:['graph','overlay','needle','slider']};
 function showLay(){
- if(![10,5,2,1].includes(S.tol))S.tol=2;
+ if(![10,5,2,1].includes(S.tol))S.tol=5;
  for(const k in LAYS){if(S[k]==='strobe')S[k]='slider';if(!LAYS[k].includes(S[k]))S[k]='graph'}
  $('tol').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.tol));
  for(const k in LAYS)$(k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
@@ -1326,14 +1328,14 @@ let last=0,prevT=0;
 function loop(now){
  requestAnimationFrame(loop);
  const dt=(now-prevT)/1000;prevT=now;frameDt=Math.min(Math.max(dt,0),.1);
- if(running)vt+=Math.min(dt,0.25)*1000;
+ if(running&&heard)vt+=Math.min(dt,0.25)*1000;
  if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.2+0.8*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
  if(running&&an&&now-last>=50){
   last=now;
   an.getFloatTimeDomainData(buf);
   const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,hint:tracks.filter(t=>t.hits>=2&&now-t.real<3000).map(t=>t.f)});
-  assign(track(r.notes));
-  for(let s=0;s<2;s++){const t=slots[s];
+  assign(track(r.notes));heard=!!slots[0];
+  if(heard)for(let s=0;s<2;s++){const t=slots[s];
    if(t){const{m,c}=noteOf(t.f);hist[s].push({t:vt,c,m})}
    else hist[s].push({t:vt,gap:true})}
   /* a reading belongs to the middle of its analysis window, less the one step the tracker waits to confirm a note */
@@ -1367,6 +1369,7 @@ document.querySelector('.tablist').addEventListener('keydown',e=>{if(e.key==='Ar
 window.TritoneAudio={ctx(){ensureCtx();return ac}};
 showTun();showMode();showTab();
 requestAnimationFrame(loop);
+startListen();
 }
 </script>
 <script src="assets/voice.js"></script>
