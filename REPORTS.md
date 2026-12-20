@@ -2,7 +2,13 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
-## 2026-12-19 · aaronma02 · (Tunable notes)
+## 2026-12-19 · aaronma02 · 5a87265
+**Changed:** The lower note is always on the left graph and the higher note on the right; a single note always sits on the left. Each graph keeps its own history: when notes swap sides, only the live note moves, and the line already drawn stays put (so a graph's line can step from one note to another). Note-name labels on the graphs are gone; the big readout above each graph still names the note. Code: `index.html`, `assign` (no `hist.reverse()`, no age limit on the swap) and `drawG` (label drawing removed).
+**Why:** Aaron wants the lower note on the left at all times, and found it confusing that whole histories swapped graphs. He also didn't want the labels.
+**Tested:** Synthetic tones in desktop Chrome. A alone went left; adding a lower D gave D left and A right; dropping the D put A back on the left; the histories stayed on their own graphs, with no labels. Not tested on a phone or with a real violin.
+**Open / watch out:** This replaces the earlier rule from 137db52 (a note keeps its graph, and only a just-started double stop reorders).
+
+## 2026-12-19 · aaronma02 · b1fb190
 **Changed:** Added [TUNABLE.md](TUNABLE.md): research on Tunable, the tuner Aaron is modelling Tritone on. It covers its screen, every documented setting with defaults, the tone generator, the practice score, and five ideas for Tritone. No code changed.
 **Why:** Aaron asked for the research to be shared so both sides work from the same picture.
 **Tested:** Nothing to test. The sources are Tunable's official guide and App Store listing, read 2026-12-19, plus Aaron's screen recording.
