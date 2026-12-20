@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-19 · aaronma02 · (Tunable notes)
+**Changed:** Added [TUNABLE.md](TUNABLE.md): research on Tunable, the tuner Aaron is modelling Tritone on. It covers its screen, every documented setting with defaults, the tone generator, the practice score, and five ideas for Tritone. No code changed.
+**Why:** Aaron asked for the research to be shared so both sides work from the same picture.
+**Tested:** Nothing to test. The sources are Tunable's official guide and App Store listing, read 2026-12-19, plus Aaron's screen recording.
+**Open / watch out:** Tunable's docs say nothing about how its pitch detection works or how it decides to show nothing. Aaron also wants the lower note always on the left graph; that change is ready locally and not pushed yet.
+
 ## 2026-12-19 · aaronma02 · aa7715c
 **Changed:** Ghost notes from room noise (F1, A1, F♯1 and so on) no longer appear. Like Tunable, the tuner now shows nothing when it isn't sure. The detector counts each note's sharp partials: partials that stand 10× above the spectrum right around them (`lt`, and `ltu` for the ones the other note doesn't share). The main loop drops a note with fewer than 3, and a second note with fewer than 2 of its own. An octave's hidden upper note goes with its lower note. Code: `index.html`, the end of `analyze` (`localMed`, `sharp`) and the loop just before `track`.
 **Why:** Aaron's graphs filled with ghost low notes while he played single notes. They were low pitches whose high partials landed on the real note's partials, with random noise peaks filling in the rest.
