@@ -1,0 +1,9 @@
+# Reports
+
+What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
+
+## 2026-12-19 · aaronma02 · 14edec7, a92b77f, 137db52
+**Changed:** The tuner now behaves more like Tunable. There's no start/stop button: it listens as soon as the page opens, and a tap wakes the audio where the browser needs one. The graph only moves while a note sounds, so silence freezes it, and the line no longer breaks when the note name changes. A single note always uses the left graph. Each note keeps its graph while it sounds; only a double stop that has just started (left note under about 0.6 s old) reorders to lower-left. A second note must last about a quarter second before it gets a graph. While a note holds in tune, its band widens outward. A large ▲/▼ after the cents and Hz says which way to move the note. New defaults: A4 441, Pythagorean, Medium (±5¢). Code: `index.html` (startListen/openListen, the loop's graph clock `vt`/`heard`, `track`, `assign`, `drawG`, `render`, the `.ar` header element and its CSS, defaults in `S`); `DESIGN.md` (Start button removed).
+**Why:** Aaron compared Tritone with Tunable and asked for each of these.
+**Tested:** Synthetic bowed-like tones fed in place of the mic in desktop Chrome: readings within 0.1¢, the arrows, single notes staying left, the freeze, the widening band. Not tested on a phone or with a real violin.
+**Open / watch out:** Room noise still shows up as ghost low notes (F1, A1 and so on, all below a violin's range), mostly on the right graph. They come from low pitches whose overtones line up with the real note's. A fix is in progress (not pushed): the detector reports how much of the sound each note explains (`ex`, `uq` on each note), so weak notes can be dropped. Saved settings in a browser override the new defaults. The replay graph still uses the old gap rules.
