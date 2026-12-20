@@ -1009,15 +1009,13 @@ function track(notes){
  if(v.length===2&&Math.min(v[0].hits,v[1].hits)<5)v.length=1;
  return v.sort((a,b)=>a.f-b.f);
 }
-/* each note keeps its own graph while it sounds, so its line never jumps across; two notes that start together
-   go lower left, and a single note always sits on the left */
+/* the lower note sits on the left and a single note always does; each graph keeps its own history when notes swap */
 const slots=[null,null],hist=[[],[]];
 function assign(vis){
  for(let s=0;s<2;s++)if(slots[s]&&!vis.includes(slots[s]))slots[s]=null;
  for(const t of vis){if(slots.includes(t))continue;slots[slots[0]?1:0]=t}
  if(!slots[0]&&slots[1]){slots[0]=slots[1];slots[1]=null}
- /* a double stop that has only just begun still settles lower left; after that, nobody moves */
- if(slots[0]&&slots[1]&&slots[0].f>slots[1].f&&slots[0].hits<12){slots.reverse();hist.reverse()}
+ if(slots[0]&&slots[1]&&slots[0].f>slots[1].f)slots.reverse();
 }
 
 /* ---------- readouts ---------- */
@@ -1105,9 +1103,6 @@ function drawG(s,now,H=hist[s],both){
   path(0,0);x.strokeStyle=K.v;x.lineWidth=3.2;x.stroke();
   path(2,1.5);x.strokeStyle=K.v2;x.lineWidth=1.6;x.stroke();
   x.globalCompositeOperation='source-over';
-  for(const sg of segs){if(sg.length<2)continue;
-   const last=sg[sg.length-1],yl=Y(last.t);
-   if(yl>top+30&&yl<bot-8){x.fillStyle=both?K.v:C.ink;x.font='800 12px Archivo,sans-serif';const t=nm2(last.m);x.fillText(t,both&&k?w-6-x.measureText(t).width:6,yl-4)}}
  }
  x.restore();
  for(const[k]of list)if(cur[k])tri(X(cur[k].c),top-9,true,inks(k).v);
