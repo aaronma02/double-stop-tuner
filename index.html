@@ -998,15 +998,20 @@ function track(notes){
  for(const t of tracks)if(!t.hit)t.miss++;
  tracks=tracks.filter(t=>t.miss<=5);
  tracks.sort((a,b)=>b.hits-a.hits);if(tracks.length>3)tracks.length=3;
- return tracks.filter(t=>t.hits>=2&&t.miss<=3).slice(0,S.mode==='single'?1:2).sort((a,b)=>a.f-b.f);
+ const v=tracks.filter(t=>t.hits>=2&&t.miss<=3).slice(0,S.mode==='single'?1:2);
+ /* a second note must hold for about a quarter second, so a flicker of room noise never takes a graph */
+ if(v.length===2&&Math.min(v[0].hits,v[1].hits)<5)v.length=1;
+ return v.sort((a,b)=>a.f-b.f);
 }
-/* each note keeps its own graph while it sounds; the lower note sits on the left, and a single note always does */
+/* each note keeps its own graph while it sounds, so its line never jumps across; two notes that start together
+   go lower left, and a single note always sits on the left */
 const slots=[null,null],hist=[[],[]];
 function assign(vis){
  for(let s=0;s<2;s++)if(slots[s]&&!vis.includes(slots[s]))slots[s]=null;
  for(const t of vis){if(slots.includes(t))continue;slots[slots[0]?1:0]=t}
  if(!slots[0]&&slots[1]){slots[0]=slots[1];slots[1]=null}
- if(slots[0]&&slots[1]&&slots[0].f>slots[1].f){slots.reverse();hist.reverse()}
+ /* a double stop that has only just begun still settles lower left; after that, nobody moves */
+ if(slots[0]&&slots[1]&&slots[0].f>slots[1].f&&slots[0].hits<12){slots.reverse();hist.reverse()}
 }
 
 /* ---------- readouts ---------- */
