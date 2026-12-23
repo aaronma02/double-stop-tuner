@@ -937,7 +937,7 @@ function stopAll(){if(navigator.audioSession&&mic)try{navigator.audioSession.typ
    ask again plainly. Each failure gets its own message, so "blocked" only ever means the permission really is off. */
 const isSafari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 const MIC={
- live:()=>false,
+ live:()=>!!mic,/* the tuner's own microphone */
  async open(){const md=navigator.mediaDevices;
   /* iOS: a page in "playback" mode cannot record, and Safari reports that as InvalidStateError */
   if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
@@ -954,7 +954,7 @@ window.TritoneMic=MIC;
 function rebuildCtx(){
  for(const m of[...tones.keys()])toneOff(m);tones.clear();
  if(window.TritoneMetro&&TritoneMetro._reset)TritoneMetro._reset();
- try{ac&&ac.close()}catch(e){}ac=null;ensureCtx()}
+ try{ac&&ac.close()}catch(e){}ac=null;recMod=false;ensureCtx()}
 /* one opening at a time: the page start, a tap and Record can all ask at once */
 let opening=null;
 const startListen=()=>opening||(opening=openListen().finally(()=>opening=null));
@@ -964,18 +964,30 @@ async function openListen(){
  try{
   mic=await MIC.open();
  }catch(e){msg(MIC.why(e),1);return false}
+ /* the player may have gone to the metronome while the browser was asking */
+ if(S.tab!=='tuner'){closeListen();return false}
+ /* leaving and coming back during the prompt may have changed the mode */
+ if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
  try{
   /* iOS can pause the audio context while it switches to recording; wake it before wiring the mic in */
   const rate=mic.getAudioTracks()[0]?.getSettings?.().sampleRate;
   if(rate&&rate!==ac.sampleRate&&!(window.TritoneMetro&&TritoneMetro.running))rebuildCtx();
   if(ac.state!=='running')await ac.resume().catch(()=>{});
+  if(!mic)return false;
   try{micSrc=ac.createMediaStreamSource(mic)}
   catch(e){rebuildCtx();await ac.resume().catch(()=>{});micSrc=ac.createMediaStreamSource(mic)}
+  if(S.tab!=='tuner'){closeListen();return false}
   micSrc.connect(an);src.push(micSrc);
   running=true;msg(ac.state==='running'?'':'Tap anywhere to start listening');breakTraces();return true
  }catch(e){stopAll();msg('The microphone started but audio could not connect'+(e&&e.name?' ('+e.name+')':'')+'. Reload and try again.',1);return false}}
+/* the metronome does not need the tuner's microphone: let it go, keep a recording that was running, and
+   give iOS its playback mode back so a metronome already clicking still sounds with the ring switch on silent */
+function closeListen(){
+ if(rec){recStop();if(take)rpPause()}
+ stopAll();heard=false;breakTraces();render();
+ if(navigator.audioSession&&window.TritoneMetro&&TritoneMetro.running&&!TritoneMetro.micOpen)try{navigator.audioSession.type='playback'}catch(e){}}
 /* browsers only let sound start after a tap: the first tap wakes the audio, or retries a mic that failed */
-addEventListener('pointerdown',()=>{if(take||rec)return;
+addEventListener('pointerdown',e=>{if(take||rec||S.tab!=='tuner'||(e.target.closest&&e.target.closest('#tabM')))return;
  if(!running)startListen();else if(ac.state!=='running')ac.resume().then(()=>{if(msgT==='Tap anywhere to start listening')msg('')})},true);
 /* reference tones from the pad */
 const tones=new Map();let sustain=false;
@@ -1370,6 +1382,7 @@ function showTab(){
  const m=S.tab==='metro';
  $('tabT').setAttribute('aria-selected',!m);$('tabM').setAttribute('aria-selected',m);
  document.querySelector('.app').classList.toggle('tab-metro',m);
+ if(m)closeListen();else if(!running&&!take)startListen();
  if(m&&window.TritoneMetro)window.TritoneMetro.shown()}
 $('tabT').onclick=()=>{S.tab='tuner';save();showTab()};
 $('tabM').addEventListener('click',()=>{if(take&&rp.playing)rpPause()});
@@ -1379,7 +1392,6 @@ document.querySelector('.tablist').addEventListener('keydown',e=>{if(e.key==='Ar
 window.TritoneAudio={ctx(){ensureCtx();return ac}};
 showTun();showMode();showTab();
 requestAnimationFrame(loop);
-startListen();
 }
 </script>
 <script src="assets/voice.js"></script>
