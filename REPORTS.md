@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-22 · mjayl0508 · 4f24feb
+**Changed:** The tuner's microphone is off on the metronome tab and comes back on when you return to the tuner. Opening the app on the metronome no longer asks for the mic, and neither do taps there. Leaving mid-recording stops the recording and keeps it, paused, for when you come back. The metronome's own accuracy mic still works. Code: `index.html` (`closeListen`, `showTab`, `openListen`, the `pointerdown` listener, `MIC.live`; the start-up `startListen()` now runs from `showTab`), `metronome.js` (`start`'s audio mode, `_reset`, `micOpen`), one line in `DESIGN.md`.
+**Why:** Since 14edec7 the mic stayed on in the metronome with no way to stop it, and refusing it meant every tap asked again.
+**Tested:** Desktop Chromium with synthetic tones and a simulated iPhone audio mode: switching tabs (also quickly, and while the permission prompt is open), opening on the metronome, refusal, leaving while recording, metronome playing across tabs, accuracy mic. Not tested on a phone or with a real violin.
+**Open / watch out:** Each return to the tuner opens the mic again, so Safari may ask for permission again unless the site is set to Allow. Refusing the mic while on the tuner tab still asks again on each tap. If the audio engine has to be rebuilt on the way back, a running metronome stops and the accuracy check returns to touch.
+
 ## 2026-12-19 · aaronma02 · 5a87265
 **Changed:** The lower note is always on the left graph and the higher note on the right; a single note always sits on the left. Each graph keeps its own history: when notes swap sides, only the live note moves, and the line already drawn stays put (so a graph's line can step from one note to another). Note-name labels on the graphs are gone; the big readout above each graph still names the note. Code: `index.html`, `assign` (no `hist.reverse()`, no age limit on the swap) and `drawG` (label drawing removed).
 **Why:** Aaron wants the lower note on the left at all times, and found it confusing that whole histories swapped graphs. He also didn't want the labels.
