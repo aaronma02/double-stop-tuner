@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-22 · aaronma02 · 7bacdee
+**Changed:** Added an iPhone app in `ios/`, with a new icon: a pink and a blue line that cross to form a T. The website is unchanged. The app shows this repo's own web files in a web view, so tuner and metronome changes reach it at the next Xcode build. Code: `ios/Tritone/TritoneApp.swift` (serves the bundled files from `tritone://app/`, allows the mic, sends a saved recording to the share sheet), `ios/Tritone.xcodeproj`, `ios/Tritone/Assets.xcassets`.
+**Why:** Aaron wants Tritone on iPhone, and possibly the App Store later. He picked the icon.
+**Tested:** iPhone 18 Pro simulator. With 4f24feb included: it builds, opens, and the mic comes back on when returning from the metronome tab. Before 4f24feb: recording, replay and the share sheet. Not tested: a real iPhone or violin, pitch detection (the simulator's mic is fake), metronome sound, iPad.
+**Open / watch out:** The app bundles only `index.html`, `metronome.js` and `assets/`; any new web file outside `assets/` must also be added to the Xcode project. To run it on a phone, choose your own team under Signing & Capabilities, and leave the `DEVELOPMENT_TEAM` line out of commits. The simulator showed a blank screen for a few seconds on one launch. Nothing has been submitted to the App Store, and the name and icon haven't been checked against existing apps or trademarks.
+
 ## 2026-12-22 · mjayl0508 · 4f24feb
 **Changed:** The tuner's microphone is off on the metronome tab and comes back on when you return to the tuner. Opening the app on the metronome no longer asks for the mic, and neither do taps there. Leaving mid-recording stops the recording and keeps it, paused, for when you come back. The metronome's own accuracy mic still works. Code: `index.html` (`closeListen`, `showTab`, `openListen`, the `pointerdown` listener, `MIC.live`; the start-up `startListen()` now runs from `showTab`), `metronome.js` (`start`'s audio mode, `_reset`, `micOpen`), one line in `DESIGN.md`.
 **Why:** Since 14edec7 the mic stayed on in the metronome with no way to stop it, and refusing it meant every tap asked again.
