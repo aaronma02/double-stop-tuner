@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-24 · aaronma02 · 7697be8
+**Changed:** In Pythagorean tuning, a double stop is now judged by its pure interval. One note anchors on its usual target; the other's cents, arrow and graph show how far it is from pure against the anchor as it sounds. The anchor is the open string (C3, G3, D4, A4, E5) if exactly one note is one, otherwise the lower note. This covers thirds, fourths, fifths, sixths and octaves, also compound; seconds, sevenths and tritones keep the fixed targets. Single notes and Equal tuning are unchanged. Code: `index.html`, new `readPair` (used by `render`, the main loop and `buildRHist`) and the Tuning subtitle; `README.md`.
+**Why:** Aaron found that every note had one fixed target. A pure D5+F♯5 showed the F♯ 21.5¢ flat, and first-finger E had the same target with open A as with open G, though pure puts them 21.5¢ apart.
+**Tested:** `readPair` on 15 note pairs, and the full app in headless Chrome with synthetic tones: D5+F♯5, E4+A4 and G3+E4, each pure and 21.5¢ off. Not tested with a real violin or viola, on a phone, or in a replayed recording.
+**Open / watch out:** A held note's line can jump about 20¢ when a second note joins, because its target changes. Open strings are recognised by note name, so a fingered D4 also counts as open.
+
 ## 2026-12-23 · aaronma02 · b1114f7
 **Changed:** The metronome uses whole numbers only: tempo, tap tempo, trainers, swing, drift and metric modulation. Decimals saved earlier are rounded when the app opens, and vibration strength now reads as a percentage. "Your own grouping" applies as soon as the numbers add up, says under the controls what is wrong, and reads "322" as 3+2+2; the Reset accents button no longer touches the box. Code: `metronome.js` (`fmt`, the settings load, `setBpm`, `numBind`, `tapTempo`, the sliders, new `readGroups`), `index.html` (`.msave`), one line in `README.md`.
 **Why:** Aaron asked for no decimals. A correct 3+2+2 looked rejected: the box was only checked on Enter or on leaving it, so it stayed red from an earlier entry, and the message was hidden behind the sheet.
