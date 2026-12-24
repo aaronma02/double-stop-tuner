@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-23 · aaronma02 · b1114f7
+**Changed:** The metronome uses whole numbers only: tempo, tap tempo, trainers, swing, drift and metric modulation. Decimals saved earlier are rounded when the app opens, and vibration strength now reads as a percentage. "Your own grouping" applies as soon as the numbers add up, says under the controls what is wrong, and reads "322" as 3+2+2; the Reset accents button no longer touches the box. Code: `metronome.js` (`fmt`, the settings load, `setBpm`, `numBind`, `tapTempo`, the sliders, new `readGroups`), `index.html` (`.msave`), one line in `README.md`.
+**Why:** Aaron asked for no decimals. A correct 3+2+2 looked rejected: the box was only checked on Enter or on leaving it, so it stayed red from an earlier entry, and the message was hidden behind the sheet.
+**Tested:** Desktop Chromium, the grouping box at phone size: old saved decimals, typing, ÷2 and ×2, tap tempo, a trainer, modulation, and right and wrong groupings. Not tested on a phone.
+**Open / watch out:** Halving then doubling an odd tempo can land 1 BPM off (101, 51, 102), and modulation results are rounded. A smooth trainer or drift still moves the real tempo in fractions; only the readout is whole.
+
 ## 2026-12-22 · aaronma02 · 7bacdee
 **Changed:** Added an iPhone app in `ios/`, with a new icon: a pink and a blue line that cross to form a T. The website is unchanged. The app shows this repo's own web files in a web view, so tuner and metronome changes reach it at the next Xcode build. Code: `ios/Tritone/TritoneApp.swift` (serves the bundled files from `tritone://app/`, allows the mic, sends a saved recording to the share sheet), `ios/Tritone.xcodeproj`, `ios/Tritone/Assets.xcassets`.
 **Why:** Aaron wants Tritone on iPhone, and possibly the App Store later. He picked the icon.
