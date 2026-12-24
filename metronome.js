@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id);
 const root=$('metro');
 if(!root)return;
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const fmt=(v,d=1)=>{const r=Math.round(v*10**d)/10**d;return String(r)};
+const fmt=v=>String(Math.round(v));
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 /* ---------- settings ---------- */
@@ -46,7 +46,11 @@ const M=structuredClone(DEF);
   else M[k]=o[k]}
  /* drop shortcuts for actions that no longer exist (next/previous song) */
  for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
- for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}})();
+ for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}
+ /* settings saved before tempos were whole numbers */
+ const whole=(o,k)=>{if(isFinite(+o[k]))o[k]=Math.round(+o[k])};
+ whole(M,'bpm');whole(M,'swing');for(const k of['start','target','step'])whole(M.tr,k);whole(M.drift,'amt');
+ M.tr.step=Math.max(1,M.tr.step);M.drift.amt=Math.max(1,M.drift.amt)})();
 let saveT=0;
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('tritone-metro',JSON.stringify(M))}catch(e){}},250)};
 
@@ -434,7 +438,7 @@ const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5
 const PLAY='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>';
 const STOP='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h12v12H6z" fill="currentColor"/></svg>';
 const seg=(id,opts,cur,label)=>`<div class="seg mseg" role="group" aria-label="${esc(label)}" id="${id}">${opts.map(([v,t,a])=>`<button data-v="${esc(v)}" aria-pressed="${String(v)===String(cur)}"${a?` aria-label="${esc(a)}"`:''}>${t}</button>`).join('')}</div>`;
-const num=(id,v,min,max,step,label,unit)=>`<label class="mnum"><span class="mk">${label}</span><span class="mbox"><input id="${id}" type="number" inputmode="decimal" value="${v}" min="${min}" max="${max}" step="${step}">${unit?`<i>${unit}</i>`:''}</span></label>`;
+const num=(id,v,min,max,step,label,unit)=>`<label class="mnum"><span class="mk">${label}</span><span class="mbox"><input id="${id}" type="number" inputmode="numeric" value="${v}" min="${min}" max="${max}" step="${step}">${unit?`<i>${unit}</i>`:''}</span></label>`;
 const slider=(id,label,min,max,step)=>`<label class="mrange"><span class="mrl"><span class="mk">${label}</span><b id="${id}V"></b></span><input type="range" id="${id}" min="${min}" max="${max}" step="${step}"></label>`;
 const layer=(id,title,kind,body)=>`<section class="mlayer ${kind}" id="L-${id}" role="dialog" aria-modal="true" aria-labelledby="L-${id}-h" hidden><header class="mlh"><h2 id="L-${id}-h">${title}</h2><button class="ib mclose" data-close aria-label="Close ${esc(title)}">${ico('close')}</button></header><div class="mlb">${body}</div></section>`;
 const fold=(title,hint,body,id='')=>`<details class="mdet"${id?` id="${id}"`:''}><summary><h3>${title}</h3><span class="mk">${hint}</span></summary><div class="mdb">${body}</div></details>`;
@@ -470,7 +474,7 @@ root.innerHTML=`
    <button class="mnudge" data-d="-1" aria-label="Slower by 1">${MINUS}</button>
    <div class="mbpmw">
     <div class="mbpmv" id="mBpmV" role="spinbutton" tabindex="0" aria-label="Tempo in beats per minute. Drag sideways to scrub, tap to type." aria-valuemin="${BPM_MIN}" aria-valuemax="${BPM_MAX}"></div>
-    <input class="mbpmin" id="mBpm" type="number" inputmode="decimal" min="${BPM_MIN}" max="${BPM_MAX}" step="0.1" aria-label="Type a tempo" hidden>
+    <input class="mbpmin" id="mBpm" type="number" inputmode="numeric" min="${BPM_MIN}" max="${BPM_MAX}" step="1" aria-label="Type a tempo" hidden>
     <span class="mk"><span id="mMark"></span> · <span id="mUnitL">BPM</span></span>
    </div>
    <button class="mnudge" data-d="1" aria-label="Faster by 1">${PLUS}</button>
@@ -506,7 +510,7 @@ ${layer('meter','Meter & grouping','msheet',`
   <select class="sel" id="mDen" aria-label="Beat value">${[1,2,4,8,16,32].map(d=>`<option>${d}</option>`).join('')}</select></div></div>
  <div class="mchips" id="mPresets">${['2/4','3/4','4/4','5/4','6/8','5/8','7/8','9/8','12/8','11/16','13/8'].map(s=>`<button data-sig="${s}">${s}</button>`).join('')}</div>
  ${group('Grouping',`<div class="mchips" id="mGroups"></div>
-  <div class="msave"><label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off"></label><button class="mbtn ghost" id="mAccReset">Reset accents</button></div>`)}
+  <div class="msave"><label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off" aria-describedby="mGrpNote"></label><button class="mbtn ghost" id="mAccReset">Reset accents</button></div><p class="mnote" id="mGrpNote" role="status"></p>`)}
  ${fold('Metric modulation','new tempo from a note value',`<div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
   <label><span class="mk">New</span><select class="sel" id="modTo">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label></div>
   <div class="mline"><span class="mk">New tempo <b id="modRes"></b></span><button class="mbtn" id="modApply">Apply</button></div>`)}`)}
@@ -515,7 +519,7 @@ ${layer('rhythm','Rhythm & feel','msheet',`
  
  <div class="mstack" id="rSubMore">
   <span class="mk">Split each again (nested tuplets)</span>${seg('mSubIn',[[1,'No'],[2,'×2'],[3,'×3']],M.subIn,'Nested tuplet')}
-  <div id="rSwing">${slider('mSwing','Swing',50,75,0.1)}<span class="mticks"><i>Straight 50%</i><i>Triplet 66.7%</i><i>Heavy 75%</i></span></div>
+  <div id="rSwing">${slider('mSwing','Swing',50,75,1)}<span class="mticks"><i>Straight 50%</i><i>Triplet 67%</i><i>Heavy 75%</i></span></div>
   <p class="mnote" id="rSwingNote">Swing needs 2, 4, 6 or 8 per beat.</p>
   ${fold('Micro-timing','push or lay back, ms',`<div class="mfeel" id="mFeel"></div>`)}
  </div>
@@ -530,10 +534,10 @@ ${layer('practice','Practice','drop',`
  <div class="mtabs" role="tablist" aria-label="Trainers">${[['pSpeed','Speed'],['pGap','Gap'],['pDrift','Drift'],['pAcc','Accuracy'],['pSess','Session']].map(([id,t],i)=>`<button role="tab" id="${id}T" aria-controls="${id}" aria-selected="${i===0}">${t}</button>`).join('')}</div>
  <div class="mtp" id="pSpeed" role="tabpanel" aria-labelledby="pSpeedT">
   ${seg('mTr',[['off','Off'],['steps','Steps'],['ramp','Ramp'],['session','Session']],M.tr.mode,'Trainer mode')}
-  <div class="mfields" data-tr="steps ramp session">${num('trStart',M.tr.start,10,1200,0.5,'Start','BPM')}${num('trTarget',M.tr.target,10,1200,0.5,'Target','BPM')}</div>
-  <div class="mfields" data-tr="steps">${num('trStep',M.tr.step,0.5,100,0.5,'Change by','BPM')}${num('trEvery',M.tr.every,1,999,1,'Every','')}${seg('trUnit',[['bars','bars'],['seconds','seconds']],M.tr.unit,'Step unit')}</div>
+  <div class="mfields" data-tr="steps ramp session">${num('trStart',M.tr.start,10,1200,1,'Start','BPM')}${num('trTarget',M.tr.target,10,1200,1,'Target','BPM')}</div>
+  <div class="mfields" data-tr="steps">${num('trStep',M.tr.step,1,100,1,'Change by','BPM')}${num('trEvery',M.tr.every,1,999,1,'Every','')}${seg('trUnit',[['bars','bars'],['seconds','seconds']],M.tr.unit,'Step unit')}</div>
   <div class="mfields" data-tr="ramp">${num('trRamp',M.tr.ramp,1,999,1,'Over','bars')}${seg('trCurve',[['lin','Linear'],['ease','Ease in & out']],M.tr.curve,'Curve')}</div>
-  <div class="mfields" data-tr="session">${num('trMins',M.tr.mins,1,240,1,'Session','min')}${num('trStep2',M.tr.step,0.5,100,0.5,'Step size','BPM')}</div>
+  <div class="mfields" data-tr="session">${num('trMins',M.tr.mins,1,240,1,'Session','min')}${num('trStep2',M.tr.step,1,100,1,'Step size','BPM')}</div>
   <label class="mchk" data-tr="steps session"><input type="checkbox" id="trSmooth"><span>Glide between steps instead of jumping</span></label>
   <label class="mchk" data-tr="steps ramp session"><input type="checkbox" id="trPyr"><span>Pyramid: up, hold, back down, then stop</span></label>
   <div class="mfields" id="trHoldF">${num('trHold',M.tr.hold,0,999,1,'Hold at the top','<span id="trHoldU">bars</span>')}</div>
@@ -547,7 +551,7 @@ ${layer('practice','Practice','drop',`
   <p class="mnote">Keep playing through the silence; the click comes back on the grid if you held the time.</p></div>
  <div class="mtp" id="pDrift" role="tabpanel" aria-labelledby="pDriftT" hidden>
   <label class="mchk"><input type="checkbox" id="dOn"><span>Let the tempo drift around the set BPM (the readout stays put)</span></label>
-  ${slider('dAmt','Drift by up to',0.5,20,0.5)}
+  ${slider('dAmt','Drift by up to',1,20,1)}
   <div class="mfields">${num('dPer',M.drift.period,1,256,1,'Over','bars')}${seg('dKind',[['sine','Smooth'],['wander','Wandering']],M.drift.kind,'Drift shape')}</div>
   <span class="mk">Shift the click off the beat</span>${seg('mDisp',[[0,'On'],[.25,'¼'],[1/3,'⅓'],[.5,'½'],[2/3,'⅔'],[.75,'¾']],M.disp,'Displacement in beats')}
   <button class="mbtn ghost" id="mAnd24">Click only on the “and” of 2 and 4</button></div>
@@ -598,7 +602,7 @@ ${layer('settings','Settings','drop',`
 const segBind=(id,fn)=>{const el=$(id);el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));fn(b.dataset.v)})};
 const segSet=(id,v)=>$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x.dataset.v)===String(v)));
-const numBind=(id,fn,min,max)=>$(id).addEventListener('change',e=>{let v=parseFloat(e.target.value);if(!isFinite(v))v=min;v=clamp(v,min,max);e.target.value=v;fn(v);save();refresh()});
+const numBind=(id,fn,min,max)=>$(id).addEventListener('change',e=>{let v=Math.round(parseFloat(e.target.value));if(!isFinite(v))v=min;v=clamp(v,min,max);e.target.value=v;fn(v);save();refresh()});
 const sliderBind=(id,get,set,show)=>{const el=$(id);el.value=get();$(id+'V').textContent=show(get());el.addEventListener('input',()=>{set(+el.value);$(id+'V').textContent=show(+el.value);save();refreshSoon()})};
 let stT=0;
 const status=t=>{$('mStat').textContent=t||'';clearTimeout(stT);if(t)stT=setTimeout(()=>{if($('mStat').textContent===t)$('mStat').textContent=''},9000)};
@@ -643,13 +647,13 @@ showPTab('pSpeed');
 const accVisible=()=>openL==='practice'&&!$('pAcc').hidden;
 
 /* ---------- tempo ---------- */
-function setBpm(v){M.bpm=Math.round(clamp(v,BPM_MIN,BPM_MAX)*10)/10;save();showTempo()}
+function setBpm(v){M.bpm=Math.round(clamp(v,BPM_MIN,BPM_MAX));save();showTempo()}
 const toSlide=b=>Math.round(Math.log(b/BPM_MIN)/Math.log(BPM_MAX/BPM_MIN)*1000);
 const fromSlide=s=>BPM_MIN*(BPM_MAX/BPM_MIN)**(s/1000);
 function showTempo(){
  /* a trainer's tempo is shown as it moves; drift stays hidden, that is the point of it */
  const shown=T&&!T.calib&&T.lastBpm&&M.tr.mode!=='off'?T.lastBpm:M.bpm,txt=fmt(shown);
- $('mBpmV').textContent=txt;$('mBpmV').setAttribute('aria-valuenow',shown);$('sgBpm').textContent=txt;
+ $('mBpmV').textContent=txt;$('mBpmV').setAttribute('aria-valuenow',txt);$('sgBpm').textContent=txt;
  $('mSlide').value=toSlide(M.bpm);
  $('mMark').textContent=marking(shown);$('sgMark').textContent=marking(shown);
  $('mUnitL').textContent=(M.tr.mode!=='off'&&T?'trainer · ':'')+'BPM';
@@ -687,7 +691,7 @@ function tapTempo(ms){
  if(tapsT.length>=3){
   const iv=tapsT.slice(1).map((t,i)=>t-tapsT[i]),srt=[...iv].sort((a,b)=>a-b),med=srt[srt.length>>1];
   const keep=iv.filter(x=>Math.abs(x-med)<=med*.25);
-  if(keep.length>=2){tapAvg=keep.reduce((a,b)=>a+b,0)/keep.length;setBpm(Math.round(60000/tapAvg*2)/2);label=fmt(M.bpm)}}
+  if(keep.length>=2){tapAvg=keep.reduce((a,b)=>a+b,0)/keep.length;setBpm(60000/tapAvg);label=fmt(M.bpm)}}
  $('mTapN').textContent=label;
  clearTimeout(tapRT);tapRT=setTimeout(()=>{$('mTapN').textContent='tempo'},2600)}
 $('mTapT').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo(e.timeStamp)});
@@ -727,16 +731,24 @@ $('vRing').addEventListener('click',e=>{const g=e.target.closest('.rseg');if(g)c
 $('vRing').addEventListener('keydown',e=>{const g=e.target.closest('.rseg');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();cycleAcc(+g.dataset.i);$('vRing').querySelector(`.rseg[data-i="${g.dataset.i}"]`).focus()}});
 
 /* ---------- meter ---------- */
-function setMeter(n,d){M.num=clamp(n,1,32);M.den=d;M.groups=null;M.acc=null;fixMeter();save();refresh();buildCells()}
+function setMeter(n,d){M.num=clamp(n,1,32);M.den=d;M.groups=null;M.acc=null;fixMeter();save();refresh();buildCells();$('mGrpIn').value='';readGroups()}
 $('mNumDn').onclick=()=>setMeter(M.num-1,M.den);$('mNumUp').onclick=()=>setMeter(M.num+1,M.den);
 $('mNum').addEventListener('change',e=>setMeter(Math.round(+e.target.value)||M.num,M.den));
 $('mDen').addEventListener('change',e=>setMeter(M.num,+e.target.value));
 $('mPresets').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const[n,d]=b.dataset.sig.split('/').map(Number);setMeter(n,d)});
 function setGroups(g){M.groups=g;M.acc=defAcc(M.num,g);save();refresh();buildCells()}
-$('mGroups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;setGroups(b.dataset.g.split('+').map(Number))});
-$('mGrpIn').addEventListener('change',e=>{const g=e.target.value.split(/[^0-9]+/).filter(Boolean).map(Number);
- if(g.length&&g.every(x=>x>=1)&&g.reduce((a,b)=>a+b,0)===M.num){setGroups(g);e.target.value='';e.target.removeAttribute('aria-invalid')}
- else{e.target.setAttribute('aria-invalid','true');status('The groups must add up to '+M.num+'.')}});
+$('mGroups').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;$('mGrpIn').value='';setGroups(b.dataset.g.split('+').map(Number));readGroups()});
+/* your own grouping: applied as soon as it adds up; "322" is read as 3+2+2 */
+function readGroups(done){
+ const inp=$('mGrpIn'),t=inp.value.trim(),sum=a=>a.reduce((x,y)=>x+y,0);
+ let g=(t.match(/\d+/g)||[]).map(Number);
+ if(g.length===1&&g[0]!==M.num&&sum([...t.replace(/\D/g,'')].map(Number))===M.num)g=[...t.replace(/\D/g,'')].map(Number);
+ const ok=g.length>0&&g.every(x=>x>=1)&&sum(g)===M.num,bad=!ok&&t!==''&&(done||sum(g)>M.num);
+ if(ok&&g.join('+')!==M.groups.join('+'))setGroups(g);
+ bad?inp.setAttribute('aria-invalid','true'):inp.removeAttribute('aria-invalid');
+ $('mGrpNote').textContent=ok?'Using '+g.join('+')+'.':bad?(g.includes(0)?'Each group needs at least 1 beat.':`That adds up to ${sum(g)}. It needs to be ${M.num}.`):`The groups need to add up to ${M.num}.`}
+$('mGrpIn').addEventListener('input',()=>readGroups(false));
+$('mGrpIn').addEventListener('change',()=>readGroups(true));
 $('mAccReset').onclick=()=>{M.acc=defAcc(M.num,M.groups);save();buildCells()};
 function updMod(){const f=nv($('modFrom').value),t=nv($('modTo').value),nb=M.bpm*t/f;
  $('modRes').textContent=nb>=BPM_MIN&&nb<=BPM_MAX?fmt(nb)+' BPM':'out of range';return nb}
@@ -802,7 +814,7 @@ $('mUser').addEventListener('click',e=>{const b=e.target.closest('[data-del]');i
 /* ---------- practice ---------- */
 segBind('mTr',v=>{M.tr.mode=v;save();refresh()});
 numBind('trStart',v=>M.tr.start=v,10,1200);numBind('trTarget',v=>M.tr.target=v,10,1200);
-numBind('trStep',v=>{M.tr.step=v;$('trStep2').value=v},.5,100);numBind('trStep2',v=>{M.tr.step=v;$('trStep').value=v},.5,100);
+numBind('trStep',v=>{M.tr.step=v;$('trStep2').value=v},1,100);numBind('trStep2',v=>{M.tr.step=v;$('trStep').value=v},1,100);
 numBind('trEvery',v=>M.tr.every=v,1,999);numBind('trRamp',v=>M.tr.ramp=v,1,999);numBind('trMins',v=>M.tr.mins=v,1,240);numBind('trHold',v=>M.tr.hold=v,0,999);
 segBind('trUnit',v=>{M.tr.unit=v;save();refresh()});segBind('trCurve',v=>{M.tr.curve=v;save()});
 $('trSmooth').addEventListener('change',e=>{M.tr.smooth=e.target.checked;save()});
@@ -815,7 +827,7 @@ $('dOn').addEventListener('change',e=>{M.drift.on=e.target.checked;save();refres
 sliderBind('dAmt',()=>M.drift.amt,v=>M.drift.amt=v,v=>'±'+fmt(v)+' BPM');
 numBind('dPer',v=>M.drift.period=v,1,256);segBind('dKind',v=>{M.drift.kind=v;save()});
 segBind('mDisp',v=>{M.disp=+v;save();refresh()});
-$('mAnd24').onclick=()=>{M.num=4;M.den=4;M.groups=null;M.acc=null;fixMeter();M.acc=[0,2,0,2];M.disp=.5;save();buildCells();refresh();status('Clicks now land on the “and” of 2 and 4. Count the beat yourself.')};
+$('mAnd24').onclick=()=>{M.num=4;M.den=4;M.groups=null;M.acc=null;fixMeter();M.acc=[0,2,0,2];M.disp=.5;save();buildCells();refresh();$('mGrpIn').value='';readGroups();status('Clicks now land on the “and” of 2 and 4. Count the beat yourself.')};
 segBind('aSrc',async v=>{M.tap.src=v;save();if(v==='mic'){if(!(await micStart())){M.tap.src='touch';segSet('aSrc','touch')}}else micStop();refresh()});
 segBind('aGrid',v=>{M.tap.grid=v;save()});
 $('mTap').addEventListener('pointerdown',e=>{e.preventDefault();if(!ctx||!T){status('Start the metronome, then tap along.');return}onTap(evTime(e))});
@@ -853,7 +865,7 @@ sliderBind('fAmt',()=>M.flash.amt,v=>M.flash.amt=v,v=>Math.round(v*100)+'%');
 const canVib='vibrate'in navigator;
 if(!canVib){$('hOn').disabled=true;$('hOnN').textContent='(not on this device)'}
 $('hOn').addEventListener('change',e=>{M.hap.on=e.target.checked;save();refresh();if(M.hap.on)navigator.vibrate(40)});
-sliderBind('hAmt',()=>M.hap.amt,v=>M.hap.amt=v,v=>'×'+fmt(v));
+sliderBind('hAmt',()=>M.hap.amt,v=>M.hap.amt=v,v=>fmt(v*100)+'%');
 $('hSubs').addEventListener('change',e=>{M.hap.subs=e.target.checked;save()});
 let torch=null;
 async function torchOn(on){
@@ -1015,7 +1027,7 @@ function flash(down){
 requestAnimationFrame(frame);
 
 /* ---------- start-up ---------- */
-buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();showLat();showTaps();showView();renderKeys();
+buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();readGroups();showLat();showTaps();showView();renderKeys();
 $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();
 addEventListener('resize',()=>{if(root.offsetParent!==null)drawHist()});
 window.TritoneMetro={shown(){drawHist()},get micOpen(){return!!micOn},_reset(){if(T)stop('');if(micOn){micStop();M.tap.src='touch';refresh()}micStart.mod=0;ready=null;ctx=null;master=null;chans={}},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_tap:t=>onTap(t),_taps:taps,_act:act,_tapTempo:tapTempo};

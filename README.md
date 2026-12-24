@@ -17,7 +17,7 @@ The Metronome tab schedules every click on the audio hardware clock (Web Audio's
 
 - **One screen:** a tool bar (Sound, Practice, Settings, Stage), the beat display, the tempo, a rhythm strip (meter, subdivision, swing, polyrhythm) and the transport. Quick sheets rise from the rhythm strip at the bottom; the deeper controls drop down from the tool bar at the top, with rarely used options folded away.
 - **Beat display:** bars with subdivision orbs, a radial ring (handy for polyrhythms and compound meters) or a classic pendulum. Tap any beat to change its accent.
-- **Tempo:** 10–1200 BPM with decimals, a beat unit (quarter, dotted quarter, eighth, half), drag the number to scrub or tap it to type, − and + (hold to repeat), ÷2 ×2 −5 +5, a slider and the Italian marking.
+- **Tempo:** 10–1200 BPM in whole numbers, a beat unit (quarter, dotted quarter, eighth, half), drag the number to scrub or tap it to type, − and + (hold to repeat), ÷2 ×2 −5 +5, a slider and the Italian marking.
 - **Smart tap tempo:** averages the last 3–8 taps, drops outliers, and starts afresh after a pause.
 - **Flash and vibration:** a full-screen flash (pink on the downbeat), the phone's camera light on Android, and vibration (long on the downbeat, short on beats, optional ticks on subdivisions), all timed to what you hear.
 - **Stage mode:** full screen on black, a giant tempo and oversized keys, a touch lock (hold to unlock), and the screen kept on.
