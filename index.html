@@ -526,8 +526,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sgvis .vbars{justify-content:stretch}
 .sgvis .vring{max-height:none}.sgvis .vpend svg{max-height:none}
 .sgbpm{display:grid;grid-template-columns:88px minmax(0,1fr) 88px;align-items:center;gap:10px;text-align:center}
-.sgbpm b{display:block;font:800 clamp(96px,26vw,220px)/.85 Archivo,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--pink)}
+.sgbpm>div{container-type:inline-size}
+/* as big as the screen allows, but never wider than the gap between − and + (a digit is about .59em; --d is how many) */
+.sgbpm b{--big:clamp(96px,26vw,220px);display:block;font:800 min(var(--big),100cqw/(var(--d,3)*.6))/.85 Archivo,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--pink)}
 .sgbpm .mk{font-weight:800}
+@media (max-width:480px){.sgbpm{grid-template-columns:64px minmax(0,1fr) 64px}}
 .sgn{height:96px;border:var(--rule);display:grid;place-items:center;color:#f3efe6;touch-action:manipulation}
 .sgn svg{width:36px;height:36px}
 .sgbot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:12px}
@@ -537,7 +540,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sgplay svg{width:30px;height:30px}
 .sgn:active,.sgtap:active{background:#f3efe6;color:#000}
 .sgshield{position:fixed;inset:0;z-index:21;touch-action:none}
-@media (max-height:560px){.mstage{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.sgtop{grid-column:1/-1}.sgvis{grid-row:2/4}.sgbpm b{font-size:clamp(72px,18vh,140px)}.sgn,.sgtap,.sgplay{height:72px}.sgbpm{grid-template-columns:64px minmax(0,1fr) 64px}}
+@media (max-height:560px){.mstage{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.sgtop{grid-column:1/-1}.sgvis{grid-row:2/4}.sgbpm b{--big:clamp(72px,18vh,140px)}.sgn,.sgtap,.sgplay{height:72px}.sgbpm{grid-template-columns:64px minmax(0,1fr) 64px}}
 .stage-on body{background:#000}
 /* the flash sits over everything and never takes a touch */
 .mflash{position:fixed;inset:0;z-index:30;pointer-events:none;opacity:0}

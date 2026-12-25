@@ -653,7 +653,7 @@ const fromSlide=s=>BPM_MIN*(BPM_MAX/BPM_MIN)**(s/1000);
 function showTempo(){
  /* a trainer's tempo is shown as it moves; drift stays hidden, that is the point of it */
  const shown=T&&!T.calib&&T.lastBpm&&M.tr.mode!=='off'?T.lastBpm:M.bpm,txt=fmt(shown);
- $('mBpmV').textContent=txt;$('mBpmV').setAttribute('aria-valuenow',txt);$('sgBpm').textContent=txt;
+ $('mBpmV').textContent=txt;$('mBpmV').setAttribute('aria-valuenow',txt);$('sgBpm').textContent=txt;$('sgBpm').style.setProperty('--d',Math.max(2,txt.length));
  $('mSlide').value=toSlide(M.bpm);
  $('mMark').textContent=marking(shown);$('sgMark').textContent=marking(shown);
  $('mUnitL').textContent=(M.tr.mode!=='off'&&T?'trainer · ':'')+'BPM';
