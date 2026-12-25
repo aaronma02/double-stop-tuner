@@ -938,14 +938,27 @@ function noteOf(f){const mf=toMidi(f),m0=Math.round(mf);let b=null;
    centre carries on: in G+E then E+B, the E stays low and so the B is low too. The anchor is, in order:
    1. the open string, on its usual target, if just one note is one (or the lower note if both are);
    2. a note carried over from a double stop heard in the last HOLD ms, on the centre it had there;
-   3. the lower note, on its usual target.
-   A carried centre is not used if it would push the other note more than one comma from its usual target, so
-   a long chain cannot drift away. A note that rings on alone, or into a second, seventh or tritone, keeps its
+   3. the lower note, on whichever centre fits what is played best. Besides its usual target a note may sit
+      where it is pure with one of the instrument's open strings: C5 rings with an open E 21.5 cents higher,
+      so C5+G5 is right in either place (rings, freeD). The interval itself is always judged strictly.
+   A carried centre is dropped while the note is played over 32 cents from it (more than a comma, 21.5, so not
+   a note that should have stayed), or over 10 if the pair is not spelled as the interval it sounds: B+D sharp
+   comes out as B+E flat in C, so after G+E flat the D sharp is a new note, lower than the E flat was.
+   Nor is it used once it is two commas from its usual target, so a long chain cannot drift away. A note that rings on alone, or into a second, seventh or tritone, keeps its
    centre; otherwise those are not tuned pure and use the usual targets.
    OPEN depends on the chosen instrument: a cello's open A3 is a stopped note on violin and viola.
    p: two notes or nulls in either order. C: the memory, from newCtx(). t: ms. Returns {m,c} in p's order. */
 const OPEN={violin:[55,62,69,76],viola:[48,55,62,69],cello:[36,43,50,57]},CONS=[0,3,4,5,7,8,9],HOLD=1000,RING=250,SETTLE=100;
-const newCtx=()=>({by:{},key:'',d:[0,0],a:0,since:0,t:-1e9});
+/* how far the upper note's centre moves from its usual target when the lower one stays on its own */
+const pureShift=(l,h)=>{const n=h-l,[a,b]=JUST[n%12];return 1200*(Math.log2(a/b)+Math.floor(n/12))-(100*n+offC(pc(h))-offC(pc(l)))};
+/* the centres a note can have, as shifts from its usual target; under 30 keeps them within about a comma */
+const rings=m=>[0,...OPEN[S.inst].filter(o=>CONS.includes(Math.abs(m-o)%12)).map(o=>m>=o?pureShift(o,m):-pureShift(m,o)).filter(d=>Math.abs(d)<30)];
+/* the lower note's best shift for the pair as played; the one in use stays until another is clearly closer */
+function freeD(L,H,D,now){const cost=d=>Math.abs(L.c-d)+Math.abs(H.c-d-D);let best=now==null?0:now,lim=now==null?0:8;
+ for(const d of[...rings(L.m),...rings(H.m).map(x=>x-D)])
+  if(Math.abs(d)<30&&Math.abs(d+D)<30&&cost(d)<cost(best)-lim-.01){best=d;lim=0}
+ return best}
+const newCtx=()=>({by:{},key:'',d:[0,0],a:0,free:false,hold:null,since:0,t:-1e9});
 function readPair(p,C,t){
  const R=p.map(x=>x?noteOf(x.f):null);
  if(!pyth())return R;
@@ -953,15 +966,17 @@ function readPair(p,C,t){
  if(n<=0||!CONS.includes(n%12)){
   for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING){k.t=t;x.c-=k.d}}
   return R}
- const[a,b]=JUST[n%12],pure=1200*(Math.log2(a/b)+Math.floor(n/12)),D=pure-(100*n+offC(pc(H.m))-offC(pc(L.m)));
+ const[a,b]=JUST[n%12],pure=1200*(Math.log2(a/b)+Math.floor(n/12)),D=pureShift(L.m,H.m);
  const key=L.m+' '+H.m;
  if(C.key!==key||t-C.t>HOLD){
-  const O=OPEN[S.inst],oL=O.includes(L.m),oH=O.includes(H.m),held=x=>{const k=C.by[pc(x.m)];return k&&t-k.t<=HOLD?k:null};
-  C.key=key;C.since=t;C.a=0;C.d=[0,D];
+  const O=OPEN[S.inst],oL=O.includes(L.m),oH=O.includes(H.m),held=x=>{const k=C.by[pc(x.m)];return k&&t-k.t<=HOLD&&Math.abs(k.d)<30?k:null};
+  C.key=key;C.since=t;C.a=0;C.d=[0,D];C.free=false;C.hold=null;
   if(oH&&!oL){C.a=1;C.d=[-D,0]}
   else if(!oL){const kL=held(L),kH=held(H);
-   if(kL&&(!kH||kL.t>=kH.t)){if(Math.abs(kL.d+D)<30)C.d=[kL.d,kL.d+D]}
-   else if(kH&&Math.abs(kH.d-D)<30){C.a=1;C.d=[kH.d-D,kH.d]}}}
+   if(kL&&(!kH||kL.t>=kH.t))C.hold=[kL.d,0];
+   else if(kH)C.hold=[kH.d-D,1];
+   C.free=true;C.d[0]=null}}
+ if(C.free){const h=C.hold,odd=[0,5,7].includes(n%12)===Math.abs(D)>10,keep=h&&Math.abs(h[1]?H.c-h[0]-D:L.c-h[0])<=(odd?10:32),d=keep?h[0]:freeD(L,H,D,C.d[0]);C.a=keep?h[1]:0;C.d=[d,d+D]}
  C.t=t;
  /* a pair must last a moment before it counts as context, so a misread between two chords does not */
  if(t-C.since>=SETTLE){C.by[pc(L.m)]={m:L.m,d:C.d[0],t};C.by[pc(H.m)]={m:H.m,d:C.d[1],t}}
