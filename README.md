@@ -35,6 +35,6 @@ The Metronome tab schedules every click on the audio hardware clock (Web Audio's
 
 It's a static page with no build step: `index.html`, `metronome.js` and `assets/` (fonts and the spoken-count samples). The microphone needs a secure page (https or a local file), so GitHub Pages works.
 
-Octaves, twelfths and double octaves are detected too. Every partial of the upper note sits almost on a partial of the lower one, so the tuner fits one and two sine waves to each shared partial and finds the faint second one, using the partials the notes don't share as a control against vibrato. These intervals show up once they're about 1–2 cents out. When one is dead in tune it holds and reads in tune.
+Octaves, twelfths and double octaves are detected too. Every partial of the upper note sits almost on a partial of the lower one, so the tuner first looks for shared partials that split in two. When they don't, because the interval is in tune or played with vibrato, it follows the lower note, takes its movement out of every partial, and checks whether the shared ones still move: two strings never stay exactly together. Two tones locked together, like those from a tone generator, still read as one note.
 
 Known limit: unisons read as one note. Tune those by ear using the beats.
