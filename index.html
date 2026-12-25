@@ -729,6 +729,7 @@ const Eng=(()=>{
  /* Hann window spectrum (real part after removing linear phase), offset d in FFT bins */
  function gk(d){const th=2*Math.PI*d/M,a=2*Math.PI/(N0-1),S=t=>{const s=Math.sin(t/2);return Math.abs(s)<1e-12?N0:Math.sin(N0*t/2)/s};
   return 0.5*S(th)+0.25*S(th-a)+0.25*S(th+a)}
+ let was=null;/* drift()'s last reading */
  function analyze(buf,sr,o){
   const N=buf.length;if(N!==N0)setup(N);
   let mean=0;for(let i=0;i<N;i++)mean+=buf[i];mean/=N;
@@ -853,6 +854,57 @@ const Eng=(()=>{
    return F}
   function smeared(fL,R){let n=0,sp=0;for(let h=1;h<=9;h++){if(h%R===0)continue;const F=fitH(fL,h);if(!F)continue;n++;if(F.split)sp++}
    return sp>=1&&sp>=n/3}
+  /* An upper note in tune, or with vibrato, does not split the partials. But two strings never stay locked:
+     follow the lower note's phase from partials the upper one cannot share (1, 5, 7, 11), take it out of every
+     partial, and a single note stands still, vibrato and all, while the partials an upper string shares keep
+     moving. mv[h] is how much partial h moves; room echo moves them all a little, so shared ones are compared
+     with their neighbours. The upper pitch comes from fitting A + B e^(ik psi(t)) to the shared partials. */
+  function drift(fL){
+   const D=sr>30000?2:1,fs=sr/D,n0=Math.floor(N/D)-1,nh=Math.min(12,Math.floor(6000/fL));if(nh<6)return null;
+   /* steps of whole periods, so what leaks in from neighbouring partials stands still too */
+   const hop=Math.round(Math.max(2,Math.ceil(n0/64*fL/fs))*fs/fL),W=2*hop,J=Math.floor((n0-W)/hop)+1;if(J<6)return null;
+   const x=new Float64Array(n0);for(let i=0;i<n0;i++)x[i]=D===2?(i?buf[2*i-1]:0)+2*buf[2*i]+buf[2*i+1]:buf[i];
+   const w=new Float64Array(W);for(let i=0;i<W;i++)w[i]=.5-.5*Math.cos(2*Math.PI*(i+.5)/W);
+   const phi=new Float64Array(J),cr=[],ci=[];for(let h=0;h<=nh;h++){cr.push(new Float64Array(J));ci.push(new Float64Array(J))}
+   const w0=2*Math.PI*fL/fs,ref=[1,5,7,11].filter(h=>h<=nh);
+   for(let it=0;it<3;it++){
+    for(let h=1;h<=nh;h++){cr[h].fill(0);ci[h].fill(0)}
+    for(let n=0;n<(J+1)*hop;n++){
+     const q=(n-hop+.5)/hop,j0=Math.max(0,Math.min(J-2,Math.floor(q))),th=w0*n+phi[j0]+(phi[j0+1]-phi[j0])*(q-j0);
+     const c=Math.cos(th),s=-Math.sin(th),j=Math.floor(n/hop),wa=w[n-j*hop],wb=w[n-j*hop+hop];let a=x[n],b=0;
+     for(let h=1;h<=nh;h++){const t=a*c-b*s;b=a*s+b*c;a=t;
+      if(j<J){cr[h][j]+=wa*a;ci[h][j]+=wa*b}if(j>0){cr[h][j-1]+=wb*a;ci[h][j-1]+=wb*b}}}
+    const ps=new Float64Array(J);let p=0;for(let j=1;j<J;j++){let num=0,den=0;
+     for(const h of ref){const re=cr[h][j]*cr[h][j-1]+ci[h][j]*ci[h][j-1],im=ci[h][j]*cr[h][j-1]-cr[h][j]*ci[h][j-1];
+      const est=den?num/den:0,d=Math.atan2(im,re)-h*est,g=Math.hypot(re,im)*h*h;num+=g*((d-2*Math.PI*Math.round(d/2/Math.PI))/h+est);den+=g}
+     p+=den?num/den:0;ps[j]=p;phi[j]+=p}
+    if(it===2)for(let j=1;j<J;j++)for(let h=1;h<=nh;h++){const c=Math.cos(h*ps[j]),s=Math.sin(h*ps[j]),a=cr[h][j],b=ci[h][j];cr[h][j]=a*c+b*s;ci[h][j]=b*c-a*s}}
+   const mv=[0],A=[0];for(let h=1;h<=nh;h++){let a=0,b=0,e=1e-30;for(let j=0;j<J;j++){a+=cr[h][j];b+=ci[h][j];e+=cr[h][j]**2+ci[h][j]**2}mv.push(1-(a*a+b*b)/J/e);A.push(Math.sqrt(e/J))}
+   const L=h=>Math.log(mv[h]+.004);
+   const score=(R,skip)=>{let s=0,v=0,n=0;for(let h=R;h<=nh;h+=R){if(skip&&h%skip===0)continue;let a=0,k=0;
+     for(let d=1;d<R;d++)for(const q of[h-d,h+d])if(q>0&&q<=nh&&q%R){a+=L(q);k++}
+     s+=L(h)-a/k;v+=mv[h];n++}
+    return n<2?-9:s/n+.5*Math.log(v/n+.004)};
+   /* average the scores over the last few readings of the same note; an octave already showing needs less to stay */
+   let S=[score(2),score(3),score(4),score(2,4)].map(v=>Math.max(-3,v));
+   const same=was&&o.now-was.t<250&&Math.abs(cents(was.f,fL))<60;if(same)S=S.map((v,i)=>(v+was.S[i])/2);
+   const lim=k=>same&&was.R===k?0:.8,R=S[2]>lim(4)+.1&&S[3]<.3?4:S[0]>lim(2)?2:S[1]>lim(3)+.1?3:0;
+   was={f:fL,t:o.now,S,R};out.drift=S;
+   if(!R)return null;
+   const hs=[];for(let h=R;h<=nh&&hs.length<5;h+=R)hs.push(h);
+   let best=null;const lam=.02*J,n1=J+lam;
+   for(const d0 of[-2.4,-.8,.8,2.4]){const psi=new Float64Array(J);for(let j=0;j<J;j++)psi[j]=Math.PI*d0*(j/(J-1)-.5);let res=0;
+    for(let it=0;it<6;it++){res=0;
+     const par=hs.map((h,q)=>{const k=q+1,g=1/A[h];let sr=0,si=0,ar=0,ai=0,br=0,bi=0;
+      for(let j=0;j<J;j++){const c=Math.cos(k*psi[j]),s=Math.sin(k*psi[j]),u=cr[h][j]*g,v=ci[h][j]*g;sr+=c;si+=s;ar+=u;ai+=v;br+=u*c+v*s;bi+=v*c-u*s}
+      const dt=n1*n1-sr*sr-si*si,Br=(n1*br-sr*ar-si*ai)/dt,Bi=(n1*bi-sr*ai+si*ar)/dt;return[(ar-sr*Br+si*Bi)/n1,(ai-sr*Bi-si*Br)/n1,Br,Bi,g]});
+     for(let j=0;j<J;j++){let bg=psi[j],bc=Infinity,b0=0;for(let z=-6;z<=6;z++){const p=psi[j]+z*.12;let e=0;
+       for(let q=0;q<hs.length;q++){const c=Math.cos((q+1)*p),s=Math.sin((q+1)*p),[a,b,u,v,g]=par[q];e+=(cr[hs[q]][j]*g-a-u*c+v*s)**2+(ci[hs[q]][j]*g-b-u*s-v*c)**2}
+       if(!z)b0=e;e+=.15*((j?p-psi[j-1]:0)**2+(j<J-1?p-psi[j+1]:0)**2);if(e<bc){bc=e;bg=p}}
+      res+=b0;if(it<5)psi[j]=bg}}
+    if(!best||res<best.res)best={res,psi}}
+   const mean=p=>{let s=0,k=0;for(let j=1;j<J;j++){const u=Math.sin(Math.PI*j/J)**2;s+=u*(p[j]-p[j-1]);k+=u}return s/k/hop*fs/2/Math.PI};
+   const fl=fL+mean(phi);return[{f:fl,h:[]},{f:R*fl+mean(best.psi),h:[],hidden:1}]}
   function octv(fL){
    const fits=[];
    for(let h=1;h<=12;h++){const F=fitH(fL,h);if(F)fits.push(F)}
@@ -880,7 +932,8 @@ const Eng=(()=>{
     bestC={n:keep.length,fl,fu};
    }
    if(bestC)return[{f:bestC.fl,h:[]},{f:bestC.fu,h:[],hidden:1}];
-   /* in tune: the split vanished, but an upper note was heard moments ago */
+   const dr=drift(fL);if(dr||out.drift)return dr;
+   /* too high for drift() (few partials): the split vanished, but an upper note was heard moments ago */
    for(const R of[2,3,4]){const hf=(o.hint||[]).find(x=>Math.abs(cents(x,R*fL))<30);if(!hf)continue;
     const mu=fits.filter(F=>F.h%R===0),ct=fits.filter(F=>F.h%R!==0);if(!mu.length)continue;
     const fl=ct.length?wavg(ct.map(F=>[F.p*df/F.h,Math.sqrt(F.E)/F.h])):fL;
@@ -991,7 +1044,9 @@ const msg=(t,err)=>{msgT=t;$('msg').textContent=t||stDef();$('msg').className='s
 
 /* ---------- audio ---------- */
 let vt=0,heard=false;/* graph clock (ms): only advances while a note sounds, so silence freezes the graphs */
-const breakTraces=()=>{for(const H of hist)H.push({t:vt,gap:true});tracks=[];slots[0]=slots[1]=null;live=newCtx()};
+/* the right graph's own clock and history: it also stops while only one note sounds, so its line isn't broken up (Overlay keeps to hist) */
+let rt=0,right=[];
+const breakTraces=()=>{for(const H of hist)H.push({t:vt,gap:true});right.push({t:rt,gap:true});tracks=[];slots[0]=slots[1]=null;live=newCtx()};
 let ac=null,an=null,zero=null,micSrc=null,src=[],buf=null,mic=null,running=false;
 function ensureCtx(){
  if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=16384;
@@ -1250,12 +1305,12 @@ function drawS(s){
 }
 const lay=()=>S.mode==='single'?S.lay1:S.lay2;
 let frameDt=0;
-function drawAll(now,H){const L=lay(),dbl=S.mode!=='single';
+function drawAll(now,H,now1=now,H1=H[1]){const L=lay(),dbl=S.mode!=='single';
  if(L==='needle'){drawN(0);if(dbl)drawN(1)}
  else if(L==='slider'){drawS(0);if(dbl)drawS(1)}
  else if(L==='overlay'&&dbl)drawG(0,now,null,H);
- else{drawG(0,now,H[0]);if(dbl)drawG(1,now,H[1])}}
-function trim(now){const lim=now-((cvs[0].clientHeight||800)/PXS+1)*1000;for(const H of hist)while(H.length&&H[0].t<lim)H.shift()}
+ else{drawG(0,now,H[0]);if(dbl)drawG(1,now1,H1)}}
+function trim(){const len=((cvs[0].clientHeight||800)/PXS+1)*1000;for(const[H,now]of[[hist[0],vt],[hist[1],vt],[right,rt]])while(H.length&&H[0].t<now-len)H.shift()}
 
 /* ---------- reference-tone pad: 12 keys, then octave and sustain ---------- */
 const ALT=['B♯','D♭','','D♯','F♭','E♯','G♭','','G♯','','A♯','C♭'];
@@ -1422,28 +1477,28 @@ let last=0,prevT=0;
 function loop(now){
  requestAnimationFrame(loop);
  const dt=(now-prevT)/1000;prevT=now;frameDt=Math.min(Math.max(dt,0),.1);
- if(running&&heard)vt+=Math.min(dt,0.25)*1000;
+ if(running&&heard){const ms=Math.min(dt,0.25)*1000;vt+=ms;if(slots[1])rt+=ms}
  if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.2+0.8*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
  if(running&&an&&now-last>=50){
   last=now;
   an.getFloatTimeDomainData(buf);
-  const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,hint:tracks.filter(t=>t.hits>=2&&now-t.real<3000).map(t=>t.f)});
+  const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,now,hint:tracks.filter(t=>t.hits>=5&&now-t.real<1000).map(t=>t.f)});
   /* like Tunable, show nothing rather than a guess: a note needs 3 sharp partials, a second note 2 of its own;
      an octave's hidden upper note stands or falls with the lower one */
   let sure=r.notes.filter(n=>n.lt==null||(n.lt>=3&&(r.notes.length<2||n.ltu>=2)));
   if(sure.length===1&&sure[0].hidden)sure=[];
   assign(track(sure));heard=!!slots[0];readLive(now);
   if(heard)for(let s=0;s<2;s++){const t=slots[s];
-   if(t){const{m,c}=liveRd[s];hist[s].push({t:vt,c,m})}
+   if(t){const{m,c}=liveRd[s];hist[s].push({t:vt,c,m});if(s)right.push({t:rt,c,m})}
    else hist[s].push({t:vt,gap:true})}
   /* a reading belongs to the middle of its analysis window, less the one step the tracker waits to confirm a note */
   if(rec)rec.frames.push({t:ac.currentTime-an.fftSize/2/ac.sampleRate-.05,n:slots.map(t=>t?{f:t.f,merged:!!t.merged}:null)});
-  trim(vt);render();
+  trim();render();
  }
  if(rec&&rec.t0!==null)$('msg').textContent='● Rec '+fmtT(rec.n/ac.sampleRate)+' / '+fmtT(S.recLen);
  if(S.tab==='tuner'){
   if(take){const p=rpPos();replayAt(p);drawAll(p*1000,take.rh)}
-  else drawAll(vt,hist)}
+  else drawAll(vt,hist,rt,right)}
 }
 /* ---------- one note or two, and tuner or metronome ---------- */
 function showMode(){
