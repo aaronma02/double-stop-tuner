@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-24 · aaronma02 · 0af5c60
+**Changed:** The app is now called Terzo ("Terzo — Double Stop Tuner & Metronome" in full). Locking the phone on the tuner no longer leaves a media player on the lock screen; a playing metronome keeps its controls there. The page no longer pinch-zooms. "Add to Home Screen" uses the T icon. Code: `index.html` (title and icon tags, viewport, `touch-action` on `html`, `gesturestart`, a `visibilitychange` listener that suspends the audio context when nothing is meant to sound or record), `metronome.js` (new `lockPlayer`, used by `start` and `stop`), `assets/icon-180.png`, the display name and mic text in `ios/`, and the name in the docs.
+**Why:** Aaron chose the name, after Tartini's *terzo suono*, the third tone of a pure double stop; an app called duoTune: Double Stop Tuner already exists. A playtester reported the lock screen player and the zoom, and Aaron the missing icon.
+**Tested:** Safari in the iPhone 18 Pro simulator. The old page showed the player and zoomed; the new one did neither over two locks, and recording worked after unlocking. The metronome kept counting while locked. The icon and name showed in the Add to Home Screen preview (before the rename), and the iPhone app shows Terzo. Not tested on a real iPhone or on Android.
+**Open / watch out:** Keep "Tritone" as the interval name, and in the code names and storage keys (`tritone-metro`, `tritone-theme`, the `tritone` database): changing the keys wipes saved settings. The logo set as lock screen artwork did not show in the simulator. A small speaker icon can still appear in the Dynamic Island while the tuner is open. Anyone who already added the site to their home screen must add it again to get the icon. The name has not been checked for trademarks.
+
 ## 2026-12-25 · mjayl0508 · 008401c
 **Changed:** A metronome setting changed just before the page closes, reloads or goes to the background is now kept. Code: `metronome.js` (`saveNow`, `saveWaiting`, on `pagehide` and `visibilitychange`).
 **Why:** `save()` waits 250 ms, so a change made just before leaving was lost.
