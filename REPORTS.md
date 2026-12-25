@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · mjayl0508 · fe168d8
+**Changed:** In Paper white, the metronome's sounding beat is now blue instead of light grey: bars, subdivision squares, ring, the pendulum's downbeat and the downbeat screen flash, in stage mode too. The other presets look the same. Code: `index.html` (new `--now` colour, and a `greyfield` class set by the theme's `apply` when the panel colour is a grey), `metronome.js` (`flash`), `DESIGN.md`.
+**Why:** The grey beat looked switched off once Paper white became the default (572647e).
+**Tested:** Desktop Chromium at phone size: bars, ring, pendulum, stage mode and flash colour in Paper white, plus bars in Riso and OLED. Not tested on a phone.
+**Open / watch out:** A custom theme with grey panels gets its note 1 colour for the beat too. Polyrhythm voice 2 uses the same blue. In stage mode at 390px wide, a three-digit tempo touches the + button; that was there before.
+
 ## 2026-12-25 · mjayl0508 · 572647e
 **Changed:** The app now starts in the Paper white theme instead of Riso. Paper white is first in the theme list, and the reset button under "Your own colours" returns to it. Anyone who already picked a theme keeps it; Riso is still there. Code: `index.html` (the preset list, `cur`, the `:root` colours, `theme-color`, `thReset`), three wording changes in `DESIGN.md`.
 **Why:** mjayl0508 asked for it.
