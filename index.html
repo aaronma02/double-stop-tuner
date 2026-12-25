@@ -116,7 +116,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .pad{padding:12px 12px calc(16px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px}
 .keys{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
 .key{height:48px;border:var(--rule);font-size:18px;font-weight:800;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.key.bk{background:var(--tint)}
+.key.bk{background:var(--tint);line-height:1}
+.key small{display:block;margin-top:2px;font-size:11px;font-weight:650}
 .key.pl{background:var(--lo);border-color:var(--lo);color:var(--onlo)}
 .prow{display:flex;gap:6px}
 .oct{flex:1;display:flex;align-items:center;justify-content:space-between;height:48px;border:var(--rule);padding:0 2px}
@@ -689,8 +690,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="stp"><button id="aDn" aria-label="Lower A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg></button><input id="aref" type="number" min="400" max="480" step="0.5" value="440" aria-label="A4 in hertz"><button id="aUp" aria-label="Raise A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg></button></div></div>
  <div class="row"><div><div class="lbl">Tuning</div><div class="sub" id="tunS"></div></div>
   <div class="seg" role="group" aria-label="Tuning"><button id="tEq" aria-pressed="true">Equal</button><button id="tPy" aria-pressed="false">Pythagorean</button></div></div>
- <div class="row" id="keyRow"><div><div class="lbl">Key</div></div>
-  <select class="sel" id="key" aria-label="Key"></select></div>
  <div class="row stk" id="instRow"><div><div class="lbl">Instrument</div><div class="sub">Its open strings stay put in double stops</div></div>
   <div class="seg wseg" role="group" aria-label="Instrument" id="inst"><button data-v="violin">Violin</button><button data-v="viola">Viola</button><button data-v="cello">Cello</button></div></div>
  <div class="row stk"><div><div class="lbl">Tolerance</div></div>
@@ -963,9 +962,9 @@ const Eng=(()=>{
 window.__tuner=Eng;
 
 /* ---------- music helpers ---------- */
-const NN=[['C',''],['C','♯'],['D',''],['E','♭'],['E',''],['F',''],['F','♯'],['G',''],['A','♭'],['A',''],['B','♭'],['B','']];
+/* black keys go by their more common name, the same ones Tunable uses; the note keys show the other one small */
+const NN=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],ALT={1:'D♭',3:'D♯',6:'G♭',8:'G♯',10:'A♯'},BK=[1,3,6,8,10];
 const pc=m=>((m%12)+12)%12,oct=m=>Math.floor(m/12)-1;
-const nm=m=>NN[pc(m)].join('')+oct(m);
 const IV=['Unison','Minor second','Major second','Minor third','Major third','Perfect fourth','Tritone','Perfect fifth','Minor sixth','Major sixth','Minor seventh','Major seventh','Octave'];
 const CMP={13:'Minor ninth',14:'Major ninth',15:'Minor tenth',16:'Major tenth',17:'Perfect eleventh',18:'Augmented eleventh',19:'Perfect twelfth',20:'Minor thirteenth',21:'Major thirteenth',24:'Two octaves'};
 const JUST=[[1,1],[16,15],[9,8],[6,5],[5,4],[4,3],[45,32],[3,2],[8,5],[5,3],[16,9],[15,8]];
@@ -973,37 +972,36 @@ const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
 /* tun1 and tun: the tuning for one note and for two, each kept separately */
-const S={aref:441,oct:4,tun1:'eq',tun:'pyth',key:0,inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph'};
+const S={aref:441,oct:4,tun1:'eq',tun:'pyth',inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun1:S.tun1,tun:S.tun,key:S.key,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun1:S.tun1,tun:S.tun,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2}))}catch(e){}};
 const etF=m=>S.aref*2**((m-69)/12);
 const toMidi=f=>69+12*Math.log2(f/S.aref);
 
 /* ---------- tuning systems ----------
    Pythagorean: every note is a chain of pure 3:2 fifths from A (A4 fixed). On the line of fifths
    (F=-1 C=0 G=1 D=2 A=3 ...) a note at position x sits (x-3) x 1.955 cents from equal temperament.
-   The key decides each note's spelling, and so which point on the line it is (lineOf). */
+   A black key is two notes, C sharp and D flat, 23.5 cents apart, and there is no key setting to say which one is
+   meant: the tuner shows the common name (NN) and measures from whichever is closer (altC, noteOf, readPair). LINE is the
+   usual place, the spellings nearest D (C♯ E♭ F♯ G♯ B♭), and the pitch the note keys play. */
 const PF=1200*Math.log2(1.5)-700;
-const KEYS=[['C',0],['G',1],['D',2],['A',3],['E',4],['B',5],['F♯',6],['D♭',-5],['A♭',-4],['E♭',-3],['B♭',-2],['F',-1]];
+const LINE=[0,7,2,-3,4,-1,6,1,8,3,-2,5];
 const tunK=()=>S.mode==='single'?'tun1':'tun',pyth=()=>S[tunK()]==='pyth';
-/* spelling: the key's own scale notes keep the key's spelling (E♯ in F♯ major); any other note takes the
-   fewest accidentals, then the spelling nearest the key on the line of fifths, sharps in sharp keys on a tie */
-function lineOf(p){const t=S.key;let best=null;
- for(let x=-17;x<=17;x++){if((((7*x)%12)+12)%12!==p)continue;
-  if(x>=t-1&&x<=t+5)return x;
-  const sc=Math.abs(Math.floor((x+1)/7))*1000+Math.abs(x-t)*10+((x>t)===(t>=0)?0:1);
-  if(!best||sc<best.sc)best={x,sc}}
- return best.x}
-const offC=p=>pyth()?(lineOf(p)-3)*PF:0;
+const offC=p=>pyth()?(LINE[p]-3)*PF:0;
+/* where a black key's other name sits, in cents from its usual place; 0 for a white key */
+const altC=p=>pyth()&&BK.includes(p)?(LINE[p]>5?-12:12)*PF:0;
 const tgtF=m=>etF(m)*2**(offC(pc(m))/1200);
-function spell(m){
- if(!pyth()){const[L,A]=NN[pc(m)];return[L,A,oct(m)]}
- const x=lineOf(pc(m)),L='FCGDAEB'[(((x+1)%7)+7)%7],a=Math.floor((x+1)/7);
- return[L,a>0?'♯'.repeat(a):'♭'.repeat(-a),Math.floor((m-a)/12)-1]}
-const nm2=m=>spell(m).join('');
-/* nearest target note in the current tuning, and the cents away from it */
+const nm=m=>NN[pc(m)]+oct(m);
+/* nearest target note in the current tuning, and the cents from its usual place */
 function noteOf(f){const mf=toMidi(f),m0=Math.round(mf);let b=null;
- for(const m of[m0-1,m0,m0+1]){const c=(mf-m)*100-offC(pc(m));if(!b||Math.abs(c)<Math.abs(b.c))b={m,c}}return b}
+ for(const m of[m0-1,m0,m0+1]){const c=(mf-m)*100-offC(pc(m)),e=Math.min(Math.abs(c),Math.abs(c-altC(pc(m))));if(!b||e<b.e)b={m,c,e}}return b}
+/* a black key heard alone: measure from C sharp or D flat, whichever its average pitch is closer to. The average
+   (300 ms) and the 3 cents past halfway it takes to switch keep vibrato from flipping between the two. */
+function pickName(x,C,t){const A=altC(pc(x.m));if(!A)return;let q=C.alone[pc(x.m)];
+ if(!q||q.m!==x.m||t-q.t>RING)q=C.alone[pc(x.m)]={m:x.m,e:x.c,t,t0:t,d:Math.abs(x.c-A)<Math.abs(x.c)?A:0};
+ const dt=t-q.t;if(dt>0)q.e+=(x.c-q.e)*dt/Math.min(300,t-q.t0+dt);q.t=t;
+ if(Math.abs(q.e-q.d)-Math.abs(q.e-(A-q.d))>6)q.d=A-q.d;
+ x.c-=q.d}
 /* a double stop in Pythagorean tuning: one note anchors, and the other is judged by the pure interval to the
    anchor as it sounds. That can move a note's centre (an E over an open G sits 21.5 cents low), and a moved
    centre carries on: in G+E then E+B, the E stays low and so the B is low too. The anchor is, in order:
@@ -1011,10 +1009,10 @@ function noteOf(f){const mf=toMidi(f),m0=Math.round(mf);let b=null;
    2. a note carried over from a double stop heard in the last HOLD ms, on the centre it had there;
    3. the lower note, on whichever centre fits what is played best. Besides its usual target a note may sit
       where it is pure with one of the instrument's open strings: C5 rings with an open E 21.5 cents higher,
-      so C5+G5 is right in either place (rings, freeD). The interval itself is always judged strictly.
+      so C5+G5 is right in either place (rings, freeD). A black key may also sit at its other name. The interval itself is always judged strictly.
    A carried centre is dropped while the note is played over 32 cents from it (more than a comma, 21.5, so not
    a note that should have stayed), or over 10 if the pair is not spelled as the interval it sounds: B+D sharp
-   comes out as B+E flat in C, so after G+E flat the D sharp is a new note, lower than the E flat was.
+   comes out as B+E flat in LINE, so after G+E flat the D sharp is a new note, lower than the E flat was.
    Nor is it used once it is two commas from its usual target, so a long chain cannot drift away. A note that rings on alone, or into a second, seventh or tritone, keeps its
    centre; otherwise those are not tuned pure and use the usual targets.
    OPEN depends on the chosen instrument: a cello's open A3 is a stopped note on violin and viola.
@@ -1023,19 +1021,19 @@ const OPEN={violin:[55,62,69,76],viola:[48,55,62,69],cello:[36,43,50,57]},CONS=[
 /* how far the upper note's centre moves from its usual target when the lower one stays on its own */
 const pureShift=(l,h)=>{const n=h-l,[a,b]=JUST[n%12];return 1200*(Math.log2(a/b)+Math.floor(n/12))-(100*n+offC(pc(h))-offC(pc(l)))};
 /* the centres a note can have, as shifts from its usual target; under 30 keeps them within about a comma */
-const rings=m=>[0,...OPEN[S.inst].filter(o=>CONS.includes(Math.abs(m-o)%12)).map(o=>m>=o?pureShift(o,m):-pureShift(m,o)).filter(d=>Math.abs(d)<30)];
+const rings=m=>[0,altC(pc(m)),...OPEN[S.inst].filter(o=>CONS.includes(Math.abs(m-o)%12)).map(o=>m>=o?pureShift(o,m):-pureShift(m,o)).filter(d=>Math.abs(d)<30)];
 /* the lower note's best shift for the pair as played; the one in use stays until another is clearly closer */
 function freeD(L,H,D,now){const cost=d=>Math.abs(L.c-d)+Math.abs(H.c-d-D);let best=now==null?0:now,lim=now==null?0:8;
  for(const d of[...rings(L.m),...rings(H.m).map(x=>x-D)])
   if(Math.abs(d)<30&&Math.abs(d+D)<30&&cost(d)<cost(best)-lim-.01){best=d;lim=0}
  return best}
-const newCtx=()=>({by:{},key:'',d:[0,0],a:0,free:false,hold:null,since:0,t:-1e9});
+const newCtx=()=>({by:{},alone:{},key:'',d:[0,0],a:0,free:false,hold:null,since:0,t:-1e9});
 function readPair(p,C,t){
  const R=p.map(x=>x?noteOf(x.f):null);
  if(!pyth())return R;
  const lo=R[0]&&R[1]&&p[0].f>p[1].f?1:0,hi=1-lo,L=R[lo],H=R[hi],n=L&&H?H.m-L.m:0;
  if(n<=0||!CONS.includes(n%12)){
-  for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING){k.t=t;x.c-=k.d}}
+  for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING){k.t=t;x.c-=k.d}else if(x)pickName(x,C,t)}
   return R}
  const[a,b]=JUST[n%12],pure=1200*(Math.log2(a/b)+Math.floor(n/12)),D=pureShift(L.m,H.m);
  const key=L.m+' '+H.m;
@@ -1056,7 +1054,7 @@ function readPair(p,C,t){
  return R}
 let live=newCtx(),liveRd=[null,null];/* the tuner's own memory and its latest reading */
 const readLive=t=>liveRd=readPair(slots,live,t);
-const stDef=()=>'A4 '+S.aref+' · '+(pyth()?'Pythagorean · '+KEYS.find(k=>k[1]===S.key)[0]:'Equal');
+const stDef=()=>'A4 '+S.aref+' · '+(pyth()?'Pythagorean':'Equal');
 let msgT='';
 const msg=(t,err)=>{msgT=t;$('msg').textContent=t||stDef();$('msg').className='st'+(err?' err':'')};
 
@@ -1185,8 +1183,8 @@ function render(sl=slots,HH=hist,rd=liveRd){
  for(let s=0;s<2;s++){
   const t=sl[s],h=$('h'+s),nn=h.querySelector('.nn'),[cb,fb]=h.querySelectorAll('.nums b');
   if(t){const{m,c}=rd[s];cur[s]={m,c,merged:t.merged};
-   const[L,A,O]=spell(m);
-   nn.innerHTML=`<span class="l">${L}</span>${A?`<span class="ac">${A}</span>`:''}<sub>${O}</sub>`;
+   const[L,A]=NN[pc(m)];
+   nn.innerHTML=`<span class="l">${L}</span>${A?`<span class="ac">${A}</span>`:''}<sub>${oct(m)}</sub>`;
    cb.textContent=fmtC(c);fb.textContent=t.f.toFixed(1);h.querySelector('.ar').textContent=isOk(c)?'':c<0?'▲':'▼';
    h.classList.add('on');h.classList.toggle('ok',isOk(c))}
   else{cur[s]=null;h.classList.remove('on','ok');h.querySelector('.ar').textContent=''}
@@ -1202,7 +1200,7 @@ function render(sl=slots,HH=hist,rd=liveRd){
   $('iJustK').textContent='Pure '+p+':'+q;
   $('iJust').textContent=fmtC(dj)+'¢';$('iJust').classList.toggle('ok',isOk(dj));
   if(pyth()){/* Pythagorean interval: d fifths apart on the line, 3^d x 2^e */
-   const d=lineOf(pc(nb.m))-lineOf(pc(na.m)),T=100*n+d*PF,e=Math.round(T/1200-d*Math.log2(3));
+   const d=[0,-5,2,-3,4,-1,6,1,-4,3,-2,5][bs],T=100*n+d*PF,e=Math.round(T/1200-d*Math.log2(3));
    const P=(d>=0?3**d:1)*2**Math.max(e,0),Q=(d<0?3**-d:1)*2**Math.max(-e,0),dp=c-T;
    $('iEqK').textContent='Pythagorean '+P+':'+Q;$('iEq').textContent=fmtC(dp)+'¢';$('iEq').classList.toggle('ok',isOk(dp))}
   else{const de=c-n*100;$('iEqK').textContent='Equal';$('iEq').textContent=fmtC(de)+'¢';$('iEq').classList.toggle('ok',isOk(de))}
@@ -1318,7 +1316,7 @@ function drawS(s){
  x.textAlign='left';x.fillText('◀ FLAT',l,ty+th+12);x.textAlign='right';x.fillText('SHARP ▶',r,ty+th+12);
  x.textAlign='center';x.font=`800 ${big}px Archivo,sans-serif`;x.fillStyle=cu?(ok?C.v:C.ink):C.mute;
  x.fillText(cu?(ok?'IN TUNE':fmtC(cu.c)):'–',mid,ty+th+12);
- if(S.mode!=='single'&&cu){x.textBaseline='bottom';x.textAlign='left';x.font='800 13px Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm2(cu.m),l,Math.max(16,ty-22))}
+ if(S.mode!=='single'&&cu){x.textBaseline='bottom';x.textAlign='left';x.font='800 13px Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),l,Math.max(16,ty-22))}
  x.textAlign='left';x.textBaseline='alphabetic'
 }
 const lay=()=>S.mode==='single'?S.lay1:S.lay2;
@@ -1331,10 +1329,8 @@ function drawAll(now,H,now1=now,H1=H[1]){const L=lay(),dbl=S.mode!=='single';
 function trim(){const len=((cvs[0].clientHeight||800)/PXS+1)*1000;for(const[H,now]of[[hist[0],vt],[hist[1],vt],[right,rt]])while(H.length&&H[0].t<now-len)H.shift()}
 
 /* ---------- reference-tone pad: 12 keys, then octave and sustain ---------- */
-const ALT=['B♯','D♭','','D♯','F♭','E♯','G♭','','G♯','','A♯','C♭'];
-const BK=[1,3,6,8,10];
 const padEl={};
-$('pad').innerHTML='<div class="keys">'+NN.map((n,p)=>`<button class="key n${BK.includes(p)?' bk':''}" data-pc="${p}" aria-label="Play ${n.join('')}${ALT[p]?' ('+ALT[p]+')':''}">${n.join('')}</button>`).join('')+'</div>'
+$('pad').innerHTML='<div class="keys">'+NN.map((n,p)=>`<button class="key n${BK.includes(p)?' bk':''}" data-pc="${p}" aria-label="Play ${n}${ALT[p]?' or '+ALT[p]:''}">${n}${ALT[p]?`<small>${ALT[p]}</small>`:''}</button>`).join('')+'</div>'
  +'<div class="prow"><div class="oct"><button class="ib" id="ocDn" aria-label="Octave down">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg>'+'</button><div class="v"><b id="ocN"></b><span>octave</span></div><button class="ib" id="ocUp" aria-label="Octave up">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg>'+'</button></div>'
  +'<button class="sus" id="sus" aria-pressed="false"><i aria-hidden="true"></i>Sustain</button></div>';
 $('pad').querySelectorAll('.n').forEach(b=>padEl[+b.dataset.pc]=b);
@@ -1361,19 +1357,17 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();$('tnR').textContent='A = '+S.aref;if(!msgT)msg('');
  retune()};
 function retune(){for(const[m,t]of tones)t.o.frequency.value=tgtF(m)}
-$('key').innerHTML=KEYS.map(([n,x])=>`<option value="${x}">${n}</option>`).join('');
 function showTun(){
- for(const k of['tun1','tun'])if(!['eq','pyth'].includes(S[k]))S[k]='eq';if(!KEYS.some(k=>k[1]===S.key))S.key=0;if(!Object.keys(OPEN).includes(S.inst))S.inst='violin';
+ for(const k of['tun1','tun'])if(!['eq','pyth'].includes(S[k]))S[k]='eq';if(!Object.keys(OPEN).includes(S.inst))S.inst='violin';
  $('tEq').setAttribute('aria-pressed',!pyth());$('tPy').setAttribute('aria-pressed',pyth());
- $('keyRow').hidden=$('instRow').hidden=!pyth();$('inst').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.inst));$('key').value=S.key;
+ $('instRow').hidden=!pyth();$('inst').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.inst));
  $('tunS').textContent=(S.mode==='single'?'1 note: ':'2 notes: ')+(pyth()?S.mode==='single'?'pure fifths from A':'pure fifths from A, double stops pure':'12 equal semitones');
- $('tnL').textContent=pyth()?'Pythagorean · '+KEYS.find(k=>k[1]===S.key)[0]:'Equal';
+ $('tnL').textContent=pyth()?'Pythagorean':'Equal';
  $('tnR').textContent='A = '+S.aref;
  retune();live=newCtx();if(take){buildRHist();take.last=-2}else{readLive(performance.now());render()}if(!msgT)msg('')}
 $('tEq').onclick=()=>{S[tunK()]='eq';save();showTun()};
 $('tPy').onclick=()=>{S[tunK()]='pyth';save();showTun()};
 $('inst').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.inst=b.dataset.v;save();showTun()};
-$('key').onchange=e=>{S.key=+e.target.value;save();showTun()};
 $('aref').onchange=e=>setA(e.target.value);$('aDn').onclick=()=>setA(S.aref-1);$('aUp').onclick=()=>setA(S.aref+1);
 
 /* ---------- record and replay ----------
