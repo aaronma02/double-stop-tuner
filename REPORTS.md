@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-24 · aaronma02 · 9ea2a95
+**Changed:** New icon for the website and the iPhone app: a blue and a red wave crossing, solid colours, no gaps, on white. It replaces the pink and blue T. Files: `assets/icon-180.png` and `AppIcon.png` in `ios/Tritone/Assets.xcassets/AppIcon.appiconset/`.
+**Why:** Aaron picked it from a set of drafts. It is based on a perfect fifth (three waves against two), with uneven heights, in the Paper white theme's blue `#1f4fd1` and red `#c4262e`.
+**Tested:** The iPhone app builds, opens and shows the icon on the iPhone 18 Pro simulator's home screen. Not tested on a real iPhone.
+**Open / watch out:** Anyone who already added the site to their home screen must delete it and add it again to get the new icon, and browsers may keep showing the old tab icon for a while.
+
 ## 2026-12-24 · aaronma02 · 0af5c60
 **Changed:** The app is now called Terzo ("Terzo — Double Stop Tuner & Metronome" in full). Locking the phone on the tuner no longer leaves a media player on the lock screen; a playing metronome keeps its controls there. The page no longer pinch-zooms. "Add to Home Screen" uses the T icon. Code: `index.html` (title and icon tags, viewport, `touch-action` on `html`, `gesturestart`, a `visibilitychange` listener that suspends the audio context when nothing is meant to sound or record), `metronome.js` (new `lockPlayer`, used by `start` and `stop`), `assets/icon-180.png`, the display name and mic text in `ios/`, and the name in the docs.
 **Why:** Aaron chose the name, after Tartini's *terzo suono*, the third tone of a pure double stop; an app called duoTune: Double Stop Tuner already exists. A playtester reported the lock screen player and the zoom, and Aaron the missing icon.
