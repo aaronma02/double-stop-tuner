@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · mjayl0508 · 572647e
+**Changed:** The app now starts in the Paper white theme instead of Riso. Paper white is first in the theme list, and the reset button under "Your own colours" returns to it. Anyone who already picked a theme keeps it; Riso is still there. Code: `index.html` (the preset list, `cur`, the `:root` colours, `theme-color`, `thReset`), three wording changes in `DESIGN.md`.
+**Why:** mjayl0508 asked for it.
+**Tested:** Desktop Chromium at phone size: first visit, a saved Riso theme, reset, tuner, settings and metronome. Not tested on a phone.
+**Open / watch out:** The metronome marks the sounding beat in the panel colour, which is light grey in this theme, so it is much quieter than Riso's pink. The optional downbeat screen flash is light grey on white and hard to see. The iPhone app picks up the new default at its next build; its icon still uses the Riso colours.
+
 ## 2026-12-24 · aaronma02 · 7697be8
 **Changed:** In Pythagorean tuning, a double stop is now judged by its pure interval. One note anchors on its usual target; the other's cents, arrow and graph show how far it is from pure against the anchor as it sounds. The anchor is the open string (C3, G3, D4, A4, E5) if exactly one note is one, otherwise the lower note. This covers thirds, fourths, fifths, sixths and octaves, also compound; seconds, sevenths and tritones keep the fixed targets. Single notes and Equal tuning are unchanged. Code: `index.html`, new `readPair` (used by `render`, the main loop and `buildRHist`) and the Tuning subtitle; `README.md`.
 **Why:** Aaron found that every note had one fixed target. A pure D5+F♯5 showed the F♯ 21.5¢ flat, and first-finger E had the same target with open A as with open G, though pure puts them 21.5¢ apart.
