@@ -52,7 +52,12 @@ const M=structuredClone(DEF);
  whole(M,'bpm');whole(M,'swing');for(const k of['start','target','step'])whole(M.tr,k);whole(M.drift,'amt');
  M.tr.step=Math.max(1,M.tr.step);M.drift.amt=Math.max(1,M.drift.amt)})();
 let saveT=0;
-const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem('tritone-metro',JSON.stringify(M))}catch(e){}},250)};
+const saveNow=()=>{clearTimeout(saveT);saveT=0;try{localStorage.setItem('tritone-metro',JSON.stringify(M))}catch(e){}};
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,250)};
+/* a change still waiting is written before the page goes; phones may only report it as hidden */
+const saveWaiting=()=>{if(saveT)saveNow()};
+addEventListener('pagehide',saveWaiting);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveWaiting()});
 
 /* ---------- meter helpers ---------- */
 function defGroups(n,d){
