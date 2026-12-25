@@ -587,6 +587,15 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rbtn.ink{background:var(--ink);color:var(--paper)}
 @media (max-width:420px){.app .rbar{flex-wrap:wrap}.rbar .rmid{flex-basis:calc(100% - 66px)}.rbar .rbtn{flex:1}}
 /* theme editor in the settings sheet */
+/* first-open tour: a spotlight on the real control, and a card beside it */
+.tour{position:fixed;inset:0;z-index:15;overflow:hidden}.tour[hidden]{display:none}
+.trh{position:absolute;outline:3px solid #fff;box-shadow:0 0 0 200vmax var(--scrim);transition:left .22s,top .22s,width .22s,height .22s;pointer-events:none}
+.trh.none{outline:0}
+.trc{position:absolute;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--grain),var(--paper);color:var(--ink);border:var(--rule);padding:16px}
+.trc h2{margin:0 0 6px;font:800 20px/1.2 Archivo,sans-serif}.trc p{margin:0 0 14px;font-size:16px}
+.trf{display:flex;align-items:center;gap:10px}.trf span{flex:1;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.trf #trN{background:var(--ink);color:var(--paper)}
+@media(prefers-reduced-motion:reduce){.trh{transition:none}}
 .tbtn{height:44px;padding:0 14px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
 .tbtn[aria-expanded=true]{background:var(--ink);color:var(--paper)}
 .theme{display:flex;flex-direction:column;gap:12px;padding:0 0 16px}
@@ -694,6 +703,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="seg rlseg" role="group" aria-label="Recording length" id="rlen"><button data-v="10" aria-pressed="false">10 s</button><button data-v="20" aria-pressed="true">20 s</button><button data-v="30" aria-pressed="false">30 s</button></div></div>
  <div class="row"><div><div class="lbl">Theme</div><div class="sub" id="thS">Paper white</div></div>
   <button class="tbtn" id="thEdit" aria-expanded="false" aria-controls="theme">Change</button></div>
+ <div class="row"><div><div class="lbl">Tutorial</div><div class="sub">A quick look at the features</div></div>
+  <button class="tbtn" id="trShow">Show</button></div>
  <div class="theme" id="theme" hidden>
   <div class="tpre" id="thPre" role="group" aria-label="Preset themes"></div>
   <p class="tw" id="thWarn" role="status"></p>
@@ -702,6 +713,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
    <button class="tbtn" id="thReset">Reset to Paper white</button>
   </details>
  </div>
+</div>
+
+<div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="trT" aria-describedby="trP" hidden>
+ <div class="trh" id="trH"></div>
+ <div class="trc" id="trC"><div aria-live="polite"><h2 id="trT"></h2><p id="trP"></p></div>
+  <div class="trf"><span id="trS"></span><button class="tbtn" id="trX">Skip</button><button class="tbtn" id="trN">Next</button></div></div>
 </div>
 
 <script>
@@ -1110,7 +1127,7 @@ function closeListen(){
  stopAll();heard=false;breakTraces();render();
  if(navigator.audioSession&&window.TritoneMetro&&TritoneMetro.running&&!TritoneMetro.micOpen)try{navigator.audioSession.type='playback'}catch(e){}}
 /* browsers only let sound start after a tap: the first tap wakes the audio, or retries a mic that failed */
-addEventListener('pointerdown',e=>{if(take||rec||S.tab!=='tuner'||(e.target.closest&&e.target.closest('#tabM')))return;
+addEventListener('pointerdown',e=>{if(touring||take||rec||S.tab!=='tuner'||(e.target.closest&&e.target.closest('#tabM')))return;
  if(!running)startListen();else if(ac.state!=='running')ac.resume().then(()=>{if(msgT==='Tap anywhere to start listening')msg('')})},true);
 /* reference tones from the pad */
 const tones=new Map();let sustain=false;
@@ -1514,7 +1531,7 @@ function showTab(){
  const m=S.tab==='metro';
  $('tabT').setAttribute('aria-selected',!m);$('tabM').setAttribute('aria-selected',m);
  document.querySelector('.app').classList.toggle('tab-metro',m);
- if(m)closeListen();else if(!running&&!take)startListen();
+ if(m)closeListen();else if(!running&&!take&&!touring)startListen();
  if(m&&window.TritoneMetro)window.TritoneMetro.shown()}
 $('tabT').onclick=()=>{S.tab='tuner';save();showTab()};
 $('tabM').addEventListener('click',()=>{if(take&&rp.playing)rpPause()});
@@ -1522,7 +1539,44 @@ $('tabM').onclick=()=>{S.tab='metro';save();showTab()};
 document.querySelector('.tablist').addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const n=S.tab==='tuner'?'tabM':'tabT';$(n).click();$(n).focus()}});
 /* the metronome shares this page's audio context */
 window.TritoneAudio={ctx(){ensureCtx();return ac}};
-showTun();showMode();showTab();
+/* ---------- first-open tour ---------- */
+/* it runs before the microphone question, so the browser's prompt does not cover it */
+const TOUR=[
+ {h:'Welcome to Terzo',p:'A tuner that can hear two strings at once, with a metronome built in. Here is a quick look around.',n:'Show me'},
+ {q:'.mode',h:'One note or two',p:'Choose 1 for single notes, or 2 for double stops.'},
+ {q:'.graphs',h:'Follow the center line',p:'The center line is in tune. Left of it is flat, right is sharp. The newest sound is at the top.'},
+ {q:'#ival',h:'Check the interval',p:'Play two notes to see which interval they make and how far it is from pure.'},
+ {q:'#pad',h:'Hear a note',p:'Tap a key to hear that note. Turn on Sustain to keep it going while you tune.'},
+ {q:'#rec',h:'Record yourself',p:'Tap to record a few seconds, then play it back with the graphs.'},
+ {q:'#gear',h:'Make it yours',p:'Set your instrument, tuning, A and theme here. You can replay this tutorial here too.'},
+ {q:'#tabM',h:'Metronome',p:'Tap here for the metronome, with tap tempo, subdivisions and practice tools.'}];
+let touring=false,trI=0,trL=[];
+const trEl=t=>t.q&&document.querySelector(t.q);
+function trPlace(){if(!touring)return;
+ const el=trEl(trL[trI]),H=$('trH'),C=$('trC'),W=innerWidth,V=innerHeight,g=12,put=(e,x,y)=>{e.style.left=x+'px';e.style.top=y+'px'};
+ H.classList.toggle('none',!el);C.style.width='';const cw=C.offsetWidth,ch=C.offsetHeight;
+ if(!el){put(H,W/2,V/2);H.style.width=H.style.height=0;return put(C,(W-cw)/2,Math.max(g,(V-ch)/2))}
+ const b=el.getBoundingClientRect(),l=Math.max(3,b.left-4),t=Math.max(3,b.top-4),R=Math.min(W-3,b.right+4),B=Math.min(V-3,b.bottom+4);
+ put(H,l,t);H.style.width=R-l+'px';H.style.height=B-t+'px';
+ /* below the control, above it, beside it, or over its lower part when it fills the screen */
+ const fits=B+g+ch<=V-g?B+g:t-g-ch>=g?t-g-ch:null,side=fits!==null?null:R+g+cw<=W-g?R+g:l-g-cw>=g?l-g-cw:null;
+ put(C,side??Math.max(g,Math.min(W-g-cw,(l+R-cw)/2)),fits??(side!==null?Math.max(g,Math.min(V-g-ch,t)):Math.max(g,Math.min(B,V)-g-ch)))}
+function trStep(i){trI=i;const t=trL[i],last=i===trL.length-1;
+ $('trT').textContent=t.h;$('trP').textContent=t.p+(last&&!running?' Next, Terzo asks for the microphone so it can hear you.':'');
+ $('trS').textContent=i?i+' of '+(trL.length-1):'';$('trN').textContent=t.n||(last?'Start':'Next');$('trX').hidden=last;trPlace();$('trN').focus({preventScroll:true})}
+function trOpen(){touring=true;closeSheet();if(S.tab!=='tuner')$('tabT').click();
+ /* leave out what this layout does not show, such as the interval in one-note mode */
+ trL=TOUR.filter(t=>!t.q||trEl(t).getBoundingClientRect().height>0);$('tour').hidden=false;document.querySelector('.app').inert=true;trStep(0)}
+function trClose(){touring=false;$('tour').hidden=true;document.querySelector('.app').inert=false;try{localStorage.setItem('tritone-tour','1')}catch(e){}
+ $('gear').focus({preventScroll:true});if(!running&&!take&&S.tab==='tuner')startListen()}
+$('trN').onclick=()=>trI<trL.length-1?trStep(trI+1):trClose();$('trX').onclick=trClose;$('trShow').onclick=trOpen;
+$('tour').addEventListener('keydown',e=>{e.stopPropagation();/* the metronome listens for Space and arrows */
+ if(e.key==='Escape')trClose();else if(e.key==='Tab'&&!$('trX').hidden){e.preventDefault();$(document.activeElement===$('trN')?'trX':'trN').focus()}else if(e.key==='Tab')e.preventDefault()});
+addEventListener('resize',trPlace);
+/* only for someone new: anyone with saved settings has used the app before */
+try{touring=!localStorage.getItem('tritone-tour')&&!localStorage.getItem('dst')}catch(e){}
+showTun();showMode();showTab();if(touring){if(S.tab==='tuner')trOpen();else touring=false}
+document.fonts?.ready.then(trPlace);
 requestAnimationFrame(loop);
 }
 </script>
