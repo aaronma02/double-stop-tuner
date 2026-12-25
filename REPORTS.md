@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · 67d4309
+**Changed:** (1) One-note and two-note mode now each keep their own tuning: one note starts on equal temperament, two notes still start on Pythagorean. New setting `S.tun1` beside `S.tun`; `tunK()` picks the one for the current mode, and Settings says which mode it is changing. Key and instrument are still shared. (2) New logo: the same uneven perfect fifth with thinner waves, a thin black centre line, and the graph's dots between the line and each wave (`assets/icon-180.png` and the iPhone `AppIcon.png`).
+**Why:** Aaron asked for both: Tunable starts on equal temperament for one note, and the logo should look like the tuner itself.
+**Tested:** The page in headless Chrome, as a new user and with older saved settings: the starting tuning in each mode, switching modes, changing one without the other, and a C5 at equal pitch reading 0.0 in Equal and +5.9 in Pythagorean. Not tested on a phone or in the iPhone app; the app has not been rebuilt with the new icon.
+**Open / watch out:** People who already use the app also get Equal in one-note mode, because older saved settings have no `tun1`. A phone may keep the old home screen icon until Terzo is removed and added again.
+
 ## 2026-12-25 · aaronma02 · 51e658e
 **Changed:** (1) Octaves, twelfths and double octaves are now heard when they are in tune or played with vibrato. New `drift()` inside `Eng.analyze`: it follows the lower note's phase, takes it out of every partial, and checks whether the partials an upper string would share still move. Scores are averaged over readings of the same note, and an octave already showing needs less to stay. The old "heard moments ago" hold is now 1 s (was 3 s) and only used when `drift()` cannot run (lower note above about 1000 Hz). (2) With two graphs side by side, the right graph stops while only one note sounds and carries on when the second note returns (`rt`, `right`). Overlay still uses the shared history, and replay still shows real time.
 **Why:** An octave in tune showed as one note. Aaron asked for the right graph to stop during single notes, because its line was always broken up.
