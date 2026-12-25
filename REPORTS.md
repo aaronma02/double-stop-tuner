@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · mjayl0508 · b20efc6
+**Changed:** In stage mode the tempo no longer runs into the + button. It shrinks to fit the space, up to 1200, and − and + are narrower on phones (64px, was 88) so it stays large. Code: `index.html` (`.sgbpm`), `metronome.js` (`showTempo` sets `--d`, the number of digits).
+**Why:** At 390px wide, 100 touched the + button and 1200 ran 62px past its edge.
+**Tested:** Desktop Chromium at nine sizes, 320 to 1280px wide, upright and sideways, at 88, 100 and 1200 BPM: at least 11px clear on both sides. Not tested on a phone.
+**Open / watch out:** Needs container query units (Safari 16 or later); an older browser shows the tempo at ordinary text size. Separate and older: a metronome change made less than about 250 ms before the page closes or reloads is lost, because `save()` waits. One UI test run also found no saved metronome settings after a reload; it did not happen again in 8 more runs, and the cause is not known.
+
 ## 2026-12-25 · mjayl0508 · fe168d8
 **Changed:** In Paper white, the metronome's sounding beat is now blue instead of light grey: bars, subdivision squares, ring, the pendulum's downbeat and the downbeat screen flash, in stage mode too. The other presets look the same. Code: `index.html` (new `--now` colour, and a `greyfield` class set by the theme's `apply` when the panel colour is a grey), `metronome.js` (`flash`), `DESIGN.md`.
 **Why:** The grey beat looked switched off once Paper white became the default (572647e).
