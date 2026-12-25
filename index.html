@@ -955,9 +955,10 @@ const JUST=[[1,1],[16,15],[9,8],[6,5],[5,4],[4,3],[45,32],[3,2],[8,5],[5,3],[16,
 const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
-const S={aref:441,oct:4,tun:'pyth',key:0,inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph'};
+/* tun1 and tun: the tuning for one note and for two, each kept separately */
+const S={aref:441,oct:4,tun1:'eq',tun:'pyth',key:0,inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun:S.tun,key:S.key,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun1:S.tun1,tun:S.tun,key:S.key,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2}))}catch(e){}};
 const etF=m=>S.aref*2**((m-69)/12);
 const toMidi=f=>69+12*Math.log2(f/S.aref);
 
@@ -967,7 +968,7 @@ const toMidi=f=>69+12*Math.log2(f/S.aref);
    The key decides each note's spelling, and so which point on the line it is (lineOf). */
 const PF=1200*Math.log2(1.5)-700;
 const KEYS=[['C',0],['G',1],['D',2],['A',3],['E',4],['B',5],['F♯',6],['D♭',-5],['A♭',-4],['E♭',-3],['B♭',-2],['F',-1]];
-const pyth=()=>S.tun==='pyth';
+const tunK=()=>S.mode==='single'?'tun1':'tun',pyth=()=>S[tunK()]==='pyth';
 /* spelling: the key's own scale notes keep the key's spelling (E♯ in F♯ major); any other note takes the
    fewest accidentals, then the spelling nearest the key on the line of fifths, sharps in sharp keys on a tie */
 function lineOf(p){const t=S.key;let best=null;
@@ -1345,15 +1346,15 @@ const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$(
 function retune(){for(const[m,t]of tones)t.o.frequency.value=tgtF(m)}
 $('key').innerHTML=KEYS.map(([n,x])=>`<option value="${x}">${n}</option>`).join('');
 function showTun(){
- if(!['eq','pyth'].includes(S.tun))S.tun='eq';if(!KEYS.some(k=>k[1]===S.key))S.key=0;if(!Object.keys(OPEN).includes(S.inst))S.inst='violin';
+ for(const k of['tun1','tun'])if(!['eq','pyth'].includes(S[k]))S[k]='eq';if(!KEYS.some(k=>k[1]===S.key))S.key=0;if(!Object.keys(OPEN).includes(S.inst))S.inst='violin';
  $('tEq').setAttribute('aria-pressed',!pyth());$('tPy').setAttribute('aria-pressed',pyth());
  $('keyRow').hidden=$('instRow').hidden=!pyth();$('inst').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.inst));$('key').value=S.key;
- $('tunS').textContent=pyth()?'Pure fifths from A; double stops pure':'12 equal semitones';
+ $('tunS').textContent=(S.mode==='single'?'1 note: ':'2 notes: ')+(pyth()?S.mode==='single'?'pure fifths from A':'pure fifths from A, double stops pure':'12 equal semitones');
  $('tnL').textContent=pyth()?'Pythagorean · '+KEYS.find(k=>k[1]===S.key)[0]:'Equal';
  $('tnR').textContent='A = '+S.aref;
  retune();live=newCtx();if(take){buildRHist();take.last=-2}else{readLive(performance.now());render()}if(!msgT)msg('')}
-$('tEq').onclick=()=>{S.tun='eq';save();showTun()};
-$('tPy').onclick=()=>{S.tun='pyth';save();showTun()};
+$('tEq').onclick=()=>{S[tunK()]='eq';save();showTun()};
+$('tPy').onclick=()=>{S[tunK()]='pyth';save();showTun()};
 $('inst').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.inst=b.dataset.v;save();showTun()};
 $('key').onchange=e=>{S.key=+e.target.value;save();showTun()};
 $('aref').onchange=e=>setA(e.target.value);$('aDn').onclick=()=>setA(S.aref-1);$('aUp').onclick=()=>setA(S.aref+1);
@@ -1506,7 +1507,7 @@ function showMode(){
  $('m1').setAttribute('aria-pressed',S.mode==='single');$('m2').setAttribute('aria-pressed',S.mode==='double');
  document.querySelector('.app').classList.toggle('single',S.mode==='single');
  showLay()}
-const setMode=m=>{if(S.mode===m)return;S.mode=m;save();breakTraces();showMode();render()};
+const setMode=m=>{if(S.mode===m)return;S.mode=m;save();breakTraces();showMode();render();showTun()};
 $('m1').onclick=()=>setMode('single');$('m2').onclick=()=>setMode('double');
 function showTab(){
  if(!['tuner','metro'].includes(S.tab))S.tab='tuner';
