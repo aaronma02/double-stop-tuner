@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · c00396f
+**Changed:** A tutorial for someone's first visit: a welcome card, then seven cards that light up the real controls (1 / 2 switch, graphs, interval, note keys, record, settings, metronome). It can be skipped, and replayed from Settings. For new users the microphone question now comes after it. Code: `index.html` (`TOUR`, `trOpen`, `trPlace`, `trClose`; the `touring` flag holds back `startListen`).
+**Why:** Aaron asked for something that points new players to the features.
+**Tested:** Headless Chrome on Aaron's Mac at phone (320 and 390 wide), sideways phone, iPad and desktop sizes: every step, skip with Escape, replay from Settings, no microphone request before the end, and no tutorial for someone with saved settings. Not tested on a phone or in the iPhone app.
+**Open / watch out:** It shows by itself only when neither `tritone-tour` nor `dst` is in localStorage. A step whose control is hidden is left out, so if you rename or move a control, check the selectors in `TOUR`. On a sideways phone one card covers part of the graphs.
+
 ## 2026-12-25 · aaronma02 · f38ea74
 **Changed:** App Store preparation. New privacy policy page (`privacy.html`, served with the site), the listing text (`ios/APP_STORE.md`), and the iPhone app's ID is now `com.aaronma02.terzo` (was `com.aaronma02.tritone`). The README's octave section now describes the current detector. No change to the tuner or metronome.
 **Why:** Aaron is getting Terzo ready for the App Store. The app ID cannot change after the first upload, and Apple needs a public privacy policy link.
