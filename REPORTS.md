@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · 5fb39e4
+**Changed:** The Key setting is gone. Black keys have one name everywhere (C♯, E♭, F♯, A♭, B♭, the same as Tunable's default), with the other name small on the note keys. In Pythagorean the tuner accepts either version of a black key (C♯ and D♭ are 23.5¢ apart) and measures from the closer one. Code: `index.html` (`LINE`, `altC`, `pickName`, `noteOf`, `rings`; `KEYS`, `lineOf` and `spell` are removed). The Pythagorean ratio in the interval box now always uses the interval's usual spelling.
+**Why:** Most players would never set a key, and leaving it on C made a correct C♯ or G♯ played alone read about 23¢ sharp. The names follow a Tunable screen recording from a tester.
+**Tested:** The app's tuning code in Node: single notes in all 12 keys, 4,566 pure double stops on violin, viola and cello (31 are 2¢ off, all involving E♯ in F♯ major), 1,080 vibrato cases with no change of name, and the older double stop checks. Two older checks now differ on purpose: an F♯ alone 21.5¢ flat reads as an in-tune G♭. The real page in headless Chrome with synthetic notes, at 320, 390 and 820 wide. Not tested with a real instrument or in the iPhone app.
+**Open / watch out:** A black key alone and more than about 12¢ off toward its other version is measured from that one. The name on screen does not say which version was matched. The note keys play C♯, E♭, F♯, G♯ and B♭ in Pythagorean, so the key marked A♭ plays G♯. An old saved `key` in localStorage is ignored.
+
 ## 2026-12-25 · aaronma02 · c00396f
 **Changed:** A tutorial for someone's first visit: a welcome card, then seven cards that light up the real controls (1 / 2 switch, graphs, interval, note keys, record, settings, metronome). It can be skipped, and replayed from Settings. For new users the microphone question now comes after it. Code: `index.html` (`TOUR`, `trOpen`, `trPlace`, `trClose`; the `touring` flag holds back `startListen`).
 **Why:** Aaron asked for something that points new players to the features.
