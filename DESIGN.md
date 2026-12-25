@@ -116,7 +116,7 @@ Key characteristics:
 
 **The Stage Edition.** Stage mode reverses the page: OLED black (#000) ground, cream (#f3efe6) for ink and rules, pink for the tempo figure and the Play key. Blue and red lift to #4fb0ff and #ff6b73 so poly voices still read on black. It is the only dark surface, and it exists for one setting: playing on a dark stage.
 
-**The Voice Ink Rule.** Blue and red only ever mark a voice: note 1 and note 2 on the tuner, poly voices 2 and 3 on the metronome (voice 4 is pink). Nothing else may use them, except the pressed reference key, which is printed in blue.
+**The Voice Ink Rule.** Blue and red only ever mark a voice: note 1 and note 2 on the tuner, poly voices 2 and 3 on the metronome (voice 4 is pink). Nothing else may use them, except the pressed reference key, which is printed in blue, and, in themes whose panels are grey (Paper white), the metronome's sounding beat and downbeat flash (`--now`), because grey there reads as switched off.
 
 Red on paper measures 4.4:1, so it is used for large text only: note names and bold readouts of 22px or more.
 

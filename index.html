@@ -32,6 +32,7 @@ function apply(t){
   '--scrim':dark?'rgba(0,0,0,.6)':rgba(t.ink,.45)};
  const r=document.documentElement;for(const k in v)r.style.setProperty(k,v[k]);
  r.style.colorScheme=dark?'dark':'light';r.classList.toggle('dark',dark);
+ const fc=hex(t.field);r.classList.toggle('greyfield',Math.max(...fc)-Math.min(...fc)<40);
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.field}
 let cur=P.white;
 try{const s=JSON.parse(localStorage.getItem('tritone-theme')||'null');if(s&&KEYS.every(k=>/^#[0-9a-f]{6}$/i.test(s[k])))cur=s}catch(e){}
@@ -217,11 +218,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mcell[data-l="1"] i{height:24%}
 .mcell[data-l="0"] i{height:60%;background:none;border-style:dashed}
 .mcell .cn{font-size:12px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
-.mcell.now i{background:var(--pink);border-color:var(--pink)}
+/* the beat sounding now: the panel colour, or the theme's blue where the panels are grey and would look switched off */
+:root,.mstage{--now:var(--pink)}
+.greyfield,.greyfield .mstage{--now:var(--lo)}
+.mcell.now i{background:var(--now);border-color:var(--now)}
 .mcell.now[data-l="0"] i{background:none;border-color:var(--ink)}
 .orbs{display:flex;gap:2px;height:8px}
 .orbs em{flex:1;border:1.5px solid var(--ink);min-width:0}
-.orbs em.now{background:var(--pink);border-color:var(--pink)}
+.orbs em.now{background:var(--now);border-color:var(--now)}
 .mcells.mini .mcell{height:34px;max-width:none}
 .mcells.mini .mcell .cn{display:none}
 .mpolys:empty{display:none}
@@ -239,10 +243,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rseg[data-l="2"] .rarc{stroke-width:9}
 .rseg[data-l="1"] .rarc{stroke-width:3}
 .rseg[data-l="0"] .rarc{stroke-width:3;stroke-dasharray:4 5}
-.rseg.now .rarc{stroke:var(--pink)}
+.rseg.now .rarc{stroke:var(--now)}
 .rseg:focus{outline:none}.rseg:focus-visible .rhit{stroke:var(--tint)}
 .rtick{stroke:var(--ink);stroke-width:2}
-.rtick.now{stroke:var(--pink);stroke-width:5}
+.rtick.now{stroke:var(--now);stroke-width:5}
 .rpc{fill:none;stroke:var(--ink);stroke-width:1.5;stroke-dasharray:2 4}
 .rpd{fill:var(--lo);stroke:var(--ink);stroke-width:1}
 .rpd[data-v="1"]{fill:var(--hi)}.rpd[data-v="2"]{fill:var(--pink)}
@@ -257,7 +261,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .pscale{stroke:var(--ink);stroke-width:2}
 .prod{stroke:var(--ink);stroke-width:4}
 .pweight{fill:var(--ink)}
-.pweight.down.hit{fill:var(--pink);stroke:var(--ink);stroke-width:2}
+.pweight.down.hit{fill:var(--now);stroke:var(--ink);stroke-width:2}
 .ppivot{fill:var(--paper);stroke:var(--ink);stroke-width:3}
 /* tempo: the pink field */
 .mtempo{background:var(--grain),var(--pink);padding:10px 12px 12px;display:flex;flex-direction:column;gap:8px}

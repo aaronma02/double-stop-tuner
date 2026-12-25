@@ -1022,7 +1022,7 @@ function show(v){
  $('mPosL').textContent=v.cin?'count-in':v.fill?'fill':v.gap?'silent bar':'bar · beat';
  if(M.tr.mode!=='off')showTempo()}
 function flash(down){
- const f=$('mFlash'),cs=getComputedStyle(stageOn?$('mStage'):document.documentElement);f.style.transition='none';f.style.background=cs.getPropertyValue(down?'--pink':'--ink');f.style.opacity=M.flash.amt;
+ const f=$('mFlash'),cs=getComputedStyle(stageOn?$('mStage'):document.documentElement);f.style.transition='none';f.style.background=cs.getPropertyValue(down?'--now':'--ink');f.style.opacity=M.flash.amt;
  void f.offsetWidth;f.style.transition='opacity .16s ease-out';f.style.opacity=0}
 requestAnimationFrame(frame);
 
