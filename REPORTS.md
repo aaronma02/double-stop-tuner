@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · mjayl0508 · 008401c
+**Changed:** A metronome setting changed just before the page closes, reloads or goes to the background is now kept. Code: `metronome.js` (`saveNow`, `saveWaiting`, on `pagehide` and `visibilitychange`).
+**Why:** `save()` waits 250 ms, so a change made just before leaving was lost.
+**Tested:** Desktop Chromium: reloading, closing the tab and going to another page 0, 50, 150 and 300 ms after a change, three times each, plus a simulated switch to the background. Not tested on a phone or in the iPhone app.
+**Open / watch out:** The one test run where all saved metronome settings were missing (see b20efc6) is still unexplained.
+
 ## 2026-12-25 · mjayl0508 · b20efc6
 **Changed:** In stage mode the tempo no longer runs into the + button. It shrinks to fit the space, up to 1200, and − and + are narrower on phones (64px, was 88) so it stays large. Code: `index.html` (`.sgbpm`), `metronome.js` (`showTempo` sets `--d`, the number of digits).
 **Why:** At 390px wide, 100 touched the + button and 1200 ran 62px past its edge.
