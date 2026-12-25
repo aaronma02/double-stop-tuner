@@ -99,11 +99,11 @@ Key characteristics:
 - Heavy Archivo for anything read at a distance; small, letter-spaced uppercase labels for everything else.
 - 2px midnight rules and square corners in place of shadows and rounding.
 - Each pitch line is overprinted in two inks, slightly out of register.
-- Light by default (Riso). Players can switch to another preset or mix their own inks in Settings, including dark themes; the metronome's stage mode stays an OLED-black edition whatever the theme.
+- Light by default (Paper white). Players can switch to another preset or mix their own inks in Settings, including dark themes; the metronome's stage mode stays an OLED-black edition whatever the theme.
 
 ## Colors
 
-**Themes.** Riso, below, is the default and the reference. A theme is six inks: background (paper), text and lines (ink), secondary text (muted ink), panels (the field), note 1 and note 2. Everything else is derived, so any theme keeps the rules below. Text on a field uses whichever of ink or paper reads better on it; the halftone and key tints are note 1 at low alpha; scrims darken on dark backgrounds; trace overprints use multiply on light paper and screen on dark. Presets: Riso, Mint, Lemon, Sunset, Lilac, Paper white, Night, Forest, OLED. The editor warns when text, secondary text or a note ink has too little contrast on the background, or the two notes or the panels and background look alike.
+**Themes.** Paper white (white, near-black ink, light grey panels) is the default. Riso, below, is the reference the rules are written in. A theme is six inks: background (paper), text and lines (ink), secondary text (muted ink), panels (the field), note 1 and note 2. Everything else is derived, so any theme keeps the rules below. Text on a field uses whichever of ink or paper reads better on it; the halftone and key tints are note 1 at low alpha; scrims darken on dark backgrounds; trace overprints use multiply on light paper and screen on dark. Presets: Paper white, Riso, Mint, Lemon, Sunset, Lilac, Night, Forest, OLED. The editor warns when text, secondary text or a note ink has too little contrast on the background, or the two notes or the panels and background look alike.
 
 
 - **Paper** (#f3efe6) is the ground everywhere, with an SVG fractal-noise grain layered over it at low alpha.

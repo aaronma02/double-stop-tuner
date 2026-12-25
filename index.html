@@ -3,19 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#ff48b0">
+<meta name="theme-color" content="#dcdcdc">
 <title>Tritone</title>
 <script>
 /* colour themes: six inks the player picks; every other colour is derived from them.
    Runs before the first paint so a saved theme never flashes the default. */
 (()=>{
 const P={
+ white:{name:'Paper white',paper:'#ffffff',ink:'#111111',mute:'#555555',field:'#dcdcdc',lo:'#1f4fd1',hi:'#c4262e'},
  riso:{name:'Riso',paper:'#f3efe6',ink:'#1d1d4f',mute:'#4f4f7c',field:'#ff48b0',lo:'#006aa8',hi:'#d0303a'},
  mint:{name:'Mint',paper:'#eef4ee',ink:'#12352b',mute:'#46645a',field:'#6fe0a8',lo:'#1d63a8',hi:'#c23b22'},
  lemon:{name:'Lemon',paper:'#f7f4e8',ink:'#1b1b1b',mute:'#545454',field:'#ffe14d',lo:'#0058b0',hi:'#c8102e'},
  sunset:{name:'Sunset',paper:'#fbf0e4',ink:'#3a1a10',mute:'#6b4636',field:'#ff8f4f',lo:'#1f6390',hi:'#b3261e'},
  lilac:{name:'Lilac',paper:'#f4f1f8',ink:'#2a1840',mute:'#5c4a73',field:'#c9a7ff',lo:'#00708a',hi:'#c2185b'},
- white:{name:'Paper white',paper:'#ffffff',ink:'#111111',mute:'#555555',field:'#dcdcdc',lo:'#1f4fd1',hi:'#c4262e'},
  night:{name:'Night',paper:'#15152e',ink:'#f3efe6',mute:'#b5b2c8',field:'#ff48b0',lo:'#5ab4ff',hi:'#ff6b73'},
  forest:{name:'Forest',paper:'#0f1f19',ink:'#e6efe9',mute:'#9fb5aa',field:'#7ee0b0',lo:'#6cb8ff',hi:'#ff8a65'},
  oled:{name:'OLED',paper:'#000000',ink:'#ececec',mute:'#9a9a9a',field:'#ffd23f',lo:'#4fc3f7',hi:'#ff6e6e'}};
@@ -33,7 +33,7 @@ function apply(t){
  const r=document.documentElement;for(const k in v)r.style.setProperty(k,v[k]);
  r.style.colorScheme=dark?'dark':'light';r.classList.toggle('dark',dark);
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.field}
-let cur=P.riso;
+let cur=P.white;
 try{const s=JSON.parse(localStorage.getItem('tritone-theme')||'null');if(s&&KEYS.every(k=>/^#[0-9a-f]{6}$/i.test(s[k])))cur=s}catch(e){}
 apply(cur);
 window.TritoneTheme={P,KEYS,con,lum,get cur(){return cur},get dark(){return lum(cur.paper)<.18},
@@ -44,12 +44,12 @@ window.TritoneTheme={P,KEYS,con,lum,get cur(){return cur},get dark(){return lum(
 <style>
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
-/* riso practice log: a limited ink set on cream stock */
+/* riso practice log: a limited ink set; these match the default theme, Paper white */
 :root{color-scheme:light;
- --paper:#f3efe6;--ink:#1d1d4f;--mute:#4f4f7c;--pink:#ff48b0;
- --lo:#006aa8;--hi:#d0303a;--lo2:#ff48b0;--hi2:#006aa8;
- --tint:rgba(0,120,191,.14);--rule:2px solid var(--ink);
- --screen:rgba(0,120,191,.18);--onf:#1d1d4f;--offf:#f3efe6;--okc:#006aa8;--onlo:#fff;--scrim:rgba(29,29,79,.45);
+ --paper:#ffffff;--ink:#111111;--mute:#555555;--pink:#dcdcdc;
+ --lo:#1f4fd1;--hi:#c4262e;--lo2:#dcdcdc;--hi2:#1f4fd1;
+ --tint:rgba(31,79,209,.14);--rule:2px solid var(--ink);
+ --screen:rgba(31,79,209,.18);--onf:#111111;--offf:#ffffff;--okc:#1f4fd1;--onlo:#fff;--scrim:rgba(17,17,17,.45);
  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .3 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -679,14 +679,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <div class="seg wseg" role="group" aria-label="Layout for two notes" id="lay2"><button data-v="graph">Graphs</button><button data-v="overlay">Overlay</button><button data-v="needle">Needles</button><button data-v="slider">Sliders</button></div></div>
  <div class="row"><div><div class="lbl">Recording</div></div>
   <div class="seg rlseg" role="group" aria-label="Recording length" id="rlen"><button data-v="10" aria-pressed="false">10 s</button><button data-v="20" aria-pressed="true">20 s</button><button data-v="30" aria-pressed="false">30 s</button></div></div>
- <div class="row"><div><div class="lbl">Theme</div><div class="sub" id="thS">Riso</div></div>
+ <div class="row"><div><div class="lbl">Theme</div><div class="sub" id="thS">Paper white</div></div>
   <button class="tbtn" id="thEdit" aria-expanded="false" aria-controls="theme">Change</button></div>
  <div class="theme" id="theme" hidden>
   <div class="tpre" id="thPre" role="group" aria-label="Preset themes"></div>
   <p class="tw" id="thWarn" role="status"></p>
   <details class="tdet"><summary>Your own colours</summary>
    <div class="tcols" id="thCols"></div>
-   <button class="tbtn" id="thReset">Reset to Riso</button>
+   <button class="tbtn" id="thReset">Reset to Paper white</button>
   </details>
  </div>
 </div>
@@ -1355,7 +1355,7 @@ function themeUI(){const t=TH.cur;
 $('thEdit').onclick=()=>{const o=$('theme').hidden;$('theme').hidden=!o;$('thEdit').setAttribute('aria-expanded',o);$('thEdit').textContent=o?'Done':'Change';if(o)themeUI()};
 $('thPre').onclick=e=>{const b=e.target.closest('.tp');if(!b)return;TH.set({...TH.P[b.dataset.k]});themeUI()};
 $('thCols').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;TH.set({...TH.cur,[k]:e.target.value,name:'Custom'});themeUI()});
-$('thReset').onclick=()=>{TH.set({...TH.P.riso});themeUI()};
+$('thReset').onclick=()=>{TH.set({...TH.P.white});themeUI()};
 $('thS').textContent=TH.cur.name||'Custom';
 
 /* ---------- main loop ---------- */
