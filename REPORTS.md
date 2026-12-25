@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · f38ea74
+**Changed:** App Store preparation. New privacy policy page (`privacy.html`, served with the site), the listing text (`ios/APP_STORE.md`), and the iPhone app's ID is now `com.aaronma02.terzo` (was `com.aaronma02.tritone`). The README's octave section now describes the current detector. No change to the tuner or metronome.
+**Why:** Aaron is getting Terzo ready for the App Store. The app ID cannot change after the first upload, and Apple needs a public privacy policy link.
+**Tested:** A Release build for the simulator succeeds with the new ID and opens on iPhone 18 Pro Max and iPad Pro 13-inch. The listing text is within Apple's length limits. Not tested on a real device, and nothing has been uploaded to Apple.
+**Open / watch out:** Keep `privacy.html` true: if the app ever sends or collects anything, change it and the App Store privacy answers. The listing leaves out vibration and MIDI pedals because they probably do not work in the iPhone app. Seen in the simulator: an octave's upper line is jumpy with the new check, and the "Pythagorean" label in the interval box is cut off. Installs under the old ID stay as a separate app. The Apple team ID is still kept out of commits.
+
 ## 2026-12-25 · aaronma02 · 67d4309
 **Changed:** (1) One-note and two-note mode now each keep their own tuning: one note starts on equal temperament, two notes still start on Pythagorean. New setting `S.tun1` beside `S.tun`; `tunK()` picks the one for the current mode, and Settings says which mode it is changing. Key and instrument are still shared. (2) New logo: the same uneven perfect fifth with thinner waves, a thin black centre line, and the graph's dots between the line and each wave (`assets/icon-180.png` and the iPhone `AppIcon.png`).
 **Why:** Aaron asked for both: Tunable starts on equal temperament for one note, and the logo should look like the tuner itself.
