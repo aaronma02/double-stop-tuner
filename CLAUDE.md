@@ -1,4 +1,4 @@
-# Working on Tritone
+# Working on Terzo
 
 Two people work on this repo, each with their own Claude: aaronma02 and mjayl0508. [REPORTS.md](REPORTS.md) is how the two Claudes keep each other informed.
 

@@ -1,6 +1,6 @@
-# Tritone
+# Terzo
 
-Tritone is a polyphonic tuner and a metronome for string players. The tuner tunes single notes and two strings at once (double stops), and shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
+Terzo is a polyphonic tuner and a metronome for string players. The tuner tunes single notes and two strings at once (double stops), and shows how far the interval between them is from pure and from equal temperament, along with the beat rate.
 
 - Detects any one or two notes, open or fingered, on any instrument, from about E1 (41 Hz) to C7 (2.1 kHz). There's no instrument to pick. A 1 / 2 switch tells it whether to expect a single note or a double stop, so it never has to guess.
 - Each note gets its own scrolling pitch graph (newest at the top, in tune at the centre line) and its own color.

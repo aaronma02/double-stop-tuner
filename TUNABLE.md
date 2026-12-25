@@ -1,12 +1,12 @@
 # Tunable: research notes
 
-Tunable (by AffinityBlue, the makers of NodeBeat) is the monophonic tuner Aaron uses as the model for how Tritone should look and behave. These notes come from its official guide at https://tunable.pages.dev/guide/ (the Tuner, Tone Generator, and Sessions & Recordings sections, read 2026-12-19), its App Store listing (https://apps.apple.com/app/id608540795), and Aaron's screen recording of the app. It costs $7.99 on iOS and also runs on Android.
+Tunable (by AffinityBlue, the makers of NodeBeat) is the monophonic tuner Aaron uses as the model for how Terzo should look and behave. These notes come from its official guide at https://tunable.pages.dev/guide/ (the Tuner, Tone Generator, and Sessions & Recordings sections, read 2026-12-19), its App Store listing (https://apps.apple.com/app/id608540795), and Aaron's screen recording of the app. It costs $7.99 on iOS and also runs on Android.
 
 ## Tuner screen
 - A big note name with its octave and a cents reading. The needle is horizontal by default (flat left, sharp right); a vertical option puts sharp at the top.
 - A green in-tune zone, its width set by Skill Level: Beginner ±10¢, Intermediate ±6¢ (default), Advanced ±2¢.
 - A pitch-history line covering "the last few seconds". The Tuning History Length slider runs 40–500, default 200, with no unit given.
-- Line style: Connected (default), Per Note, None. Connected is the unbroken line Aaron asked Tritone to copy.
+- Line style: Connected (default), Per Note, None. Connected is the unbroken line Aaron asked Terzo to copy.
 - Cents Range: Full (±50¢) or Fixed (zoomed to the Skill Level band).
 - An optional volume bar showing microphone level.
 - From Aaron's recording, not the docs: the in-tune band brightens and widens while the note holds in tune, and the graph stops when nothing is playing.
@@ -27,7 +27,7 @@ Tunable (by AffinityBlue, the makers of NodeBeat) is the monophonic tuner Aaron 
 - Vibrato Width (Advanced level only): ignores pitch swings up to the set width.
 
 ## Tone generator
-- A piano keyboard or a hexagon grid (Tritone's note pad copies the hexagon layout).
+- A piano keyboard or a hexagon grid (Terzo's note pad copies the hexagon layout).
 - Sustain holds up to 6 notes at once.
 - Waveforms: square (iOS default), triangle (Android default), sine, saw. There's also a volume control and automatic octave rounding.
 
@@ -41,7 +41,7 @@ Tunable (by AffinityBlue, the makers of NodeBeat) is the monophonic tuner Aaron 
 ## Not in the docs
 How pitch detection works, latency, frequency range, any confidence test, the exact time the graph covers, and the in-tune animation.
 
-## Ideas for Tritone
+## Ideas for Terzo
 1. A microphone sensitivity setting, on top of the sharp-partials check, for rooms where steady hum still gets through.
 2. A Line style option (Connected or Per Note).
 3. Response speed and vibrato width settings, for vibrato players.

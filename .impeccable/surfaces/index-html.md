@@ -5,7 +5,7 @@ primary_target: "index.html"
 related_targets: []
 ---
 
-# Surface brief: Tritone tuner screen (index.html)
+# Surface brief: Terzo tuner screen (index.html)
 
 ## Scope
 Redesign of the whole tuner screen and its settings sheet. Mockup round first: three user-pinned directions, one to be chosen before the build.
@@ -38,7 +38,7 @@ Roll: SEED REFERENCE seed:00f545280005f352, assigned index 5.
 Grounded list (string players' world, by resonance): 1 Henle urtext cover, 2 luthier's maker label, 3 Chladni plates, 4 string-envelope silk windings, 5 velvet violin case lining (assigned), 6 orchestra pit stand lights, 7 riso-printed practice log.
 Challengers: metro typographic tiles (competitive), labanotation score (competitive), Saville pulsar sleeve (competitive), character goods catalog (declined: audience), boarding pass and gate board (declined: both axes), Ikeda datamatics (declined: both axes; raise kept: strict black-white data density for numerals).
 User-pinned: "anime", "sketchbook", "modern".
-Round shown on the Tritone UI drafts canvas (decision page is unreachable from the cloud session).
+Round shown on the Terzo UI drafts canvas (decision page is unreachable from the cloud session).
 
 ## Round 3 (14 directions)
 User asked for more after round 2 (recorded as a re-roll); asked for Japan-, China- and Korea-inspired directions.

@@ -1,4 +1,4 @@
-/* Tritone metronome.
+/* Terzo metronome.
    Every click is scheduled on the audio clock (AudioContext.currentTime) by a lookahead
    scheduler: a worker timer wakes every 25 ms and queues whatever falls in the next 150 ms
    (1.2 s while the page is hidden). Event times are computed, never accumulated from timers,
@@ -222,7 +222,7 @@ async function start(opt={}){
  timerOn();tick();
  setPlaying(true);
  wake(true);
- if('mediaSession'in navigator){try{navigator.mediaSession.metadata=new MediaMetadata({title:'Metronome',artist:'Tritone'});navigator.mediaSession.playbackState='playing'}catch(e){}}
+ lockPlayer('playing');
 }
 function hardStop(){
  timerOff();const now=ctx?ctx.currentTime:0;
@@ -230,7 +230,7 @@ function hardStop(){
  T=null}
 function stop(msg){
  const was=!!T,calib=T&&T.calib;hardStop();setPlaying(false);wake(false);
- if('mediaSession'in navigator)try{navigator.mediaSession.playbackState='paused'}catch(e){}
+ lockPlayer(was&&document.hidden?'paused':'none');
  if(calib&&calib.done)calib.done(false);
  status(msg||'');
  if(was&&!calib)finishTaps(msg);
@@ -356,10 +356,13 @@ function play(ch,v,t,gain,word){
 /* ---------- interruptions, background, screen ---------- */
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)
  navigator.mediaDevices.addEventListener('devicechange',()=>{if(T&&!T.calib)stop('Stopped: the audio output changed. Tap Play to carry on.')});
-if('mediaSession'in navigator){try{
- navigator.mediaSession.setActionHandler('play',()=>start());
- navigator.mediaSession.setActionHandler('pause',()=>stop());
- navigator.mediaSession.setActionHandler('stop',()=>stop())}catch(e){}}
+/* the lock screen player belongs to a playing metronome only: with handlers set all the time, iOS shows it for the
+   tuner too. Stopped from the lock screen, it stays so Play works there, and goes when the page is next seen. */
+function lockPlayer(state){
+ if(!('mediaSession'in navigator))return;const ms=navigator.mediaSession,on=state!=='none';
+ try{ms.metadata=on?new MediaMetadata({title:'Metronome',artist:'Terzo',artwork:[{src:'assets/icon-180.png',sizes:'180x180',type:'image/png'}]}):null;ms.playbackState=state;
+  ms.setActionHandler('play',on?()=>start():null);ms.setActionHandler('pause',on?()=>stop():null);ms.setActionHandler('stop',on?()=>stop():null)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)lockPlayer('none')});
 let lock=null;
 async function wake(on){
  try{if(on&&(M.wake||stageOn)&&navigator.wakeLock&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}

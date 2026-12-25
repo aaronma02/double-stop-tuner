@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "generatedAt": "2026-12-19T03:54:47Z",
-  "title": "Design System: Tritone",
+  "title": "Design System: Terzo",
   "extensions": {
     "colorMeta": {
       "paper": {
@@ -130,7 +130,7 @@
       },
       "wordmark": {
         "displayName": "Wordmark",
-        "purpose": "TRITONE in the masthead."
+        "purpose": "TERZO in the masthead."
       },
       "readout": {
         "displayName": "Readout",
@@ -280,7 +280,7 @@
   ],
   "narrative": {
     "northStar": "The riso practice log",
-    "overview": "**North star: the riso practice log.** Tritone looks like a riso-printed zine: a few flat inks on cream stock, a little paper grain, halftone fields, square corners, and fluorescent pink panels. The world supplies type, palette and one signature move. The layout stays a plain, standard tool, because players read it in glances from a music stand with both hands on the instrument.",
+    "overview": "**North star: the riso practice log.** Terzo looks like a riso-printed zine: a few flat inks on cream stock, a little paper grain, halftone fields, square corners, and fluorescent pink panels. The world supplies type, palette and one signature move. The layout stays a plain, standard tool, because players read it in glances from a music stand with both hands on the instrument.",
     "keyCharacteristics": [
       "A limited ink set: midnight, blue, red and fluorescent pink on cream.",
       "Heavy Archivo for anything read at a distance; small, letter-spaced uppercase labels for everything else.",

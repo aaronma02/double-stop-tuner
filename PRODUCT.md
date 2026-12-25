@@ -10,10 +10,10 @@ web
 String players at every level: students learning to tune double stops and hear pure intervals, advanced amateurs and professionals who care about pure versus equal intervals and beat rates, teachers showing a student what is out during a lesson, and ensembles (quartets, orchestra sections) checking intonation together. The job is the same for all of them: play one or two notes, see at a glance which note is off and by how much, and hear or see how far the interval is from pure.
 
 ## Product Purpose
-Tritone is a polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops), names the interval between them, and shows how far that interval is from pure and from the selected tuning, along with its beat rate. Success is a player fixing a double stop faster than they could by ear alone, and learning to hear pure intervals in the process.
+Terzo is a polyphonic tuner for stringed instruments. It tunes single notes and two strings at once (double stops), names the interval between them, and shows how far that interval is from pure and from the selected tuning, along with its beat rate. Success is a player fixing a double stop faster than they could by ear alone, and learning to hear pure intervals in the process.
 
 ## Positioning
-Most tuners hear one note. Tritone hears two at once, open or fingered, on any instrument with no instrument to pick, and tells the player about the interval between them, not only each note. It also finds octaves, twelfths and double octaves, where one note's partials hide inside the other's.
+Most tuners hear one note. Terzo hears two at once, open or fingered, on any instrument with no instrument to pick, and tells the player about the interval between them, not only each note. It also finds octaves, twelfths and double octaves, where one note's partials hide inside the other's.
 
 ## Operating Context
 Used while playing, so both hands are busy and the screen is read at a distance. It is open on a phone or tablet on a music stand, or on a laptop or desktop nearby; no single device dominates, so every layout has to work well. Used in practice rooms, lessons and rehearsals, alone or with others.
@@ -33,7 +33,7 @@ Used while playing, so both hands are busy and the screen is read at a distance.
 - The microphone needs a secure page (https or a local file); GitHub Pages hosting works.
 
 ## Brand Commitments
-Name: Tritone, shown as the wordmark "Tritone." with a full stop.
+Name: Terzo ("Terzo — Double Stop Tuner & Metronome" in full; before 2026-12-24 it was Tritone, and code names and storage keys still say so), from Tartini's *terzo suono*, the third tone of a pure double stop. Shown as the wordmark "Terzo." with a full stop.
 
 ## Evidence on Hand
 README.md describes the product. No testimonials, user numbers or press exist; do not invent any.

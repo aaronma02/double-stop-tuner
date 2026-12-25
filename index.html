@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#dcdcdc">
-<title>Tritone</title>
+<title>Terzo — Double Stop Tuner &amp; Metronome</title>
+<link rel="icon" type="image/png" href="assets/icon-180.png">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Terzo">
 <script>
 /* colour themes: six inks the player picks; every other colour is derived from them.
    Runs before the first paint so a saved theme never flashes the default. */
@@ -41,8 +44,9 @@ window.TritoneTheme={P,KEYS,con,lum,get cur(){return cur},get dark(){return lum(
  set(t){cur=t;apply(t);try{localStorage.setItem('tritone-theme',JSON.stringify(t))}catch(e){}}};
 })();
 </script>
-<meta name="description" content="Tritone is a polyphonic tuner for stringed instruments. It tunes single notes and any two notes at once (double stops), including octaves, graphs each note's pitch over time, and shows how pure the interval is.">
+<meta name="description" content="Terzo is a polyphonic tuner for stringed instruments. It tunes single notes and any two notes at once (double stops), including octaves, graphs each note's pitch over time, and shows how pure the interval is.">
 <style>
+html{touch-action:pan-x pan-y}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* riso practice log: a limited ink set; these match the default theme, Paper white */
@@ -628,7 +632,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <body>
 <div class="app">
  <header class="top">
-  <h1>Tritone</h1><div class="st" id="msg" role="status"></div>
+  <h1>Terzo</h1><div class="st" id="msg" role="status"></div>
   <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <button class="ib rec" id="rec" aria-pressed="false" aria-label="Record"><svg viewBox="0 0 24 24" id="recI" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg></button>
  </header>
@@ -1014,6 +1018,14 @@ addEventListener('pointerdown',e=>{if(take||rec||S.tab!=='tuner'||(e.target.clos
  if(!running)startListen();else if(ac.state!=='running')ac.resume().then(()=>{if(msgT==='Tap anywhere to start listening')msg('')})},true);
 /* reference tones from the pad */
 const tones=new Map();let sustain=false;
+/* a locked phone or a hidden page: pause the audio unless something is meant to be heard or recorded, so the tuner
+   does not sit on the lock screen as a media player; wake it again on return */
+document.addEventListener('visibilitychange',()=>{
+ if(!ac)return;const mt=window.TritoneMetro;
+ if(document.hidden){if(!rec&&!rp.playing&&!tones.size&&!(mt&&(mt.running||mt.micOpen)))ac.suspend().catch(()=>{})}
+ else if(running&&ac.state!=='running')ac.resume().catch(()=>{})});
+/* no pinch zoom: Safari on iPhone ignores the viewport tag's user-scalable */
+document.addEventListener('gesturestart',e=>e.preventDefault());
 function toneOn(m){
  ensureCtx();if(tones.has(m))return;
  const o=ac.createOscillator(),g=ac.createGain(),re=new Float32Array(6),im=new Float32Array(6);
@@ -1327,7 +1339,7 @@ function wav(b){const d=b.getChannelData(0),n=d.length,sr=b.sampleRate,v=new Dat
  for(let i=0;i<n;i++){const x=Math.max(-1,Math.min(1,d[i]));v.setInt16(44+i*2,x<0?x*32768:x*32767,true)}
  return new Blob([v],{type:'audio/wav'})}
 $('rSave').onclick=()=>{if(!take)return;const a=document.createElement('a'),u=URL.createObjectURL(wav(take.buf)),t=new Date(),z=x=>String(x).padStart(2,'0');
- a.href=u;a.download=`tritone-${t.getFullYear()}${z(t.getMonth()+1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}.wav`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
+ a.href=u;a.download=`terzo-${t.getFullYear()}${z(t.getMonth()+1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}.wav`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)};
 /* tolerance and layouts */
 const LAYS={lay1:['graph','needle','slider'],lay2:['graph','overlay','needle','slider']};
 function showLay(){
