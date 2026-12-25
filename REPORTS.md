@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-24 · aaronma02 · 0e7d76e
+**Changed:** In Pythagorean tuning, a note whose centre moved to fit one double stop keeps that centre in the next one. In G+E then E+B (the opening of the Elgar cello concerto), the E stays 21.5 cents low and so the B is judged low too. New setting: Instrument (Violin, Viola, Cello; starts on Violin; hidden in Equal), which decides which notes count as open strings. Code: `index.html` (`readPair` now takes a memory from `newCtx()` and a time in ms; `readLive`, `liveRd`, `OPEN`, `S.inst`; `buildRHist` keeps each frame's reading in `f.rd`).
+**Why:** Aaron pointed out that E+B put the E back on its usual centre, so a correctly low E read 21.5 cents flat. The cello's open strings were also missing, and its open A3 is a fingered note on violin and viola, so the tuner cannot tell by pitch alone.
+**Tested:** 50 checks of `readPair` in Node, and the page in headless Chrome with synthetic tones: the Elgar chords live and in a recording, and thirds and sixths under A3 on Violin and Cello. Saved setting and layout at 320px wide. Not tested on a phone, in the iPhone app or with a real instrument.
+**Open / watch out:** The anchor is the open string, then a note shared with a double stop in the last second, then the lower note. Double stops with no shared note still start from the lower note's usual centre. A carried centre is dropped if it would move the other note more than about a comma. Call `readPair` once per reading, in time order, because it updates its memory; `render` uses the stored result. Only two notes are read at a time, and one test still showed the E about 29 cents flat 0.7 s after a chord change, as before this change.
+
 ## 2026-12-24 · aaronma02 · 9ea2a95
 **Changed:** New icon for the website and the iPhone app: a blue and a red wave crossing, solid colours, no gaps, on white. It replaces the pink and blue T. Files: `assets/icon-180.png` and `AppIcon.png` in `ios/Tritone/Assets.xcassets/AppIcon.appiconset/`.
 **Why:** Aaron picked it from a set of drafts. It is based on a perfect fifth (three waves against two), with uneven heights, in the Paper white theme's blue `#1f4fd1` and red `#c4262e`.
