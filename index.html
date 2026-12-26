@@ -79,19 +79,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 
 /* readouts */
 .heads{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.head{padding:10px 14px 6px;display:flex;flex-direction:column;gap:4px;--col:var(--lo)}
+.head{padding:8px 14px 5px;display:flex;flex-direction:column;gap:4px;--col:var(--lo)}
 .head+.head{--col:var(--hi)}
-.nn{display:flex;align-items:flex-end;font:800 clamp(56px,min(16vw,9dvh),96px)/.9 Archivo,sans-serif;letter-spacing:-.04em;color:var(--col);min-height:.9em}
+.nn{display:flex;align-items:flex-end;font:800 clamp(58px,min(19vw,10.5dvh),108px)/.9 Archivo,sans-serif;letter-spacing:-.04em;color:var(--col);min-height:.9em}
 .nn .ac{font-size:.5em;align-self:flex-start;margin-top:.04em}
 .nn sub{font-size:.36em;margin:0 0 .06em 3px;line-height:1;color:var(--ink);letter-spacing:0}
 .head:not(.on) .nn{color:var(--mute)}
 .head:not(.on) .nn .l{font-size:.6em;line-height:1.5}
-.nums{display:flex;gap:14px;margin-top:6px}
-.nums div{display:flex;flex-direction:column}
-.nums .ar{font:800 44px/1 Archivo,sans-serif;color:var(--col);min-width:1em;justify-content:center}
-.nums b{font:800 22px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nums span{font-size:11px;text-transform:uppercase;letter-spacing:.1em;margin-top:4px}
+/* small, one line: the letter is what you read from the stand */
+.nums{display:flex;gap:12px;margin-top:3px;position:relative;align-self:flex-start;white-space:nowrap}
+.nums div{display:flex;align-items:baseline;gap:4px}
+/* the arrow never takes part in the layout, so nothing moves when it appears */
+.nums .ar{position:absolute;left:calc(100% + 12px);bottom:0;font:800 44px/1 Archivo,sans-serif;color:var(--col)}
+.nums b{font:800 16px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums span{font-size:11px}
 .head.ok .nums .c b{color:var(--col)}
+/* two notes on a phone: the arrow sits beside the letter */
+@media (max-width:599px){.app:not(.single) .head{position:relative}.app:not(.single) .nums{position:static}.app:not(.single) .nums .ar{left:auto;right:12px;bottom:auto;top:12px}}
+@media (max-width:374px){.nums{gap:6px}.nums div{gap:2px}.nums b{font-size:14px}.nums span{font-size:10px}}
+@media (min-width:600px){.nums b{font-size:20px}.nums span{font-size:13px}}
 .head:not(.on) .nums b{color:var(--mute)}
 
 /* graphs: halftone fields ruled in midnight */
@@ -145,7 +151,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 @media (max-width:599px){.ival{padding:8px 14px;gap:4px 8px}}
 @media (max-width:374px){.ival .k{letter-spacing:-.02em}}
-@media (max-height:620px) and (max-width:899px){.nn{font-size:48px}.key,.oct,.sus{height:44px}.pad{padding-top:8px}}
+@media (max-height:620px) and (max-width:899px){.nn{font-size:54px}.key,.oct,.sus{height:44px}.pad{padding-top:8px}}
 /* short landscape (phones on a stand sideways): readouts and graphs left, interval and pad right */
 @media (max-height:560px) and (min-width:600px){
  .app{grid-template-columns:minmax(0,1fr) minmax(280px,40%);grid-template-rows:auto auto auto minmax(0,1fr)}
@@ -153,7 +159,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .tabs{grid-column:1/-1}
  .heads{grid-column:1;grid-row:3}
  .head{padding:6px 14px 2px;flex-direction:row;align-items:flex-end;gap:12px}
- .nn{font-size:44px}.nums{margin-top:0;gap:4px 12px;flex-wrap:wrap}.nums b{font-size:20px}
+ .nn{font-size:62px}.nums{margin:0 0 4px;gap:5px;flex-direction:column;align-self:flex-end}.nums b{font-size:16px}.nums span{font-size:11px}
+ .app:not(.single) .nums .ar{left:0;bottom:calc(100% + 2px)}
  .graphs{grid-column:1;grid-row:4;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
  .ival{grid-column:2;grid-row:3;margin:8px 12px 0 0;padding:8px 12px;column-gap:8px}.ival .k{letter-spacing:0}
  #iName{font-size:18px}
@@ -179,12 +186,19 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .single .heads,.single .graphs{grid-template-columns:minmax(0,1fr)}
 @media (min-width:900px){.single .heads{grid-column:1/-1}}
 @media (max-height:560px) and (min-width:600px){.single .pad,.single .rbar{grid-row:3/5}}
+/* the metronome from the tuner tab: play or stop, with its tempo; it blinks on each beat */
+.qmet{height:44px;padding:0 10px;border:var(--rule);display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.qmet svg{width:18px;height:18px;flex:none}
+.qmet[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.qmet.now{background:var(--now);border-color:var(--now)}
 .metro{display:none}
-.tab-metro .heads,.tab-metro .graphs,.tab-metro .ival,.tab-metro .pad,.tab-metro .mode,.tab-metro #gear,.tab-metro #rec,.tab-metro #msg,.tab-metro .rbar{display:none!important}
+.tab-metro .heads,.tab-metro .graphs,.tab-metro .ival,.tab-metro .pad,.tab-metro .mode,.tab-metro .qmet,.tab-metro #rec,.tab-metro #msg,.tab-metro .rbar{display:none!important}
 .tab-metro{grid-template-rows:auto auto minmax(0,1fr)!important}
 .tab-metro .tabs{padding-bottom:6px;border-bottom:var(--rule)}
 .tab-metro .metro{display:block;grid-column:1/-1;grid-row:3;min-height:0}
-@media (max-width:380px){.mode .ml{display:none}.tab{padding:0 10px}}
+.tab-metro #gear{margin-left:auto}
+@media (max-width:520px){.mode .ml{display:none}.tab{padding:0 9px;font-size:12px;letter-spacing:.03em}.mode .seg button{min-width:40px;padding:0 8px}.qmet{padding:0 8px;gap:4px;font-size:14px}}
+@media (max-width:359px){.qmet b{display:none}.qmet{padding:0 11px}.tab{padding:0 6px}}
 
 /* metronome: one glanceable screen (tools, beat, tempo, rhythm strip, transport);
    quick sheets and drawers hold the rest. The tempo stays the pink field. */
@@ -196,44 +210,51 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .metro input::-webkit-inner-spin-button,.metro input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .metro input[type=range]{width:100%;height:32px;margin:0;accent-color:var(--ink)}
 .metro input[type=range]:disabled{opacity:.35}
-.mview{min-height:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(150px,1fr) auto auto auto;gap:10px;padding:8px 12px 0;max-width:1180px;margin:0 auto;box-sizing:border-box}
+.mview{min-height:100%;height:100%;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(150px,1fr) auto auto auto;gap:10px;padding:8px 12px 0;max-width:1180px;margin:0 auto;box-sizing:border-box}
 .ico{width:22px;height:22px;flex:none}
-/* tool bar */
 .mbar{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:var(--rule)}
-.mbar button{height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;font-size:11px;letter-spacing:.08em;text-transform:uppercase;position:relative}
-.mbar button+button{border-left:var(--rule)}
-.mbar button:active{background:var(--ink);color:var(--paper)}
-.mbar button.lit::after{content:"";position:absolute;top:6px;right:8px;width:8px;height:8px;background:var(--pink);outline:2px solid var(--ink)}
 /* beat display */
 .mvis{border:var(--rule);display:flex;flex-direction:column;min-height:0;padding:8px 10px 8px;overflow:hidden}
-.mvhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.mvhead>b{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums}
-.mvhead>.mk{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mvhead .seg.mseg{margin-left:auto}
-.mvhead .seg.mseg button{height:36px;font-size:12px;padding:0 10px}
 .mvbody{flex:1;min-height:0;display:flex;align-items:stretch;justify-content:center;padding-top:8px}
-.mhint{margin:6px 0 0;font-size:12px;color:var(--mute)}
+.mmodes{display:grid;grid-template-columns:repeat(auto-fit,minmax(68px,1fr));gap:8px}
+.mmodes button{height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;border:var(--rule);color:var(--ink);font-size:13px;font-weight:800}
+.mmodes button[hidden]{display:none}
+#sigN:empty{display:none}
+.mmodes button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+/* the long bar: lights on each click, or a marker swings across it */
+.mbeat{position:relative;flex:none;display:block;width:100%;height:44px;margin-top:8px;border:var(--rule);overflow:hidden;touch-action:manipulation}
+.mbeat::before{content:"";position:absolute;inset:0;background:var(--ink);opacity:.1}
+.mbeat i{position:absolute;top:0;bottom:0;left:0}
+.mbeat .bf{right:0;background:var(--bc);opacity:0}
+.mbeat .bp{width:15%;background:var(--ink);display:none}
+.mbeat.pend .bp{display:block}
+.mbeat[data-l="1"] .bp,.mbeat[data-l="2"] .bp,.mbeat[data-l="3"] .bp{background:var(--bc)}
 .vbars{flex:1;display:flex;flex-direction:column;min-width:0;min-height:0}
-.vbars>.mcells{flex:1;min-height:88px;max-height:320px;align-content:stretch;justify-content:center}
+.vbars>.mcells{flex:1;min-height:88px;align-content:stretch;justify-content:space-evenly}
+.vbars>.mcells:has(>.mcell:nth-child(7)){justify-content:center}
 .mcells{display:flex;flex-wrap:wrap;gap:4px}
-.mcell{flex:1 1 0;min-width:26px;max-width:128px;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:5px;touch-action:manipulation}
+.mcell{flex:1 1 0;min-width:16px;max-width:56px;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:5px;touch-action:manipulation}
 .mcell.gs{margin-left:8px}
-.mcell i{display:block;align-self:end;border:2px solid var(--ink);background:var(--ink);box-sizing:border-box}
-.mcell[data-l="3"] i{height:100%}
-.mcell[data-l="2"] i{height:60%}
-.mcell[data-l="1"] i{height:24%}
-.mcell[data-l="0"] i{height:60%;background:none;border-style:dashed}
+/* a column is three stacked boxes, filled up to the beat's level; the empty ones show what a tap adds */
+.mcell i{display:grid;grid-template-rows:repeat(3,minmax(0,1fr));gap:4px;min-height:0}
+.mcell u{border:1.5px solid var(--mute)}
+.mcell[data-l="0"] u{border-style:dashed}
+.mcell[data-l="3"] u,.mcell[data-l="2"] u:nth-child(n+2),.mcell[data-l="1"] u:nth-child(3){background:var(--ink);border-color:var(--ink)}
 .mcell .cn{font-size:12px;font-weight:800;text-align:center;font-variant-numeric:tabular-nums}
 /* the beat sounding now: the panel colour, or the theme's blue where the panels are grey and would look switched off */
 :root,.mstage{--now:var(--pink)}
 .greyfield,.greyfield .mstage{--now:var(--lo)}
-.mcell.now i{background:var(--now);border-color:var(--now)}
-.mcell.now[data-l="0"] i{background:none;border-color:var(--ink)}
+/* --bc: this beat's colour. With accent colours on, red is an accent, blue a normal beat, grey a soft one */
+.mcell,.rseg,.mbeat{--bc:var(--now)}
+.bcol [data-l="3"]{--bc:var(--hi)}.bcol [data-l="2"]{--bc:var(--lo)}.bcol [data-l="1"]{--bc:var(--mute)}
+.mcell.now[data-l="3"] u,.mcell.now[data-l="2"] u:nth-child(n+2),.mcell.now[data-l="1"] u:nth-child(3){background:var(--bc);border-color:var(--bc)}
+.mcell.now[data-l="0"] u{border-color:var(--ink)}
 .orbs{display:flex;gap:2px;height:8px}
 .orbs em{flex:1;border:1.5px solid var(--ink);min-width:0}
-.orbs em.now{background:var(--now);border-color:var(--now)}
+.orbs em.now{background:var(--bc);border-color:var(--bc)}
 .mcells.mini .mcell{height:34px;max-width:none}
 .mcells.mini .mcell .cn{display:none}
+.mcells.mini i{gap:2px}.mcells.mini u{border-width:1px}
 .mpolys:empty{display:none}
 .mpolys{margin-top:10px;display:flex;flex-direction:column;gap:6px}
 .mdots{position:relative;height:16px;margin-right:14px;border-bottom:2px dotted var(--ink)}
@@ -249,7 +270,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rseg[data-l="2"] .rarc{stroke-width:9}
 .rseg[data-l="1"] .rarc{stroke-width:3}
 .rseg[data-l="0"] .rarc{stroke-width:3;stroke-dasharray:4 5}
-.rseg.now .rarc{stroke:var(--now)}
+.rseg.now .rarc{stroke:var(--bc)}
 .rseg:focus{outline:none}.rseg:focus-visible .rhit{stroke:var(--tint)}
 .rtick{stroke:var(--ink);stroke-width:2}
 .rtick.now{stroke:var(--now);stroke-width:5}
@@ -280,17 +301,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mbpmv.scrub{text-decoration:underline 4px;text-underline-offset:8px}
 .mbpmv:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .mbpmin{width:100%;max-width:260px;text-align:center;border:0;border-bottom:var(--rule);border-radius:0;background:none;color:var(--ink);padding:0;font:800 clamp(64px,20vw,108px)/.9 Archivo,sans-serif;letter-spacing:-.04em}
-.mbpmw .mk{margin-top:4px;font-weight:800}
-.mslide{accent-color:var(--ink)}
-.mtrow2{display:flex;flex-direction:column;gap:8px;align-items:stretch}
-.msteps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
-.msteps button{height:44px;border:var(--rule);font-weight:800;font-size:16px;font-variant-numeric:tabular-nums;touch-action:manipulation}
-.msteps button:active{background:var(--ink);color:var(--pink)}
-.mtrow2 .seg.mseg{width:100%}
-.mtrow2 .seg.mseg button{flex:1 1 0;height:44px}
+.mbpmw .mk{margin-top:4px;font-weight:800;white-space:nowrap}
+.mbpmw .mk svg{width:16px;height:16px;vertical-align:-2px}
+/* the tempo strip: a ruler that scrolls under a fixed marker */
+.mstw{position:relative;height:48px;margin:0 -2px}
+.mstw::after{content:"";position:absolute;left:50%;top:0;height:28px;width:4px;margin-left:-2px;background:var(--ink);pointer-events:none}
+.mstrip{display:flex;height:100%;overflow-x:scroll;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-x;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent);mask-image:linear-gradient(90deg,transparent,#000 14%,#000 86%,transparent)}
+.mstrip:active{cursor:grabbing}
+.mstrip::-webkit-scrollbar{display:none}
+.mstrip::before,.mstrip::after{content:"";flex:0 0 50%}
+#mTicks{flex:none;position:relative;background:linear-gradient(90deg,var(--ink) 2px,transparent 0) -1px 0/100px 22px repeat-x,linear-gradient(90deg,var(--ink) 1px,transparent 0) 0 0/10px 10px repeat-x}
+#mTicks span{position:absolute;top:31px;transform:translateX(-50%);font:800 13px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
 .mstat:empty{display:none}
 /* quick rhythm strip */
-.mquick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:var(--rule)}
+.mquick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:var(--rule)}
 .mq{min-height:56px;padding:6px 8px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;text-align:left;min-width:0}
 .mq+.mq{border-left:var(--rule)}
 .mq b{font-weight:800;font-size:17px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
@@ -298,17 +322,20 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mq:active{background:var(--ink);color:var(--paper)}
 /* phones: the rhythm strip as a 2x2 grid, label and value on one line, nothing clipped */
 @media (max-width:599px){
- .mquick{grid-template-columns:repeat(2,minmax(0,1fr))}
- .mq{flex-direction:row;align-items:center;justify-content:space-between;gap:8px;min-height:46px;padding:4px 12px}
- .mq:nth-child(odd){border-left:0}
- .mq:nth-child(n+3){border-top:var(--rule)}
  .mq b{font-size:16px}
- .mslide{display:none}
 }
+/* extras that are on (swing, a trainer): the main screen names them */
+.mon{align-self:center;max-width:100%;min-height:32px;padding:0 10px;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
+/* a row in Settings that opens another sheet */
+.mgo{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:48px;text-align:left;border-bottom:2px dotted var(--ink)}
+.mgo span{font-weight:800;font-size:15px;white-space:nowrap}
+.mgo b{font-weight:650;font-size:14px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mgo b::after{content:" ›"}
+#mTempoMore{display:grid;gap:8px}
 /* transport */
 .mtrans{border-top:var(--rule);padding:6px 0 calc(10px + env(safe-area-inset-bottom));margin:0 -12px;padding-left:12px;padding-right:12px;background:var(--grain),var(--paper)}
 .mstat{font-size:13px;line-height:1.3;min-height:17px;margin-bottom:6px}
-.mtbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:10px;align-items:stretch}
+.mtbtns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px;align-items:stretch}
 .mplay{height:64px;display:flex;align-items:center;justify-content:center;gap:10px;background:var(--ink);color:var(--pink);font-weight:800;font-size:17px;letter-spacing:.08em;text-transform:uppercase}
 .mplay span{color:var(--paper)}
 .mplay svg{width:22px;height:22px}
@@ -316,9 +343,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mtapb b{font-weight:800;font-size:18px;letter-spacing:.08em;text-transform:uppercase}
 .mtapb span{font-size:12px;font-variant-numeric:tabular-nums}
 .mtapb:active{background:var(--ink);color:var(--paper)}
-.mpos{display:flex;flex-direction:column;align-items:center;justify-content:center;border:2px dotted var(--ink)}
-.mpos b{font-weight:800;font-size:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
-.mpos .mk{font-size:10px}
 /* shared controls */
 .seg.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .mlb>.seg.mseg,.mgrp>.seg.mseg,.mtp>.seg.mseg,.mlb>div>.seg.mseg{width:100%}
@@ -451,29 +475,24 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 /* wide: the beat on the left, tempo and controls on the right */
 @media (min-width:900px) and (min-height:561px){
- .mview{grid-template-columns:minmax(0,1.15fr) minmax(360px,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:24px;padding-top:14px}
- .mbar{grid-column:1/-1}
- .mvis{grid-column:1;grid-row:2/5;margin-bottom:14px}
- .mtempo{grid-column:2;grid-row:2;justify-content:center;gap:16px;padding:16px}
+ .mview{grid-template-columns:minmax(0,1.15fr) minmax(360px,1fr);grid-template-rows:minmax(0,1fr) auto auto;column-gap:24px;padding-top:14px}
+ .mvis{grid-column:1;grid-row:1/4;margin-bottom:14px}
+ .mtempo{grid-column:2;grid-row:1;justify-content:center;gap:16px;padding:16px}
  .mbpmv{font-size:clamp(96px,11vw,168px)}.mnudge{height:96px}.mtrow{grid-template-columns:72px minmax(0,1fr) 72px}
- .mquick{grid-column:2;grid-row:3}
- .mtrans{grid-column:2;grid-row:4;margin:0;padding:6px 0 14px;border:0;background:none}
- .vbars>.mcells{max-height:440px}
+ .mquick{grid-column:2;grid-row:2}
+ .mtrans{grid-column:2;grid-row:3;margin:0;padding:6px 0 14px;border:0;background:none}
+ .mcell{max-width:80px}
  .vring{max-height:520px}.vpend svg{max-height:440px}
 }
 /* phone held sideways: two columns, no scrolling */
 @media (max-height:560px) and (min-width:600px){
- .mview{grid-template-columns:minmax(0,1fr) minmax(320px,1fr);grid-template-rows:auto minmax(0,1fr) auto;column-gap:12px;row-gap:6px;padding-top:6px}
- .mbar{grid-column:1;grid-row:1}.mbar button{height:40px}.mbar button span{display:none}
- .mvis{grid-column:1;grid-row:2;padding:6px 8px}
- .mvhead .seg.mseg button{height:30px}
- .mhint{display:none}
- .mtempo{grid-column:2;grid-row:1/3;padding:6px 10px 8px;gap:4px;align-self:start}
+ .mview{grid-template-columns:minmax(0,1fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;padding-top:6px}
+ .mvis{grid-column:1;grid-row:1;padding:6px 8px}
+ .mtempo{grid-column:2;grid-row:1;padding:6px 10px 8px;gap:4px;align-self:start}
  .mnudge{height:52px}.mtrow{grid-template-columns:48px minmax(0,1fr) 48px}
- .mbpmv{font-size:60px}.mslide{height:24px!important}
- .msteps button,.mtrow2 .seg.mseg button{height:36px}
- .mquick{grid-column:1;grid-row:3;margin-bottom:calc(8px + env(safe-area-inset-bottom))}.mq{min-height:44px;padding:4px 8px}.mq b{font-size:15px}
- .mtrans{grid-column:2;grid-row:3;align-self:end;margin:0;padding:0 0 calc(8px + env(safe-area-inset-bottom));border:0;background:none}
+ .mbpmv{font-size:60px}
+ .mquick{grid-column:1;grid-row:2;margin-bottom:calc(8px + env(safe-area-inset-bottom))}.mq{min-height:44px;padding:4px 8px}.mq b{font-size:15px}
+ .mtrans{grid-column:2;grid-row:2;align-self:end;margin:0;padding:0 0 calc(8px + env(safe-area-inset-bottom));border:0;background:none}
  .mstat{min-height:0;margin:0}
  .mplay,.mtapb{height:50px}
  .vring{max-height:none}
@@ -484,38 +503,25 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .tab-metro .tab{height:36px}
  .mview{gap:8px}
  .mvis{padding:6px 8px}
- .mvhead .seg.mseg button{height:32px}
  .mvbody{padding-top:6px}
- .mvis:not([data-view=bars]) .mhint{display:none}
  .vring,.vpend svg{max-height:none}
  .mcells.mini .mcell{height:26px}
  .mtempo{padding:8px 10px 10px;gap:6px}
- .mbpmv{font-size:76px}.mbpmin{font-size:68px}
+ .mbpmv{font-size:min(16dvh,23vw,132px,calc((100vw - 176px)/var(--d,3)/.6))}.mbpmin{font-size:68px}
+ .mview{grid-template-rows:minmax(118px,1.2fr) minmax(min-content,1fr) auto auto}.mtempo{justify-content:center}
  .mnudge{height:60px}
- .msteps button,.mtrow2 .seg.mseg button{height:40px}
  .mq{min-height:42px}
  .mplay,.mtapb{height:56px}
 }
-/* short phones: the rhythm strip back to one row, with short labels so none is clipped; the pendulum drops its mini row (accents stay editable in Bars) */
-@media (max-height:760px) and (max-width:599px){
- .mquick{grid-template-columns:repeat(4,minmax(0,1fr))}
- .mq{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:4px 8px}
- .mq:nth-child(n){border-left:var(--rule)}.mq:first-child{border-left:0}
- .mq:nth-child(n+3){border-top:0}
- .mq .mk[data-s]{font-size:0;letter-spacing:0}
- .mq .mk[data-s]::after{content:attr(data-s);font-size:10px;letter-spacing:.1em}
- .mq b{font-size:15px}
- .vpend .mcells.mini{display:none}
-}
+/* short phones: the pendulum drops its mini row (accents stay editable in Bars) */
+@media (max-height:760px) and (max-width:599px){.vpend .mcells.mini{display:none}}
 @media (max-height:700px) and (max-width:599px){
- .mview{gap:8px;grid-template-rows:auto minmax(118px,1fr) auto auto auto}
- .mhint{display:none}.mbpmv{font-size:56px}.mnudge{height:50px}.mbar button{height:42px}.mbar button span{display:none}.mvhead .seg.mseg button{height:32px}
- .mtempo{padding:8px 10px;gap:4px}.mslide{height:26px!important}
- .msteps button,.mtrow2 .seg.mseg button{height:36px}
+ .mnudge{height:54px}
+ .mtempo{padding:8px 10px;gap:4px}
  .mq{min-height:40px}.mstat{min-height:0;margin-bottom:4px}.mstat:empty{display:none}.mtrans{padding-top:8px}
  .mplay,.mtapb{height:56px}.mpolys{margin-top:6px}.vbars>.mcells{min-height:52px}
 }
-@media (max-height:600px) and (max-width:599px){.mview{height:auto}}
+@media (max-height:600px) and (max-width:599px){.mview{grid-template-rows:minmax(110px,1fr) auto auto auto;gap:6px}.mnudge{height:44px}.mbeat{height:30px;margin-top:6px}.mtempo{padding:6px 10px 2px}.vbars>.mcells{min-height:44px}}
 /* stage: OLED black, oversized, lockable */
 .mstage{position:fixed;inset:0;z-index:20;--paper:#000;--ink:#f3efe6;--mute:#b9b6c9;--lo:#4fb0ff;--hi:#ff6b73;--rule:2px solid #f3efe6;--tint:rgba(255,72,176,.3);background:#000;color:#f3efe6;color-scheme:dark;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .sgtop{display:flex;align-items:center;gap:10px}
@@ -525,7 +531,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @keyframes hold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
 .mstage.locked .sglock{border-color:var(--pink);color:var(--pink)}
 .mstage.locked .sglock{z-index:22}
-.sgvis{min-height:0;display:flex}
+.sgvis{min-height:0;display:flex;flex-direction:column}.sgvis .mbeat{height:64px;margin-top:12px}
 .sgvis .mvbody{flex:1;padding:0}
 .sgvis .mcell{height:auto;min-height:100px;flex-basis:0}
 .sgvis .mcells:not(.mini){height:100%;align-items:stretch}
@@ -590,12 +596,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (max-width:420px){.app .rbar{flex-wrap:wrap}.rbar .rmid{flex-basis:calc(100% - 66px)}.rbar .rbtn{flex:1}}
 /* theme editor in the settings sheet */
 /* first-open tour: a spotlight on the real control, and a card beside it */
-.tour{position:fixed;inset:0;z-index:15;overflow:hidden}.tour[hidden]{display:none}
+.tour{position:fixed;inset:0;z-index:15;overflow:hidden}.tour[hidden]{display:none}.tour.tap{pointer-events:none}.tour.tap .trc{pointer-events:auto}
 .trh{position:absolute;outline:3px solid #fff;box-shadow:0 0 0 200vmax var(--scrim);transition:left .22s,top .22s,width .22s,height .22s;pointer-events:none}
 .trh.none{outline:0}
 .trc{position:absolute;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--grain),var(--paper);color:var(--ink);border:var(--rule);padding:16px}
-.trc h2{margin:0 0 6px;font:800 20px/1.2 Archivo,sans-serif}.trc p{margin:0 0 14px;font-size:16px}
-.trf{display:flex;align-items:center;gap:10px}.trf span{flex:1;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.trc h2{margin:0 0 6px;font:800 20px/1.2 Archivo,sans-serif}.trc p{margin:0 0 14px;font:400 17px/1.4 ui-serif,Charter,Georgia,'Noto Serif',serif}@media (max-height:480px){.trc{padding:10px 14px}.trc h2{margin-bottom:2px}.trc p{font-size:15px;line-height:1.3;margin-bottom:6px}}.trc p b{font-weight:700}
+.trf{display:flex;align-items:center;gap:10px}.trf span{flex:1;white-space:nowrap;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .trf #trN{background:var(--ink);color:var(--paper)}
 @media(prefers-reduced-motion:reduce){.trh{transition:none}}
 .tbtn{height:44px;padding:0 14px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
@@ -634,7 +640,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .lay-needle .ax>span:not(.tn),.lay-slider .ax{visibility:hidden}
 .lay-needle .gw,.lay-slider .gw{background:var(--paper)}
 /* small print: the same heavy Archivo voice as the rest of the app, never a thin default */
-.mnote,.mhint,.row .sub,.mxs,.mtap span,.mtapb span,.mticks,.mhx{font-weight:650;letter-spacing:.01em}
+.mnote,.row .sub,.mxs,.mtap span,.mtapb span,.mticks,.mhx{font-weight:650;letter-spacing:.01em}
 .mk,.nums span,.ival .k,.mode .ml,.oct .v span,.mbox i{font-weight:800}
 .mchk span,.mkey span,.tc span{font-weight:700}
 [hidden]{display:none!important}
@@ -653,6 +659,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
    <button class="tab" role="tab" id="tabT" aria-selected="true" aria-controls="tunerView">Tuner</button>
    <button class="tab" role="tab" id="tabM" aria-selected="false" aria-controls="metro">Metronome</button>
   </div>
+  <button class="qmet" id="qMet" aria-pressed="false" aria-label="Metronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><b id="qMetN"></b></button>
   <div class="mode"><span class="ml" id="modeL">Notes</span><div class="seg" role="group" aria-labelledby="modeL"><button id="m1" aria-pressed="false" aria-label="Single note">1</button><button id="m2" aria-pressed="true" aria-label="Two notes (double stop)">2</button></div></div>
  </nav>
 
@@ -689,8 +696,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <h2><span id="shT">Settings</span><button class="ib" id="shX" aria-label="Close"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6.4 5 12 10.6 17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6L6.4 19 5 17.6 10.6 12 5 6.4z"/></svg></button></h2>
  <div class="row"><div><div class="lbl">Reference pitch</div><div class="sub">A4 in hertz</div></div>
   <div class="stp"><button id="aDn" aria-label="Lower A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg></button><input id="aref" type="number" min="400" max="480" step="0.5" value="440" aria-label="A4 in hertz"><button id="aUp" aria-label="Raise A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg></button></div></div>
- <div class="row"><div><div class="lbl">Tuning</div><div class="sub" id="tunS"></div></div>
-  <div class="seg" role="group" aria-label="Tuning"><button id="tEq" aria-pressed="true">Equal</button><button id="tPy" aria-pressed="false">Pythagorean</button></div></div>
+ <div class="row stk"><div><div class="lbl">Tuning</div><div class="sub" id="tunS"></div></div>
+  <div class="seg wseg" role="group" aria-label="Tuning"><button id="tEq" aria-pressed="true">Equal</button><button id="tPy" aria-pressed="false">Pythagorean</button></div></div>
  <div class="row stk" id="instRow"><div><div class="lbl">Instrument</div><div class="sub">Its open strings stay put in double stops</div></div>
   <div class="seg wseg" role="group" aria-label="Instrument" id="inst"><button data-v="violin">Violin</button><button data-v="viola">Viola</button><button data-v="cello">Cello</button></div></div>
  <div class="row stk"><div><div class="lbl">Tolerance</div></div>
@@ -1071,12 +1078,14 @@ function ensureCtx(){
  if(ac.state==='suspended')ac.resume();
 }
 function stopAll(){if(navigator.audioSession&&mic)try{navigator.audioSession.type='auto'}catch(e){}for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
- if(mic){mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false}
+ if(mic){MIC.at=performance.now();mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false}
 /* microphone: ask with the clean settings a tuner wants; if the browser rejects those settings (not the permission),
    ask again plainly. Each failure gets its own message, so "blocked" only ever means the permission really is off. */
 const isSafari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
 const MIC={
- live:()=>!!mic,/* the tuner's own microphone */
+ live:()=>!!mic||!!opening,/* the tuner's own microphone */
+ /* opening or closing the microphone makes phones report a changed audio device: not a reason to stop the metronome */
+ at:-1e9,moving:()=>!!opening||performance.now()-MIC.at<2500,
  async open(){const md=navigator.mediaDevices;
   /* iOS: a page in "playback" mode cannot record, and Safari reports that as InvalidStateError */
   if(navigator.audioSession)try{navigator.audioSession.type='play-and-record'}catch(e){}
@@ -1096,9 +1105,10 @@ function rebuildCtx(){
  try{ac&&ac.close()}catch(e){}ac=null;recMod=false;ensureCtx()}
 /* one opening at a time: the page start, a tap and Record can all ask at once */
 let opening=null;
-const startListen=()=>opening||(opening=openListen().finally(()=>opening=null));
+const startListen=()=>opening||(opening=openListen().finally(()=>{opening=null;MIC.at=performance.now()}));
 async function openListen(){
  stopAll();ensureCtx();
+ const mt=window.TritoneMetro,beating=mt&&mt.running;/* a context rebuilt under a playing metronome starts it again */
  if(!navigator.mediaDevices?.getUserMedia){msg('No microphone here. Open the page over https.',1);return false}
  try{
   mic=await MIC.open();
@@ -1110,14 +1120,15 @@ async function openListen(){
  try{
   /* iOS can pause the audio context while it switches to recording; wake it before wiring the mic in */
   const rate=mic.getAudioTracks()[0]?.getSettings?.().sampleRate;
-  if(rate&&rate!==ac.sampleRate&&!(window.TritoneMetro&&TritoneMetro.running))rebuildCtx();
+  if(rate&&rate!==ac.sampleRate&&(!beating||navigator.audioSession))rebuildCtx();
   if(ac.state!=='running')await ac.resume().catch(()=>{});
   if(!mic)return false;
   try{micSrc=ac.createMediaStreamSource(mic)}
   catch(e){rebuildCtx();await ac.resume().catch(()=>{});micSrc=ac.createMediaStreamSource(mic)}
   if(S.tab!=='tuner'){closeListen();return false}
   micSrc.connect(an);src.push(micSrc);
-  running=true;msg(ac.state==='running'?'':'Tap anywhere to start listening');breakTraces();return true
+  running=true;msg(ac.state==='running'?'':'Tap anywhere to start listening');breakTraces();
+  if(beating&&!mt.running)mt._start({go:1});return true
  }catch(e){stopAll();msg('The microphone started but audio could not connect'+(e&&e.name?' ('+e.name+')':'')+'. Reload and try again.',1);return false}}
 /* the metronome does not need the tuner's microphone: let it go, keep a recording that was running, and
    give iOS its playback mode back so a metronome already clicking still sounds with the ring switch on silent */
@@ -1353,7 +1364,7 @@ $('pad').addEventListener('contextmenu',e=>e.preventDefault());
 /* ---------- settings ---------- */
 const openSheet=()=>{$('sheet').classList.add('open');$('scrim').classList.add('open');$('aref').value=S.aref;$('shX').focus()};
 const closeSheet=()=>{$('sheet').classList.remove('open');$('scrim').classList.remove('open')};
-$('gear').onclick=openSheet;$('shX').onclick=closeSheet;$('scrim').onclick=closeSheet;
+$('gear').onclick=()=>S.tab==='metro'?TritoneMetro.settings():openSheet();$('shX').onclick=closeSheet;$('scrim').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
 const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();$('tnR').textContent='A = '+S.aref;if(!msgT)msg('');
  retune()};
@@ -1362,7 +1373,7 @@ function showTun(){
  for(const k of['tun1','tun'])if(!['eq','pyth'].includes(S[k]))S[k]='eq';if(!Object.keys(OPEN).includes(S.inst))S.inst='violin';
  $('tEq').setAttribute('aria-pressed',!pyth());$('tPy').setAttribute('aria-pressed',pyth());
  $('instRow').hidden=!pyth();$('inst').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.inst));
- $('tunS').textContent=(S.mode==='single'?'1 note: ':'2 notes: ')+(pyth()?S.mode==='single'?'pure fifths from A':'pure fifths from A, double stops pure':'12 equal semitones');
+ $('tunS').textContent=(S.mode==='single'?'1 note: ':'2 notes: ')+(pyth()?S.mode==='single'?'pure fifths from A':'Pythagorean scale, pure intervals':'12 equal semitones');
  $('tnL').textContent=pyth()?'Pythagorean':'Equal';
  $('tnR').textContent='A = '+S.aref;
  retune();live=newCtx();if(take){buildRHist();take.last=-2}else{readLive(performance.now());render()}if(!msgT)msg('')}
@@ -1486,6 +1497,16 @@ $('thReset').onclick=()=>{TH.set({...TH.P.white});themeUI()};
 $('thS').textContent=TH.cur.name||'Custom';
 
 /* ---------- main loop ---------- */
+/* the metronome's own click reaches the microphone, often far louder than the string. Its level jumps for a moment and
+   drops back, where a played note stays, so pull any short burst (up to 130 ms) down to the level around it. */
+function deClick(b,sr){
+ const n=Math.round(sr*.004),m=Math.floor(b.length/n),e=new Float32Array(m);
+ for(let i=0;i<m;i++){let s=0;for(let j=i*n;j<(i+1)*n;j++)s+=b[j]*b[j];e[i]=Math.sqrt(s/n)}
+ const mid=[...e].sort((x,y)=>x-y)[m>>1],top=mid*1.6+1e-5,most=Math.round(.13/.004),g=new Float32Array(m).fill(1);
+ for(let i=0;i<m;i++){if(e[i]<=top)continue;let j=i,q=0;for(let k=i;k<m&&q<4;k++)if(e[k]>top){j=k;q=0}else q++;/* a burst ends after 4 quiet blocks */
+  if(j-i<most)for(let k=i;k<=j;k++)if(e[k]>top)g[k]=mid/e[k];i=j}
+ for(let i=0;i<m;i++){const a=g[i],z=g[Math.min(m-1,i+1)];for(let j=0;j<n;j++)b[i*n+j]*=a+(z-a)*j/n}
+ return b}
 let last=0,prevT=0;
 function loop(now){
  requestAnimationFrame(loop);
@@ -1494,7 +1515,7 @@ function loop(now){
  if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.2+0.8*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
  if(running&&an&&now-last>=50){
   last=now;
-  an.getFloatTimeDomainData(buf);
+  an.getFloatTimeDomainData(buf);if(window.TritoneMetro&&TritoneMetro.running)deClick(buf,ac.sampleRate);
   const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,now,hint:tracks.filter(t=>t.hits>=5&&now-t.real<1000).map(t=>t.f)});
   /* like Tunable, show nothing rather than a guess: a note needs 3 sharp partials, a second note 2 of its own;
      an octave's hidden upper note stands or falls with the lower one */
@@ -1543,30 +1564,52 @@ const TOUR=[
  {q:'#ival',h:'Check the interval',p:'Play two notes to see which interval they make and how far it is from pure.'},
  {q:'#pad',h:'Hear a note',p:'Tap a key to hear that note. Turn on Sustain to keep it going while you tune.'},
  {q:'#rec',h:'Record yourself',p:'Tap to record a few seconds, then play it back with the graphs.'},
- {q:'#gear',h:'Make it yours',p:'Set your instrument, tuning, A and theme here. You can replay this tutorial here too.'},
- {q:'#tabM',h:'Metronome',p:'Tap here for the metronome, with tap tempo, subdivisions and practice tools.'}];
+ {sec:'Settings',q:'#gear',h:'Settings',p:'This is where you set Terzo up for your playing. Some are **ESSENTIAL**, so it\u2019s worth taking a look inside.',n:'Open'},
+ {set:1,q:'#aref',h:'Your A',p:'The A that Terzo tunes to. 441 is the most common among musicians, but most orchestras use 440.'},
+ {set:1,q:'#tPy',h:'Tuning',p:'**Equal** uses equal temperament, splitting an octave into 12 even parts, like a piano.<br>**Pythagorean** uses a Pythagorean scale with pure intervals, best for strings.'},
+ {set:1,tap:1,q:'#inst',h:'Your instrument',p:'**ESSENTIAL** for accuracy. It tells Terzo which notes are your open strings.'},
+ {set:1,q:'#tol',h:'Tolerance',p:'How close counts as in tune. Medium is a good start. Go finer for a challenge, or wider while you are learning.'},
+ {set:1,q:'#lay1',to:'#lay2',h:'Layout',p:'See your notes as graphs, needles or sliders.'},
+ {set:1,q:'#thEdit',h:'Themes',p:'Customize your look!'},
+ {sec:'Metronome',q:'#tabM',h:'Metronome',p:'Terzo has a full metronome too. Here is how it works.',n:'Open'},
+ {met:1,q:'#mVis',h:'The beat',p:'Each column is a beat, and more filled boxes means a louder click. Tap a column to change it: accent, off, soft or normal.'},
+ {met:1,q:'#mBar',h:'The long bar',p:'It lights up on every click, in a different color for accents. Tap it to change it to a pendulum.'},
+ {met:1,q:'.mtempo',h:'Tempo',p:'Scroll the strip to set the tempo. Tap \u2212 or + for small steps, or tap the number to type it.'},
+ {met:1,q:'.mquick',h:'Meter and subdivision',p:'Set the time signature, and split each beat into eighths, triplets, sixteenths and more.'},
+ {met:1,q:'#mTapT',h:'Tap tempo',p:'Don\u2019t know the number? Tap here along with the music and Terzo works it out.'},
+ {met:1,q:'#gear',h:'Metronome settings',p:'Choose how you get the beat: sound, screen flash, camera light or vibration. Volume, sounds, swing and practice tools are in here too.'},
+ {q:'#qMet',h:'Play it while you tune',p:'This button keeps the beat going on the tuner, so you can work on time and tuning together.'}];
 let touring=false,trI=0,trL=[];
-const trEl=t=>t.q&&document.querySelector(t.q);
+/* a step in Settings lights up the whole row, or from one row to another (to) */
+const trEl=(t,q=t.q)=>q&&(t.set?document.querySelector(q).closest('.row'):document.querySelector(q));
 function trPlace(){if(!touring)return;
  const el=trEl(trL[trI]),H=$('trH'),C=$('trC'),W=innerWidth,V=innerHeight,g=12,put=(e,x,y)=>{e.style.left=x+'px';e.style.top=y+'px'};
- H.classList.toggle('none',!el);C.style.width='';const cw=C.offsetWidth,ch=C.offsetHeight;
+ H.classList.toggle('none',!el);C.style.width=trL[trI].set&&V<480&&W>600?'540px':'';const cw=C.offsetWidth,ch=C.offsetHeight;
  if(!el){put(H,W/2,V/2);H.style.width=H.style.height=0;return put(C,(W-cw)/2,Math.max(g,(V-ch)/2))}
- const b=el.getBoundingClientRect(),l=Math.max(3,b.left-4),t=Math.max(3,b.top-4),R=Math.min(W-3,b.right+4),B=Math.min(V-3,b.bottom+4);
+ const b=el.getBoundingClientRect(),l=Math.max(3,b.left-4),t=Math.max(3,b.top-4),R=Math.min(W-3,b.right+4),B=Math.min(V-3,(trL[trI].to&&V>480?trEl(trL[trI],trL[trI].to).getBoundingClientRect():b).bottom+4);
  put(H,l,t);H.style.width=R-l+'px';H.style.height=B-t+'px';
  /* below the control, above it, beside it, or over its lower part when it fills the screen */
  const fits=B+g+ch<=V-g?B+g:t-g-ch>=g?t-g-ch:null,side=fits!==null?null:R+g+cw<=W-g?R+g:l-g-cw>=g?l-g-cw:null;
  put(C,side??Math.max(g,Math.min(W-g-cw,(l+R-cw)/2)),fits??(side!==null?Math.max(g,Math.min(V-g-ch,t)):Math.max(g,Math.min(B,V)-g-ch)))}
-function trStep(i){trI=i;const t=trL[i],last=i===trL.length-1;
- $('trT').textContent=t.h;$('trP').textContent=t.p+(last&&!running?' Next, Terzo asks for the microphone so it can hear you.':'');
- $('trS').textContent=i?i+' of '+(trL.length-1):'';$('trN').textContent=t.n||(last?'Start':'Next');$('trX').hidden=last;trPlace();$('trN').focus({preventScroll:true})}
+function trStep(i){trI=i;const t=trL[i],last=i===trL.length-1,sh=$('sheet');
+ if((S.tab==='metro')!==!!t.met){S.tab=t.met?'metro':'tuner';showTab()}
+ if(t.set){if(!sh.classList.contains('open'))openSheet();sh.scrollTop+=trEl(t).getBoundingClientRect().top-sh.getBoundingClientRect().top-sh.querySelector('h2').offsetHeight-4}/* the row goes just under the title, so the card has room below */else closeSheet();
+ /* only a tap step lets a touch through, and only to its own row */
+ $('tour').classList.toggle('tap',!!t.tap);$('tour').setAttribute('aria-modal',!t.tap);for(const c of sh.children)c.inert=!t.tap||c!==trEl(t);
+ $('trT').textContent=t.h;$('trP').innerHTML=(t.p+(last&&!running?' Next, Terzo asks for the microphone so it can hear you.':'')).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+ /* counted within its part, so a longer part never looks endless */
+ let a=i,z=i+1;while(a>1&&!trL[a].sec)a--;while(z<trL.length&&!trL[z].sec)z++;
+ $('trS').textContent=i?(trL[a].sec?trL[a].sec+' ':'')+(i-a+1)+' of '+(z-a):'';$('trN').textContent=t.n||(last?'Start':'Next');$('trX').hidden=last;trPlace();$('trN').focus({preventScroll:true})}
 function trOpen(){touring=true;closeSheet();if(S.tab!=='tuner')$('tabT').click();
  /* leave out what this layout does not show, such as the interval in one-note mode */
- trL=TOUR.filter(t=>!t.q||trEl(t).getBoundingClientRect().height>0);$('tour').hidden=false;document.querySelector('.app').inert=true;trStep(0)}
-function trClose(){touring=false;$('tour').hidden=true;document.querySelector('.app').inert=false;try{localStorage.setItem('tritone-tour','1')}catch(e){}
+ trL=TOUR.filter(t=>!t.q||t.met||trEl(t).getBoundingClientRect().height>0);$('tour').hidden=false;document.querySelector('.app').inert=$('scrim').inert=true;
+ $('sheet').style.transition='none';trStep(0)}/* no slide: the light is placed on a row as soon as the sheet opens */
+function trClose(){touring=false;if(S.tab!=='tuner'){S.tab='tuner';showTab()}$('tour').hidden=true;document.querySelector('.app').inert=$('scrim').inert=false;closeSheet();for(const c of $('sheet').children)c.inert=false;$('sheet').style.transition='';try{localStorage.setItem('tritone-tour','1')}catch(e){}
  $('gear').focus({preventScroll:true});if(!running&&!take&&S.tab==='tuner')startListen()}
 $('trN').onclick=()=>trI<trL.length-1?trStep(trI+1):trClose();$('trX').onclick=trClose;$('trShow').onclick=trOpen;
-$('tour').addEventListener('keydown',e=>{e.stopPropagation();/* the metronome listens for Space and arrows */
- if(e.key==='Escape')trClose();else if(e.key==='Tab'&&!$('trX').hidden){e.preventDefault();$(document.activeElement===$('trN')?'trX':'trN').focus()}else if(e.key==='Tab')e.preventDefault()});
+addEventListener('keydown',e=>{if(!touring)return;e.stopPropagation();/* the metronome listens for Space and arrows */
+ if(e.key==='Escape')trClose();else if(e.key==='Tab'){e.preventDefault();const f=[...(trL[trI].tap?trEl(trL[trI]).querySelectorAll('button'):[]),$('trX'),$('trN')].filter(b=>!b.hidden);
+  f[(f.indexOf(document.activeElement)+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
 addEventListener('resize',trPlace);
 /* only for someone new: anyone with saved settings has used the app before */
 try{touring=!localStorage.getItem('tritone-tour')&&!localStorage.getItem('dst')}catch(e){}

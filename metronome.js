@@ -15,14 +15,14 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ---------- settings ---------- */
 const CH=['down','beat','sub','p1','p2','p3'];
 const CHN={down:'Downbeat',beat:'Beats',sub:'Subdivisions',p1:'Poly voice 2',p2:'Poly voice 3',p3:'Poly voice 4'};
-const LV=[0,.22,.55,1];                       /* silent, ghost, normal, accent */
+const LV=[0,.35,.8,1];                       /* silent, ghost, normal, accent */
 const LVN=['Silent','Ghost','Normal','Accent'];
 const mixDef=(snd,v)=>({v,p:0,m:false,s:false,snd});
 const DEF={
  bpm:100,unit:1,num:4,den:4,groups:null,acc:null,
  sub:1,subIn:1,swing:50,feel:[],disp:0,
- snd:'wood',count:'bar',master:.9,
- mix:{down:mixDef('pack',.9),beat:mixDef('pack',.75),sub:mixDef('pack',.5),p1:mixDef('cow',.7),p2:mixDef('clave',.7),p3:mixDef('marimba',.7)},
+ snd:'wood',count:'bar',master:1,
+ mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('cow',.85),p2:mixDef('clave',.85),p3:mixDef('marimba',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
  tr:{mode:'off',start:80,target:120,step:4,every:4,unit:'bars',ramp:16,curve:'lin',mins:10,smooth:false,pyr:false,hold:4},
@@ -31,7 +31,8 @@ const DEF={
  cin:1,stop:'off',stopBars:32,stopMins:10,wake:false,
  tap:{src:'touch',grid:'beat'},
  mod:{from:'triplet eighth',to:'quarter'},
- view:'bars',
+ view:'bars',bar:'flash',barCol:true,
+ sound:true,
  flash:{on:false,which:'all',amt:.8},torch:false,
  hap:{on:false,amt:1,subs:false},
  keys:{toggle:'Space',tap:'KeyT',up1:'ArrowRight',down1:'ArrowLeft',up5:'ArrowUp',down5:'ArrowDown',fill:'KeyF',stage:'KeyS'},
@@ -47,6 +48,9 @@ const M=structuredClone(DEF);
  /* drop shortcuts for actions that no longer exist (next/previous song) */
  for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
  for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}
+ /* a volume still at the old, quieter default moves to the new one; one the player chose stays */
+ if(M.master===.9)M.master=1;
+ for(const[c,v]of[['down',.9],['beat',.75],['sub',.5],['p1',.7],['p2',.7],['p3',.7]])if(M.mix[c].v===v)M.mix[c].v=DEF.mix[c].v;
  /* settings saved before tempos were whole numbers */
  const whole=(o,k)=>{if(isFinite(+o[k]))o[k]=Math.round(+o[k])};
  whole(M,'bpm');whole(M,'swing');for(const k of['start','target','step'])whole(M.tr,k);whole(M.drift,'amt');
@@ -125,25 +129,35 @@ function synth(oc,id,v){
   case'brush':{env(filt(noise(),'bandpass',[4200,3400,2600][v],.7),.012,.18,[1,.8,.6][v]);break}
  }
 }
-function norm(b,peak=.85){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
+/* a click has to carry over a violin from a phone speaker. Its peak is already at the top, so push the quieter part of
+   it up towards the peak: the same peak, but far more sound. */
+function loud(b,k){norm(b,1);const d=b.getChannelData(0),q=Math.tanh(k);for(let i=0;i<d.length;i++)d[i]=Math.tanh(k*d[i])/q;return norm(b)}
+function norm(b,peak=.98){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
 async function render(id){
  const sr=ctx.sampleRate,out=[];
- for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.5),sr);synth(oc,id,v);out.push(norm(await oc.startRendering()))}
+ for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.5),sr);synth(oc,id,v);out.push(loud(await oc.startRendering(),8))}
  bufs[id]=out}
 const b64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
 const decode=ab=>new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
 function setupAudio(){
  if(ready)return ready;
  ctx=window.TritoneAudio.ctx();
- master=ctx.createGain();master.connect(ctx.destination);
+ master=ctx.createGain();
+ /* clicks that land together add up past full scale: round them off instead of letting them crackle */
+ const lim=ctx.createWaveShaper(),cv=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);cv[i]=a<.8?x:Math.sign(x)*(.8+.2*Math.tanh((a-.8)/.2))}
+ const pre=ctx.createGain();pre.gain.value=.25*Math.SQRT2;/* the panners take 3 dB off a centred sound */lim.curve=cv;master.connect(pre);pre.connect(lim);lim.connect(ctx.destination);
  for(const c of CH){const g=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null;
   if(pn){g.connect(pn);pn.connect(master)}else g.connect(master);chans[c]={g,pn}}
  applyMix();
- ctx.addEventListener('statechange',()=>{if(T&&!T.calib&&ctx.state!=='running')stop('Stopped: the audio was interrupted. Tap Play to carry on.')});
+ const c0=ctx,cut='Stopped: the audio was interrupted. Tap Play to carry on.';
+ c0.addEventListener('statechange',()=>{if(ctx!==c0||!T||T.calib||c0.state==='running')return;
+  /* the tuner opening or closing its microphone pauses the audio for a moment: wake it and carry on */
+  if(!window.TritoneMic.moving())return stop(cut);
+  c0.resume().catch(()=>{});setTimeout(()=>{if(ctx===c0&&T&&c0.state!=='running')stop(cut)},2000)});
  ready=(async()=>{
   await Promise.all(SOUNDS.filter(s=>s[0]!=='voice').map(s=>render(s[0])));
   const V=window.TRITONE_VOICE||{};
-  await Promise.all(Object.keys(V).map(async w=>{try{voice[w]=await decode(b64(V[w]))}catch(e){}}));
+  await Promise.all(Object.keys(V).map(async w=>{try{voice[w]=loud(await decode(b64(V[w])),4)}catch(e){}}));
   await loadUser();
  })();
  return ready}
@@ -172,7 +186,7 @@ function prep(b){
  const n=Math.min(d.length-s,Math.round(b.sampleRate*1.5)),o=ctx.createBuffer(1,n,b.sampleRate),od=o.getChannelData(0);
  for(let c=0;c<b.numberOfChannels;c++){const cd=b.getChannelData(c);for(let i=0;i<n;i++)od[i]+=cd[s+i]/b.numberOfChannels}
  const fl=Math.min(n,Math.round(b.sampleRate*.03));for(let i=0;i<fl;i++)od[n-1-i]*=i/fl;
- return norm(o)}
+ return loud(o,3)}
 async function loadUser(){try{const all=await req((await store('readonly')).getAll());
  for(const r of all){try{user.set(r.id,{name:r.name,buf:prep(await decode(r.data.slice(0)))})}catch(e){}}}catch(e){}}
 async function importFile(f){
@@ -216,7 +230,7 @@ async function start(opt={}){
  /* playback mode keeps clicking with the ring switch on silent, but it blocks the microphone, so only when no mic is open */
  if(navigator.audioSession&&!micOn&&!window.TritoneMic.live())try{navigator.audioSession.type='playback'}catch(e){}
  const t0=ctx.currentTime+.08;
- T={t0,next:t0,pc:0,anchor:t0,an:0,apd:0,pulse:0,bar:0,bars:0,cin:opt.calib?0:M.cin,mainStart:t0,barMuted:false,vis:[],grid:[],calib:opt.calib||null,
+ T={t0,next:t0,pc:0,anchor:t0,an:0,apd:0,pulse:0,bar:0,bars:0,cin:opt.calib||opt.go?0:M.cin,mainStart:t0,barMuted:false,vis:[],grid:[],calib:opt.calib||null,
   trDone:false,lastBpm:M.bpm,startBpm:M.tr.mode!=='off'?M.tr.start:M.bpm};
  if(T.cin===0)T.mainStart=t0;
  timerOn();tick();
@@ -346,16 +360,19 @@ function finishAt(t,msg){
  const delay=Math.max(0,(t-ctx.currentTime)*1000);timerOff();const keep=T;
  setTimeout(()=>{if(T===keep)stop(msg)},delay+30)}
 function play(ch,v,t,gain,word){
+ if(ch&&!M.sound)return;/* silent on purpose: flash or vibrate only */
  /* ch null: calibration clicks, which skip the mixer so a muted channel cannot hide them */
- const b=ch?bufFor(ch,v,word):bufs.wood[v];if(!b)return;
+ /* while the tuner listens, every sound is cut to a short tap: a ringing one would be read as a note */
+ const tap=ch&&window.TritoneMic.live();
+ const b=tap&&sndOf(ch)==='voice'?bufs.wood[v]:ch?bufFor(ch,v,word):bufs.wood[v];if(!b)return;
  const s=ctx.createBufferSource();s.buffer=b;
  const pt=ch&&!word&&M.mix[ch]?M.mix[ch].pitch||0:0;if(pt)s.playbackRate.value=2**(pt/12);
- const g=ctx.createGain();g.gain.value=gain;s.connect(g);g.connect(ch?chans[ch].g:master);
+ const g=ctx.createGain();g.gain.value=gain;if(tap){const a=Math.max(t,ctx.currentTime);g.gain.setValueAtTime(gain,a+.028);g.gain.linearRampToValueAtTime(0,a+.042)}s.connect(g);g.connect(ch?chans[ch].g:master);
  s.start(Math.max(t,ctx.currentTime));srcs.add(s);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word});s.onended=()=>{srcs.delete(s);g.disconnect()}}
 
 /* ---------- interruptions, background, screen ---------- */
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)
- navigator.mediaDevices.addEventListener('devicechange',()=>{if(T&&!T.calib)stop('Stopped: the audio output changed. Tap Play to carry on.')});
+ navigator.mediaDevices.addEventListener('devicechange',()=>{if(T&&!T.calib&&!window.TritoneMic.moving())stop('Stopped: the audio output changed. Tap Play to carry on.')});
 /* the lock screen player belongs to a playing metronome only: with handlers set all the time, iOS shows it for the
    tuner too. Stopped from the lock screen, it stays so Play works there, and goes when the page is next seen. */
 function lockPlayer(state){
@@ -439,7 +456,11 @@ const ICON={
  stage:'<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
  lock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  unlock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
- close:'<path d="M6 6l12 12M18 6L6 18"/>'};
+ close:'<path d="M6 6l12 12M18 6L6 18"/>',
+ speaker:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5v5M20 7v10"/>',
+ screen:'<rect x="7" y="5" width="10" height="14"/><path d="M3 5v14M21 5v14" stroke-dasharray="2 4"/><path d="M10 12h4M12 10v4"/>',
+ bolt:'<path d="M13.5 3L6 13.5h5.5L10.5 21 18 10.5h-5.5z"/>',
+ vibrate:'<rect x="8.5" y="4" width="7" height="16"/><path d="M5 8v8M2 10.5v3M19 8v8M22 10.5v3"/>'};
 const ico=(n,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">${ICON[n]}</svg>`;
 const MINUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg>';
 const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg>';
@@ -451,21 +472,13 @@ const slider=(id,label,min,max,step)=>`<label class="mrange"><span class="mrl"><
 const layer=(id,title,kind,body)=>`<section class="mlayer ${kind}" id="L-${id}" role="dialog" aria-modal="true" aria-labelledby="L-${id}-h" hidden><header class="mlh"><h2 id="L-${id}-h">${title}</h2><button class="ib mclose" data-close aria-label="Close ${esc(title)}">${ico('close')}</button></header><div class="mlb">${body}</div></section>`;
 const fold=(title,hint,body,id='')=>`<details class="mdet"${id?` id="${id}"`:''}><summary><h3>${title}</h3><span class="mk">${hint}</span></summary><div class="mdb">${body}</div></details>`;
 const group=(title,body,id='')=>`<div class="mgrp"${id?` id="${id}"`:''}><h3>${title}</h3>${body}</div>`;
+const go=(to,title,id)=>`<button class="mgo" data-open="${to}"><span>${title}</span><b id="${id}"></b></button>`;
 const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['fill','Play a fill'],['stage','Stage mode']];
 const keyName=c=>!c?'none':c==='Space'?'Space':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Enter:'Enter'})[c]||c;
 
 root.innerHTML=`
 <div class="mview">
- <nav class="mbar" aria-label="Metronome tools">
-  <button data-open="sound">${ico('sound')}<span>Sound</span></button>
-  <button data-open="practice">${ico('practice')}<span>Practice</span></button>
-  <button data-open="settings">${ico('settings')}<span>Settings</span></button>
-  <button id="mStageBtn">${ico('stage')}<span>Stage</span></button>
- </nav>
-
  <section class="mvis" id="mVis" aria-label="Beat display">
-  <div class="mvhead"><b id="mSig"></b>
-   ${seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style')}</div>
   <div class="mvbody" id="mVisBody">
    <div class="vbars" id="vBars"><div class="mcells" id="mCells"></div><div class="mpolys" id="mPolys"></div></div>
    <svg class="vring" id="vRing" viewBox="-120 -120 240 240" role="group" aria-label="Beat ring"></svg>
@@ -474,7 +487,7 @@ root.innerHTML=`
      <g id="pArm"><path class="prod" d="M0 150V6"/><rect class="pweight" id="pW" x="-15" y="54" width="30" height="22"/></g><circle class="ppivot" cx="0" cy="150" r="6"/></svg>
     <div class="mcells mini" id="mCellsP"></div></div>
   </div>
-  <p class="mhint" id="mHint">Tap a beat: accent, off, ghost, normal.</p>
+  <button class="mbeat" id="mBar"><i class="bf" id="mBarF"></i><i class="bp" id="mBarP"></i></button>
  </section>
 
  <section class="mtempo" aria-label="Tempo">
@@ -487,18 +500,13 @@ root.innerHTML=`
    </div>
    <button class="mnudge" data-d="1" aria-label="Faster by 1">${PLUS}</button>
   </div>
-  <input class="mslide" id="mSlide" type="range" min="0" max="1000" step="1" aria-label="Tempo">
-  <div class="mtrow2">
-   <div class="msteps"><button data-op="half" aria-label="Half time">÷2</button><button data-d="-5" aria-label="Slower by 5">−5</button><button data-d="5" aria-label="Faster by 5">+5</button><button data-op="double" aria-label="Double time">×2</button></div>
-   ${seg('mUnit',UNITS.map(([v,n])=>[v,NOTE_SVG[v],n+' gets the beat']),M.unit,'Beat unit')}
-  </div>
+  <div class="mstw"><div class="mstrip" id="mStrip" aria-hidden="true" tabindex="-1"><div id="mTicks"></div></div></div>
+  <button class="mon" id="mOn" data-open="settings" hidden></button>
  </section>
 
  <div class="mquick" role="group" aria-label="Rhythm">
   <button class="mq" data-open="meter"><span class="mk">Meter</span><b id="qMeter"></b></button>
-  <button class="mq" data-open="rhythm"><span class="mk" data-s="Sub">Subdivision</span><b id="qSub"></b></button>
-  <button class="mq" data-open="rhythm" data-go="rSwing"><span class="mk">Swing</span><b id="qSwing"></b></button>
-  <button class="mq" data-open="rhythm" data-go="rPoly"><span class="mk" data-s="Poly">Polyrhythm</span><b id="qPoly"></b></button>
+  <button class="mq" data-open="rhythm"><span class="mk">Subdivision</span><b id="qSub"></b></button>
  </div>
 
  <div class="mtrans">
@@ -506,7 +514,6 @@ root.innerHTML=`
   <div class="mtbtns">
    <button class="mtapb" id="mTapT" aria-label="Tap tempo"><b>Tap</b><span id="mTapN">tempo</span></button>
    <button class="mplay" id="mPlay" aria-label="Start metronome">${PLAY}<span>Play</span></button>
-   <div class="mpos" aria-hidden="true"><b id="mPosB">–</b><span class="mk" id="mPosL">bar · beat</span></div>
   </div>
  </div>
 </div>
@@ -517,6 +524,7 @@ ${layer('meter','Meter & grouping','msheet',`
   <div class="msig"><div class="stp2"><button id="mNumDn" aria-label="Fewer beats">${MINUS}</button><input id="mNum" type="number" min="1" max="32" aria-label="Beats in the bar"><button id="mNumUp" aria-label="More beats">${PLUS}</button></div><span class="mslash">/</span>
   <select class="sel" id="mDen" aria-label="Beat value">${[1,2,4,8,16,32].map(d=>`<option>${d}</option>`).join('')}</select></div></div>
  <div class="mchips" id="mPresets">${['2/4','3/4','4/4','5/4','6/8','5/8','7/8','9/8','12/8','11/16','13/8'].map(s=>`<button data-sig="${s}">${s}</button>`).join('')}</div>
+ <p class="mnote">Tap a beat on the main screen to change it: accent, off, ghost, normal.</p>
  ${group('Grouping',`<div class="mchips" id="mGroups"></div>
   <div class="msave"><label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off" aria-describedby="mGrpNote"></label><button class="mbtn ghost" id="mAccReset">Reset accents</button></div><p class="mnote" id="mGrpNote" role="status"></p>`)}
  ${fold('Metric modulation','new tempo from a note value',`<div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
@@ -535,7 +543,7 @@ ${layer('rhythm','Rhythm & feel','msheet',`
 ${layer('sound','Sound & mixer','drop',`
  ${group('Kit',`<div class="mline"><span class="mk">Main sound</span><select class="sel" id="mSnd" aria-label="Main sound"></select></div>
   <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
-  ${slider('mMaster','Master',0,1,0.01)}`)}
+`)}
  ${group('Mixer',`<div id="mMix"></div><p class="mnote" id="mMixNote"></p>`)}
  ${group('Your sounds',`<label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label><ul class="muser" id="mUser"></ul>`)}`)}
 ${layer('practice','Practice','drop',`
@@ -577,21 +585,30 @@ ${layer('practice','Practice','drop',`
   <span class="mk">Auto-stop</span>${seg('mStop',[['off','Off'],['bars','After bars'],['mins','After minutes']],M.stop,'Auto-stop')}
   <div class="mfields" data-stop="bars">${num('mStopBars',M.stopBars,1,9999,1,'Stop after','bars')}</div>
   <div class="mfields" data-stop="mins">${num('mStopMins',M.stopMins,1,600,1,'Stop after','min')}</div></div>`)}
-${layer('settings','Settings','drop',`
- ${group('Timing',`${slider('mLat','Output delay',-200,200,1)}
+${layer('settings','Metronome settings','drop',`
+ ${group('General',`<div class="mmodes" id="mModes" role="group" aria-label="How the beat reaches you">${[['bSound','speaker','Sound'],['bScreen','screen','Flash'],['bLight','bolt','Light'],['bVib','vibrate','Vibrate']].map(([id,i,n])=>`<button id="${id}">${ico(i)}<span>${n}</span></button>`).join('')}</div>
+  <p class="mnote" id="sigN" role="status"></p>
+  <div class="msub" id="fOpts">${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
+   ${slider('fAmt','Flash strength',0.1,1,0.05)}
+   <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p></div>
+  <div class="msub" id="hOpts">${slider('hAmt','Vibration strength',0.3,2,0.1)}
+   <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>`)}
+ ${group('Sound',`${slider('mMaster','Volume',0,1,0.01)}
+  ${go('sound','Sounds & mixer','oSnd')}`)}
+ ${group('More',`${go('practice','Practice tools','oPrac')}
+  ${go('rhythm','Swing & polyrhythm','oFeel')}
+  <button class="mgo" id="mStageBtn"><span>Stage mode</span><b>Large display</b></button>`)}
+ ${group('Tempo',`<div id="mTempoMore"><div class="mline"><span class="mk">Note the BPM counts</span>${seg('mUnit',UNITS.map(([v,n])=>[v,NOTE_SVG[v],n]),M.unit,'Note the BPM counts')}</div>
+  <div class="mline"><span class="mk">Change the tempo to</span><div class="seg mseg"><button data-op="half">Half</button><button data-op="double">Double</button></div></div></div>`)}
+ ${group('Beat display',`<div class="mline"><span class="mk">Beats</span>${seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style')}</div>
+  <div class="mline"><span class="mk">Long bar</span>${seg('mBarS',[['flash','Flash'],['pend','Pendulum']],M.bar,'Long bar style')}</div>
+  <label class="mchk"><input type="checkbox" id="mBarC"><span>Different colors for accents</span></label>`)}
+ ${fold('Timing','Bluetooth delay',`${slider('mLat','Output delay',-200,200,1)}
   <p class="mnote">For Bluetooth: line the display up with what you hear.</p>
   <div class="mbtns"><button class="mbtn ghost" id="mCalT">Tap to calibrate</button><button class="mbtn ghost" id="mCalM">Measure mic</button></div>
   <span class="mk" id="calN"></span>
   <button class="mtap" id="mCalPad" hidden>Tap with the click<span>or press Space</span></button>
   <div class="mline"><span class="mk">Microphone delay</span><b class="mval" id="mMicLatV"></b></div>`)}
- ${group('Flash & vibration',`<label class="mchk"><input type="checkbox" id="fOn"><span>Flash the screen on the beat</span></label>
-  <div class="msub" id="fOpts">${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
-   ${slider('fAmt','Strength',0.1,1,0.05)}
-   <label class="mchk"><input type="checkbox" id="fTorch"><span>Camera light too <span class="mk" id="fTorchN"></span></span></label>
-   <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p></div>
-  <label class="mchk"><input type="checkbox" id="hOn"><span>Vibrate on the beat <span class="mk" id="hOnN"></span></span></label>
-  <div class="msub" id="hOpts">${slider('hAmt','Strength',0.3,2,0.1)}
-   <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>`)}
  ${group('Screen',`<label class="mchk"><input type="checkbox" id="mWake"><span>Keep the screen on while playing</span></label>`)}
  ${fold('Keys, pedals & MIDI','<span id="kSum"></span>',`
   <div class="mkeys" id="mKeys"></div>
@@ -620,9 +637,10 @@ let rq=0;const refreshSoon=()=>{cancelAnimationFrame(rq);rq=requestAnimationFram
 let openL=null,lastFocus=null;
 function openLayer(n,go){
  if(stageOn)return;
+ const from=openL?lastFocus:document.activeElement;/* from Settings into another sheet: closing goes back to the main screen */
  if(openL&&openL!==n)closeLayer(true);
  const el=$('L-'+n);if(!el)return;
- lastFocus=document.activeElement;openL=n;
+ lastFocus=from;openL=n;
  el.hidden=false;$('mScrim').hidden=false;
  requestAnimationFrame(()=>{el.classList.add('open');$('mScrim').classList.add('open')});
  if(n==='practice')drawHist();
@@ -655,25 +673,39 @@ showPTab('pSpeed');
 const accVisible=()=>openL==='practice'&&!$('pAcc').hidden;
 
 /* ---------- tempo ---------- */
-function setBpm(v){M.bpm=Math.round(clamp(v,BPM_MIN,BPM_MAX));save();showTempo()}
-const toSlide=b=>Math.round(Math.log(b/BPM_MIN)/Math.log(BPM_MAX/BPM_MIN)*1000);
-const fromSlide=s=>BPM_MIN*(BPM_MAX/BPM_MIN)**(s/1000);
+function setBpm(v,scrolled){M.bpm=Math.round(clamp(v,BPM_MIN,BPM_MAX));if(!scrolled)rolling=false;save();showTempo()}
+/* the tempo strip: a ruler you scroll, one tick a BPM. Only a finger, wheel or mouse on it sets the tempo;
+   its own moves (a tapped tempo, the tab opening) never do */
+const PX=10,strip=$('mStrip');let rolling=false,held=false,rollT=0;
+$('mTicks').style.width=(BPM_MAX-BPM_MIN)*PX+'px';
+for(let b=Math.ceil(BPM_MIN/10)*10,h='';b<=BPM_MAX;b+=10){h+=`<span style="left:${(b-BPM_MIN)*PX}px">${b}</span>`;if(b+10>BPM_MAX)$('mTicks').innerHTML=h}
+function syncStrip(){if(!rolling)strip.scrollLeft=(M.bpm-BPM_MIN)*PX}
+const rollEnd=()=>{clearTimeout(rollT);rollT=setTimeout(()=>{if(held)return;rolling=false;syncStrip()},160)};
+strip.addEventListener('scroll',()=>{if(!rolling)return;const b=BPM_MIN+Math.round(strip.scrollLeft/PX);if(b!==M.bpm)setBpm(b,true);rollEnd()},{passive:true});
+strip.addEventListener('touchstart',()=>{rolling=held=true},{passive:true});
+for(const t of['touchend','touchcancel'])strip.addEventListener(t,()=>{held=false;rollEnd()},{passive:true});
+strip.addEventListener('wheel',()=>{rolling=true;rollEnd()},{passive:true});
+strip.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse')return;rolling=held=true;strip.setPointerCapture(e.pointerId);const x0=e.clientX,s0=strip.scrollLeft;
+ const mv=e=>{strip.scrollLeft=s0+x0-e.clientX},up=()=>{held=false;strip.removeEventListener('pointermove',mv);rollEnd()};
+ strip.addEventListener('pointermove',mv);strip.addEventListener('lostpointercapture',up,{once:true})});
+new ResizeObserver(syncStrip).observe(strip);
+let barNote='';/* count-in, fill or silent bar, shown in place of BPM */
 function showTempo(){
  /* a trainer's tempo is shown as it moves; drift stays hidden, that is the point of it */
  const shown=T&&!T.calib&&T.lastBpm&&M.tr.mode!=='off'?T.lastBpm:M.bpm,txt=fmt(shown);
- $('mBpmV').textContent=txt;$('mBpmV').setAttribute('aria-valuenow',txt);$('sgBpm').textContent=txt;$('sgBpm').style.setProperty('--d',Math.max(2,txt.length));
- $('mSlide').value=toSlide(M.bpm);
+ $('mBpmV').textContent=txt;$('mBpmV').style.setProperty('--d',Math.max(3,txt.length));$('mBpmV').setAttribute('aria-valuenow',txt);$('sgBpm').textContent=txt;$('sgBpm').style.setProperty('--d',Math.max(2,txt.length));
+ syncStrip();
  $('mMark').textContent=marking(shown);$('sgMark').textContent=marking(shown);
- $('mUnitL').textContent=(M.tr.mode!=='off'&&T?'trainer · ':'')+'BPM';
+ $('mUnitL').textContent=barNote||(M.tr.mode!=='off'&&T?'trainer · ':'')+'BPM';if(M.unit!==1&&!barNote)$('mUnitL').innerHTML=NOTE_SVG[M.unit]+' = '+$('mUnitL').textContent;
+ $('qMetN').textContent=txt;
  updMod()}
-root.addEventListener('click',e=>{const b=e.target.closest('[data-d],[data-op]');if(!b||!b.closest('.mtempo,.mstage'))return;
+root.addEventListener('click',e=>{const b=e.target.closest('[data-d],[data-op]');if(!b||!b.closest('.mtempo,.mstage,#mTempoMore'))return;
  const o=b.dataset.op;setBpm(o==='half'?M.bpm/2:o==='double'?M.bpm*2:M.bpm+(+b.dataset.d))});
 /* hold a nudge button to keep going */
 root.querySelectorAll('.mnudge,.sgn').forEach(b=>{let rt=0,iv=0;
  const end=()=>{clearTimeout(rt);clearInterval(iv)};
  b.addEventListener('pointerdown',()=>{end();rt=setTimeout(()=>{iv=setInterval(()=>setBpm(M.bpm+(+b.dataset.d)),70)},450)});
  ['pointerup','pointercancel','pointerleave'].forEach(t=>b.addEventListener(t,end))});
-$('mSlide').addEventListener('input',e=>setBpm(Math.round(fromSlide(+e.target.value))));
 segBind('mUnit',v=>{M.unit=+v;save();showTempo()});
 /* the big number: drag sideways to scrub (1 BPM per 6 px), tap to type, arrows to nudge */
 (()=>{const v=$('mBpmV'),inp=$('mBpm');let sx=0,sb=0,drag=false,down=false;
@@ -708,14 +740,18 @@ $('sgTap').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo(e.time
 
 /* ---------- beat display ---------- */
 segBind('mView',v=>{M.view=v;save();showView()});
-function showView(){const v=M.view;$('mVis').dataset.view=v;$('vBars').hidden=v!=='bars';$('vRing').style.display=v==='ring'?'':'none';$('vPend').hidden=v!=='pend';segSet('mView',v)}
+function showView(){const v=M.view;$('mVis').dataset.view=v;$('vBars').hidden=v!=='bars';$('vRing').style.display=v==='ring'?'':'none';$('vPend').hidden=v!=='pend';segSet('mView',v);
+ root.classList.toggle('bcol',M.barCol);$('mBarC').checked=M.barCol;segSet('mBarS',M.bar);
+ const b=$('mBar'),p=M.bar==='pend';b.classList.toggle('pend',p);b.setAttribute('aria-label',`Beat bar: ${p?'pendulum':'flash'}. Tap to change.`)}
+segBind('mBarS',v=>{M.bar=v;save();showView()});
+$('mBarC').addEventListener('change',e=>{M.barCol=e.target.checked;save();showView()});
+$('mBar').onclick=()=>{M.bar=M.bar==='pend'?'flash':'pend';save();showView()};
 function cellsHTML(withOrbs){
  const gs=new Set(groupStarts()),k=M.sub*M.subIn;
- return M.acc.map((a,i)=>`<button class="mcell${gs.has(i)&&i?' gs':''}" data-i="${i}" data-l="${a}" aria-label="Beat ${i+1}: ${LVN[a]}"><i></i>${withOrbs&&k>1?`<span class="orbs">${'<em></em>'.repeat(Math.min(k,16))}</span>`:''}<span class="cn">${i+1}</span></button>`).join('')}
+ return M.acc.map((a,i)=>`<button class="mcell${gs.has(i)&&i?' gs':''}" data-i="${i}" data-l="${a}" aria-label="Beat ${i+1}: ${LVN[a]}"><i><u></u><u></u><u></u></i>${withOrbs&&k>1?`<span class="orbs">${'<em></em>'.repeat(Math.min(k,16))}</span>`:''}<span class="cn">${i+1}</span></button>`).join('')}
 function buildCells(){
  $('mCells').innerHTML=cellsHTML(true);$('mCellsP').innerHTML=cellsHTML(false);
  const sig=M.num+'/'+M.den+(M.groups.length>1&&M.groups.length<M.num?' · '+M.groups.join('+'):'');
- $('mSig').textContent=sig;
  buildPolyRows();buildRing()}
 /* accent → silent → ghost → normal → accent */
 function cycleAcc(i){M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;save();status(`Beat ${i+1}: ${['Silent, off','Ghost, soft','Normal','Accent, loud'][M.acc[i]]}`);
@@ -867,23 +903,36 @@ function showLat(){$('mLat').value=M.lat;$('mLatV').textContent=(M.lat>0?'+':'')
 $('mLat').addEventListener('input',e=>{M.lat=+e.target.value;save();showLat()});
 $('mCalT').onclick=calibrateTap;$('mCalM').onclick=calibrateMic;
 $('mCalPad').addEventListener('pointerdown',e=>{e.preventDefault();if(T&&T.calib)onTap(evTime(e))});
-$('fOn').addEventListener('change',e=>{M.flash.on=e.target.checked;save();refresh()});
 segBind('fWhich',v=>{M.flash.which=v;save()});
 sliderBind('fAmt',()=>M.flash.amt,v=>M.flash.amt=v,v=>Math.round(v*100)+'%');
-const canVib='vibrate'in navigator;
-if(!canVib){$('hOn').disabled=true;$('hOnN').textContent='(not on this device)'}
-$('hOn').addEventListener('change',e=>{M.hap.on=e.target.checked;save();refresh();if(M.hap.on)navigator.vibrate(40)});
+/* the iPhone app offers its own vibration and light (TritoneApp.swift); Safari has neither */
+const app=window.TerzoNative||{},tell=m=>{try{webkit.messageHandlers.terzo.postMessage(m)}catch(e){}};
+const touch=matchMedia('(any-pointer:coarse)').matches,canVib=!!app.haptic||('vibrate'in navigator&&touch);
+const buzz=ms=>app.haptic?tell({vibrate:Math.round(ms)}):canVib&&navigator.vibrate(Math.round(ms));
 sliderBind('hAmt',()=>M.hap.amt,v=>M.hap.amt=v,v=>fmt(v*100)+'%');
 $('hSubs').addEventListener('change',e=>{M.hap.subs=e.target.checked;save()});
+/* the light: straight from the iPhone app, or in a browser through the camera, if both allow it */
 let torch=null;
+const canLight=!!app.torch||!!(!window.TerzoNative&&touch&&navigator.mediaDevices&&navigator.mediaDevices.getSupportedConstraints&&navigator.mediaDevices.getSupportedConstraints().torch);
+if(!app.torch)M.torch=false;/* a browser needs the camera asked for again each visit */
 async function torchOn(on){
+ if(app.torch)return true;
  if(!on){if(torch){torch.getTracks().forEach(t=>t.stop());torch=null}return true}
  try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const tr=st.getVideoTracks()[0];
-  const cap=tr.getCapabilities?tr.getCapabilities():{};if(!cap.torch){st.getTracks().forEach(t=>t.stop());$('fTorchN').textContent='(this camera has no light control)';return false}
-  torch=st;return true}catch(e){$('fTorchN').textContent='(camera not available)';return false}}
-const torchPulse=()=>{if(!torch)return;const tr=torch.getVideoTracks()[0];tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{});setTimeout(()=>tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}),70)};
-$('fTorch').addEventListener('change',async e=>{if(e.target.checked){if(!(await torchOn(true)))e.target.checked=false}else torchOn(false);M.torch=e.target.checked;save()});
-$('fTorchN').textContent='(Android)';
+  const cap=tr.getCapabilities?tr.getCapabilities():{};if(!cap.torch){st.getTracks().forEach(t=>t.stop());$('sigN').textContent='This browser cannot use the light.';return false}
+  torch=st;return true}catch(e){$('sigN').textContent='The light needs the camera, which is blocked or busy.';return false}}
+const torchPulse=()=>{if(app.torch)return tell({light:70});if(!torch)return;const tr=torch.getVideoTracks()[0];tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{});setTimeout(()=>tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}),70)};
+/* how the beat reaches you, in any mix: the keys at the top of Settings */
+const SIG={
+ bSound:[()=>M.sound,on=>{M.sound=on}],
+ bScreen:[()=>M.flash.on,on=>{M.flash.on=on}],
+ bLight:[()=>M.torch,async on=>{if(await torchOn(on))M.torch=on}],
+ bVib:[()=>M.hap.on&&canVib,on=>{M.hap.on=on;if(on)buzz(40)}]};
+for(const id in SIG)$(id).onclick=async()=>{$('sigN').textContent='';await SIG[id][1](!SIG[id][0]());save();refresh()};
+$('bLight').hidden=!canLight;$('bVib').hidden=!canVib;
+/* never more than three flashes a second: above 180 beats a minute only the downbeat flashes */
+let flashAt=-1e9;
+function mayFlash(v){const now=performance.now();if(v.pulse!==0&&(M.flash.which!=='all'||v.pd<1/3)||now-flashAt<330)return false;flashAt=now;return true}
 $('mWake').addEventListener('change',e=>{M.wake=e.target.checked;save();if(T)wake(M.wake);if(!M.wake&&!stageOn)wake(false)});
 
 let learn=null; /* {act, kind:'key'|'midi'} */
@@ -926,12 +975,12 @@ addEventListener('keydown',e=>{
 /* ---------- stage mode ---------- */
 let locked=false,holdT=0;
 async function stageEnter(){
- closeLayer(true);stageOn=true;$('mStage').hidden=false;$('sgVis').appendChild($('mVisBody'));
+ closeLayer(true);stageOn=true;$('mStage').hidden=false;$('sgVis').append($('mVisBody'),$('mBar'));
  document.documentElement.classList.add('stage-on');
  try{if(document.documentElement.requestFullscreen&&!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'})}catch(e){}
  wake(true);setLock(false);$('sgPlay').focus();refresh()}
 function stageExit(){
- stageOn=false;setLock(false);$('mStage').hidden=true;$('mVis').querySelector('.mvhead').after($('mVisBody'));
+ stageOn=false;setLock(false);$('mStage').hidden=true;$('mVis').append($('mVisBody'),$('mBar'));
  document.documentElement.classList.remove('stage-on');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(!(T&&M.wake))wake(false);$('mStageBtn').focus();refresh()}
@@ -948,10 +997,12 @@ document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement
 
 /* ---------- play ---------- */
 function togglePlay(){if(T)stop();else{status('');taps.length=0;showTaps();start()}}
+const qN=$('qMetN');/* the small play button on the tuner tab */
 function setPlaying(on){
  for(const id of['mPlay','sgPlay']){const b=$(id);b.innerHTML=(on?STOP:PLAY)+`<span>${on?'Stop':'Play'}</span>`;b.setAttribute('aria-label',on?'Stop metronome':'Start metronome');b.classList.toggle('on',on)}
- if(!on){root.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));$('mPosB').textContent='–';$('mPosL').textContent='bar · beat';lastBeat=null;showTempo();pose()}}
-$('mPlay').onclick=togglePlay;
+ if(!on){root.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));barNote='';lastBeat=null;beatN=0;delete $('mBar').dataset.l;showTempo();pose()}
+ const q=$('qMet');q.innerHTML=on?STOP:PLAY;q.append(qN);q.setAttribute('aria-pressed',on);q.classList.remove('now')}
+$('mPlay').onclick=togglePlay;$('qMet').onclick=togglePlay;
 
 /* ---------- summaries and conditional fields ---------- */
 function refresh(){
@@ -961,16 +1012,14 @@ function refresh(){
  const opts=[Array(M.num).fill(1),...comps.slice(0,12)];
  const cur=M.groups.join('+');if(!opts.some(g=>g.join('+')===cur))opts.push(M.groups);
  $('mGroups').innerHTML=opts.map(g=>{const k=g.join('+');return`<button data-g="${k}" aria-pressed="${k===cur}">${g.length===M.num?'Every beat':k}</button>`}).join('');
- $('qMeter').textContent=M.num+'/'+M.den+(M.groups.length<M.num&&M.groups.length>1?' · '+cur:'');
+ $('qMeter').textContent=M.num+'/'+M.den;/* the bars show the grouping */
  const k=M.sub*M.subIn;
  segSet('mSub',M.sub);segSet('mSubIn',M.subIn);
  $('mSwing').value=M.swing;$('mSwingV').textContent=fmt(M.swing)+'%';
  $('rSubMore').hidden=k<2;$('rSwing').hidden=k%2!==0;$('rSwingNote').hidden=k%2===0;
  $('qSub').textContent=k>1?(subName(M.sub)+(M.subIn>1?' ×'+M.subIn:'')):'Off';
- $('qSwing').textContent=k%2===0?fmt(M.swing)+'%':'–';
  buildFeel();
  const on=M.poly.filter(v=>v.on).map(v=>v.n);
- $('qPoly').textContent=on.length?[...on,M.num].sort((a,b)=>a-b).join(':'):'Off';
  $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');
  const tr=M.tr;segSet('mTr',tr.mode);
  root.querySelectorAll('[data-tr]').forEach(el=>el.hidden=tr.mode==='off'||!el.dataset.tr.split(' ').includes(tr.mode));
@@ -982,52 +1031,60 @@ function refresh(){
  $('dOn').checked=M.drift.on;segSet('mDisp',M.disp);
  segSet('aSrc',M.tap.src);segSet('aGrid',M.tap.grid);$('aMicNote').hidden=M.tap.src!=='mic';
  segSet('mCin',M.cin);segSet('mStop',M.stop);root.querySelectorAll('[data-stop]').forEach(el=>el.hidden=el.dataset.stop!==M.stop);
- $('fOpts').hidden=!M.flash.on;$('hOpts').hidden=!(M.hap.on&&canVib);
- $('fOn').checked=M.flash.on;$('fTorch').checked=!!torch;$('hOn').checked=M.hap.on&&canVib;$('hSubs').checked=M.hap.subs;$('mWake').checked=M.wake;$('midiOn').checked=!!midiAcc&&M.midi.on;
+ for(const id in SIG)$(id).setAttribute('aria-pressed',!!SIG[id][0]());
+ $('fOpts').hidden=!M.flash.on&&!M.torch;$('fAmt').closest('label').hidden=!M.flash.on;$('hOpts').hidden=!(M.hap.on&&canVib);
+ $('hSubs').checked=M.hap.subs;$('mWake').checked=M.wake;$('midiOn').checked=!!midiAcc&&M.midi.on;
  $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;
- /* the tool bar marks what is switched on inside each drawer */
- root.querySelector('[data-open=practice]').classList.toggle('lit',tr.mode!=='off'||M.gap.mode!=='off'||M.drift.on||!!M.disp||M.stop!=='off');
- root.querySelector('[data-open=sound]').classList.toggle('lit',CH.some(c=>M.mix[c].m||M.mix[c].s));
+ /* Settings says what is on in each sheet, and the main screen says so too, so nothing changes the beat unseen */
+ const feel=[k%2===0&&M.swing!==50&&'Swing '+fmt(M.swing)+'%',on.length&&[...on,M.num].sort((a,b)=>a-b).join(':')].filter(Boolean),
+  prac=[tr.mode!=='off'&&'Speed trainer',M.gap.mode!=='off'&&'Silent bars',M.drift.on&&'Drift',M.disp&&'Shifted click',M.stop!=='off'&&'Auto-stop'].filter(Boolean),
+  mute=M.sound&&CH.some(c=>M.mix[c].m||M.mix[c].s);
+ $('oFeel').textContent=feel.join(' · ')||'Off';$('oPrac').textContent=prac.join(' · ')||'Off';$('oSnd').textContent=sndName(M.snd);
+ const all=[...feel,...prac,mute&&'Some sounds muted'].filter(Boolean);$('mOn').textContent=[!M.sound&&'Sound off',all.length&&'On: '+all.join(' · ')].filter(Boolean).join(' · ');$('mOn').hidden=!$('mOn').textContent;
  showTempo()}
 
 /* ---------- display, timed to what you hear ---------- */
 let lastBeat=null,beatN=0;
 function frame(){
  requestAnimationFrame(frame);
- if(!ctx||(root.offsetParent===null&&!stageOn))return;
+ if(!ctx)return;
  if(T){
   const now=heardNow()-userLat();
   while(T.vis.length&&T.vis[0].t<=now){const v=T.vis.shift();if(v.t<now-.25)continue;show(v)}
  }
- pose()}
+ if(stageOn||root.offsetParent!==null)pose()}
 /* continuous parts: the ring's hand and the pendulum */
 function pose(){
  let ph=0,pulse=0,num=M.num,sign=1;
  if(T&&lastBeat){const now=heardNow()-userLat();ph=clamp((now-lastBeat.t)/lastBeat.pd,0,1);pulse=lastBeat.pulse;num=lastBeat.num;sign=beatN%2?-1:1}
  if(M.view==='ring'){const h=$('rHand');if(h)h.setAttribute('transform',`rotate(${((pulse+ph)/num*360).toFixed(2)})`)}
- if(M.view==='pend'){const a=T&&lastBeat?28*Math.cos(Math.PI*ph)*sign:0;$('pArm').setAttribute('transform',`rotate(${a.toFixed(2)} 0 150)`)}}
+ if(M.view==='pend'){const a=T&&lastBeat?28*Math.cos(Math.PI*ph)*sign:0;$('pArm').setAttribute('transform',`rotate(${a.toFixed(2)} 0 150)`)}
+ /* the marker is at an end on every beat; 15% wide, so 85% of the bar to cross */
+ if(M.bar==='pend'){const x=T&&lastBeat?(1+Math.cos(Math.PI*ph)*sign)/2:0;$('mBarP').style.transform=`translateX(${(x*8500/15).toFixed(1)}%)`}}
 function show(v){
  if(v.poly!=null){root.querySelectorAll(`.mprow[data-v="${v.poly}"] i`).forEach((d,i)=>d.classList.toggle('now',i===v.m));
   $('vRing').querySelectorAll(`.rpd[data-v="${v.poly}"]`).forEach(d=>d.classList.toggle('now',+d.dataset.m===v.m));return}
  if(v.sub!=null){
   const cell=$('mCells').children[v.pulse];if(cell){cell.querySelectorAll('.orbs em').forEach((o,i)=>o.classList.toggle('now',i===v.sub))}
   $('vRing').querySelectorAll('.rtick.now').forEach(t=>t.classList.remove('now'));const tk=$('vRing').querySelector(`.rtick[data-p="${v.pulse}"][data-j="${v.sub}"]`);if(tk)tk.classList.add('now');
-  if(M.hap.on&&M.hap.subs&&canVib&&!v.mute)navigator.vibrate(Math.round(8*M.hap.amt));
+  if(M.hap.on&&M.hap.subs&&canVib&&!v.mute)buzz(8*M.hap.amt);
   return}
  /* a beat */
  lastBeat=v;beatN++;
  root.querySelectorAll('.mcell.now,.rseg.now').forEach(c=>c.classList.remove('now'));
  root.querySelectorAll(`.mcell[data-i="${v.pulse}"],.rseg[data-i="${v.pulse}"]`).forEach(c=>c.classList.add('now'));
  $('mCells').querySelectorAll('.orbs em.now').forEach(o=>o.classList.remove('now'));const cell=$('mCells').children[v.pulse];if(cell){const o=cell.querySelector('.orbs em');if(o)o.classList.add('now')}
+ /* the long bar: lights on every click. Past 180 a minute only the downbeat lights fully, the rest stay faint */
+ $('mBar').dataset.l=v.mute?0:v.lvl;
+ if(M.bar==='flash'&&!v.mute)$('mBarF').animate([{opacity:v.pd<1/3&&v.pulse?.3:1},{opacity:0}],{duration:Math.min(v.pd*800,350),easing:'ease-in'});
  const rn=$('rNum');if(rn)rn.textContent=v.pulse+1;
  const pw=$('pW');if(pw){pw.classList.toggle('hit',!v.mute);pw.classList.toggle('down',v.pulse===0)}
  if(!v.mute){
-  if(M.flash.on&&(M.flash.which==='all'||v.pulse===0))flash(v.pulse===0);
-  if(M.flash.on&&torch&&(M.flash.which==='all'||v.pulse===0))torchPulse();
-  if(M.hap.on&&canVib)navigator.vibrate(Math.round((v.pulse===0?55:25)*M.hap.amt))}
- if(v.cal){$('mPosB').textContent='Calibrating';return}
- $('mPosB').textContent=v.cin?'Count '+(v.pulse+1):(v.bar+1)+' · '+(v.pulse+1);
- $('mPosL').textContent=v.cin?'count-in':v.fill?'fill':v.gap?'silent bar':'bar · beat';
+  if((M.flash.on||M.torch)&&mayFlash(v)){if(M.flash.on)flash(v.pulse===0);if(M.torch)torchPulse()}
+  if(M.hap.on&&canVib)buzz((v.pulse===0?55:25)*M.hap.amt)}
+ const q=$('qMet');q.classList.add('now');setTimeout(()=>q.classList.remove('now'),90);
+ const note=v.cal?'':v.cin?'count-in':v.fill?'fill':v.gap?'silent bar':'';
+ if(note!==barNote){barNote=note;showTempo()}
  if(M.tr.mode!=='off')showTempo()}
 function flash(down){
  const f=$('mFlash'),cs=getComputedStyle(stageOn?$('mStage'):document.documentElement);f.style.transition='none';f.style.background=cs.getPropertyValue(down?'--now':'--ink');f.style.opacity=M.flash.amt;
@@ -1038,5 +1095,5 @@ requestAnimationFrame(frame);
 buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();readGroups();showLat();showTaps();showView();renderKeys();
 $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();
 addEventListener('resize',()=>{if(root.offsetParent!==null)drawHist()});
-window.TritoneMetro={shown(){drawHist()},get micOpen(){return!!micOn},_reset(){if(T)stop('');if(micOn){micStop();M.tap.src='touch';refresh()}micStart.mod=0;ready=null;ctx=null;master=null;chans={}},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_tap:t=>onTap(t),_taps:taps,_act:act,_tapTempo:tapTempo};
+window.TritoneMetro={shown(){drawHist()},settings(){openLayer('settings')},get micOpen(){return!!micOn},_reset(){if(T)stop('');if(micOn){micStop();M.tap.src='touch';refresh()}micStart.mod=0;ready=null;ctx=null;master=null;chans={}},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_tap:t=>onTap(t),_taps:taps,_act:act,_tapTempo:tapTempo};
 })();

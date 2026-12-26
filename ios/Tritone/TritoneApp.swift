@@ -1,4 +1,5 @@
 import AVFoundation
+import CoreHaptics
 import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
@@ -11,6 +12,8 @@ struct TritoneApp: App {
         // defaultToSpeaker keeps reference tones from going to the quiet earpiece.
         try? AVAudioSession.sharedInstance().setCategory(
             .playAndRecord, mode: .measurement, options: [.defaultToSpeaker, .allowBluetoothA2DP])
+        // iOS silences vibration while the microphone is open unless asked not to.
+        try? AVAudioSession.sharedInstance().setAllowHapticsAndSystemSoundsDuringRecording(true)
     }
 
     var body: some Scene {
@@ -31,6 +34,12 @@ struct TunerView: UIViewRepresentable {
         config.mediaTypesRequiringUserActionForPlayback = []
         // An app scheme, unlike file://, counts as secure, which the microphone requires.
         config.setURLSchemeHandler(BundleFiles(), forURLScheme: "tritone")
+        // The metronome's light and vibration, which a web page on iOS cannot reach by itself.
+        let signals = BeatSignals()
+        config.userContentController.add(signals, name: "terzo")
+        config.userContentController.addUserScript(WKUserScript(
+            source: "window.TerzoNative={torch:\(signals.hasTorch),haptic:\(signals.hasHaptics)}",
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let web = WKWebView(frame: .zero, configuration: config)
         web.uiDelegate = context.coordinator
@@ -103,6 +112,55 @@ struct TunerView: UIViewRepresentable {
             let box = UIAlertController(title: "Couldn't save the recording", message: error.localizedDescription, preferredStyle: .alert)
             box.addAction(UIAlertAction(title: "OK", style: .default))
             download.webView?.window?.rootViewController?.present(box, animated: true)
+        }
+    }
+}
+
+/// Flashes the camera light and vibrates when the metronome asks: {light: ms} or {vibrate: ms}.
+final class BeatSignals: NSObject, WKScriptMessageHandler {
+    private let camera = AVCaptureDevice.default(for: .video) // only its light is used, so no camera permission
+    private let lightQueue = DispatchQueue(label: "terzo.light", qos: .userInteractive) // switching it can block
+    private var engine: CHHapticEngine?
+
+    var hasTorch: Bool { camera?.hasTorch ?? false }
+    var hasHaptics: Bool { CHHapticEngine.capabilitiesForHardware().supportsHaptics }
+
+    func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let ask = message.body as? [String: Double] else { return }
+        if let ms = ask["light"] { flash(min(ms, 200) / 1000) }
+        if let ms = ask["vibrate"] { vibrate(min(ms, 200) / 1000) }
+    }
+
+    private func flash(_ seconds: Double) {
+        guard let camera, camera.hasTorch else { return }
+        lightQueue.async { Self.light(camera, on: true) }
+        lightQueue.asyncAfter(deadline: .now() + seconds) { Self.light(camera, on: false) }
+    }
+
+    private static func light(_ camera: AVCaptureDevice, on: Bool) {
+        guard camera.isTorchAvailable || !on, (try? camera.lockForConfiguration()) != nil else { return }
+        camera.torchMode = on ? .on : .off
+        camera.unlockForConfiguration()
+    }
+
+    private func vibrate(_ seconds: Double) {
+        guard hasHaptics else { return }
+        do {
+            if engine == nil {
+                let new = try CHHapticEngine(audioSession: .sharedInstance())
+                new.playsHapticsOnly = true
+                new.isAutoShutdownEnabled = true
+                engine = new
+            }
+            // A sharp knock marks the beat exactly; the buzz after it makes it strong enough to feel while playing.
+            let strength = CHHapticEventParameter(parameterID: .hapticIntensity, value: seconds > 0.02 ? 1 : 0.6)
+            let knock = CHHapticEvent(eventType: .hapticTransient, parameters: [strength], relativeTime: 0)
+            let buzz = CHHapticEvent(eventType: .hapticContinuous, parameters: [strength], relativeTime: 0, duration: seconds)
+            let player = try engine?.makePlayer(with: CHHapticPattern(events: [knock, buzz], parameters: []))
+            try engine?.start()
+            try player?.start(atTime: CHHapticTimeImmediate)
+        } catch {
+            engine = nil // built again on the next beat
         }
     }
 }
