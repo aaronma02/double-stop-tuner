@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · mjayl0508 · 862ac18
+**Changed:** Tapping a beat to change its level no longer shows a line of text ("Beat 2: Ghost, soft"). The beat itself still shows the new level, and its label for screen readers still updates. Code: `cycleAcc` in `metronome.js`.
+**Why:** mjayl0508 asked for it.
+**Tested:** Desktop Chromium at phone size: all four levels in bars and ring. Not tested on a phone.
+**Open / watch out:** The tutorial's "The beat" card and the note in the Meter sheet still explain the levels.
+
 ## 2026-12-26 · mjayl0508 · 2362284
 **Changed:** `about.html` and `support.html` no longer link to the web app (the "Try it in your browser" button, "Open the app" and the two "Open Terzo" footer links). `terzo.html` now says to choose violin, viola or cello in Settings; it wrongly said there was no instrument to pick.
 **Why:** mjayl0508 wants people to get Terzo from the App Store only.
