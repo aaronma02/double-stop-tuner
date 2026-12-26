@@ -41,7 +41,8 @@ METRONOME
 • 10 to 1200 BPM, with tap tempo
 • Any meter up to 32 beats, with accents you set beat by beat
 • Subdivisions, swing and polyrhythms
-• A speed trainer, silent bars and a count-in
+• Stage mode, a big display you can read from far away
+• Record yourself with the click and listen back
 • Woodblock, claves, marimba, spoken counting and more, or import your own sound
 
 PRIVATE
