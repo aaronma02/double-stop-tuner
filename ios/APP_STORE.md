@@ -67,7 +67,7 @@ violin,viola,cello,intonation,strings,chromatic,pitch,interval,thirds,octaves,py
 
 - Category: Music
 - Price: free
-- Privacy questions: Data Not Collected
+- Privacy questions: data collected, because of the feedback box. Customer Support only (what someone types in Settings > Feedback), used for App Functionality, not linked to the user, not used for tracking
 - Encryption: already answered in the app (none beyond Apple's own)
 
 ## Notes for App Review
@@ -75,5 +75,5 @@ violin,viola,cello,intonation,strings,chromatic,pitch,interval,thirds,octaves,py
 ```
 Terzo needs no account. Allow the microphone, then play or hum a note to see its pitch. To see two notes, keep the 1 / 2 switch on 2 and play two strings together. On a single iPhone without an instrument, two different notes played at once from another device also work.
 
-All pitch detection runs on the device, and the app works with no internet connection.
+All pitch detection runs on the device, and the app works with no internet connection. Only the optional feedback box in Settings needs one.
 ```

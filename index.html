@@ -731,7 +731,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <div class="row" id="fbRow" hidden><div><div class="lbl">Feedback</div><div class="sub">Tell us what to fix or add</div></div>
   <button class="tbtn" id="fbOpen" aria-expanded="false" aria-controls="fb">Write</button></div>
  <form class="fb" id="fb" hidden><textarea id="fbT" rows="5" maxlength="2000" aria-label="Your feedback" placeholder="What would make Terzo better?"></textarea>
-  <div class="sub">Please leave out your name and contact details.</div>
+  <div class="sub">Sent through Google Forms. Please leave out your name and contact details.</div>
   <div class="fbf"><span class="sub" id="fbS" role="status"></span><button class="tbtn" id="fbGo">Send</button></div></form>
 </div>
 
@@ -1637,8 +1637,9 @@ window.TritoneTour=()=>trOpen(true);
 function trClose(){touring=false;const back=trMet?'metro':'tuner';if(S.tab!==back){S.tab=back;showTab()}$('tour').hidden=true;document.querySelector('.app').inert=$('scrim').inert=false;closeSheet();window.TritoneMetro?.tour(false);for(const c of $('sheet').children)c.inert=false;$('sheet').style.transition='';try{localStorage.setItem('tritone-tour','1')}catch(e){}
  $('gear').focus({preventScroll:true});if(!running&&!take&&S.tab==='tuner')startListen()}
 /* feedback goes to a private Google Form without leaving the app. Google does not let a page read its reply, so this can
-   tell that a message could not leave, not that it was stored. The row stays hidden until the form is filled in here */
-const FEEDBACK={url:'',field:''};
+   tell that a message could not leave, not that it was stored. Its responses are on Aaron's Google account.
+   Changing the form's question gives it a new field number. No address hides the row */
+const FEEDBACK={url:'https://docs.google.com/forms/d/e/1FAIpQLSem2btRsQkdHite9IoiS-otF1RBqutyLe3dmcFaFB3XpmM8aQ/formResponse',field:'entry.1401524557'};
 $('fbRow').hidden=!FEEDBACK.url;
 $('fbOpen').onclick=()=>{const o=$('fb').hidden;$('fb').hidden=!o;$('fbOpen').setAttribute('aria-expanded',o);$('fbOpen').textContent=o?'Close':'Write';if(o)$('fbT').focus()};
 $('fb').onsubmit=async e=>{e.preventDefault();const t=$('fbT').value.trim(),say=x=>$('fbS').textContent=x;if(!t)return say('Write something first.');if($('fbGo').disabled)return;
