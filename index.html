@@ -601,7 +601,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .trh.none{outline:0}
 .trc{position:absolute;width:min(320px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;background:var(--grain),var(--paper);color:var(--ink);border:var(--rule);padding:16px}
 .trc h2{margin:0 0 6px;font:800 20px/1.2 Archivo,sans-serif}.trc p{margin:0 0 14px;font:400 17px/1.4 ui-serif,Charter,Georgia,'Noto Serif',serif}@media (max-height:480px){.trc{padding:10px 14px}.trc h2{margin-bottom:2px}.trc p{font-size:15px;line-height:1.3;margin-bottom:6px}}.trc p b{font-weight:700}
-.trf{display:flex;align-items:center;gap:10px}.trf span{flex:1;white-space:nowrap;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.trf{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}.trf div{display:flex;gap:10px;margin-left:auto}
+/* three choices: the count goes on its own line where they need the width */
+.trf div:has(#trK:not([hidden])){gap:6px}.trf div:has(#trK:not([hidden])) button{padding:0 8px;font-size:12px;letter-spacing:.02em;white-space:nowrap}
+@media (max-width:359px){.trf div:has(#trK:not([hidden])){gap:4px}.trf div:has(#trK:not([hidden])) button{padding:0 5px;letter-spacing:0}}.trf span{flex:1 0 auto;white-space:nowrap;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .trf #trN{background:var(--ink);color:var(--paper)}
 @media(prefers-reduced-motion:reduce){.trh{transition:none}}
 .tbtn{height:44px;padding:0 14px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
@@ -725,7 +728,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 <div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="trT" aria-describedby="trP" hidden>
  <div class="trh" id="trH"></div>
  <div class="trc" id="trC"><div aria-live="polite"><h2 id="trT"></h2><p id="trP"></p></div>
-  <div class="trf"><span id="trS"></span><button class="tbtn" id="trX">Skip</button><button class="tbtn" id="trN">Next</button></div></div>
+  <div class="trf"><span id="trS"></span><div><button class="tbtn" id="trX">Skip</button><button class="tbtn" id="trK">Skip</button><button class="tbtn" id="trN">Next</button></div></div></div>
 </div>
 
 <script>
@@ -1578,8 +1581,9 @@ const TOUR=[
  {met:1,q:'.mquick',h:'Meter and subdivision',p:'Set the time signature, and split each beat into eighths, triplets, sixteenths and more.'},
  {met:1,q:'#mTapT',h:'Tap tempo',p:'Don\u2019t know the number? Tap here along with the music and Terzo works it out.'},
  {met:1,q:'#gear',h:'Metronome settings',p:'Choose how you get the beat: sound, screen flash, camera light or vibration. Volume, sounds, swing and practice tools are in here too.'},
- {q:'#qMet',h:'Play it while you tune',p:'This button keeps the beat going on the tuner, so you can work on time and tuning together.'}];
-let touring=false,trI=0,trL=[];
+ {q:'#qMet',h:'Play it while you tune',p:'This button keeps the beat going on the tuner, so you can work on time and tuning together.'},
+ {end:1,h:'You\u2019re all set',p:'You can see this again any time in Settings.'}];
+let touring=false,trI=0,trEnd=0,trL=[],trMet=false;/* trMet: only the metronome's part, opened from its settings */
 /* a step in Settings lights up the whole row, or from one row to another (to) */
 const trEl=(t,q=t.q)=>q&&(t.set?document.querySelector(q).closest('.row'):document.querySelector(q));
 function trPlace(){if(!touring)return;
@@ -1596,19 +1600,22 @@ function trStep(i){trI=i;const t=trL[i],last=i===trL.length-1,sh=$('sheet');
  if(t.set){if(!sh.classList.contains('open'))openSheet();sh.scrollTop+=trEl(t).getBoundingClientRect().top-sh.getBoundingClientRect().top-sh.querySelector('h2').offsetHeight-4}/* the row goes just under the title, so the card has room below */else closeSheet();
  /* only a tap step lets a touch through, and only to its own row */
  $('tour').classList.toggle('tap',!!t.tap);$('tour').setAttribute('aria-modal',!t.tap);for(const c of sh.children)c.inert=!t.tap||c!==trEl(t);
- $('trT').textContent=t.h;$('trP').innerHTML=(t.p+(last&&!running?' Next, Terzo asks for the microphone so it can hear you.':'')).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+ $('trT').textContent=t.h;$('trP').innerHTML=(t.p+(last&&!running&&!trMet?' Next, Terzo asks for the microphone so it can hear you.':'')).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
  /* counted within its part, so a longer part never looks endless */
- let a=i,z=i+1;while(a>1&&!trL[a].sec)a--;while(z<trL.length&&!trL[z].sec)z++;
- $('trS').textContent=i?(trL[a].sec?trL[a].sec+' ':'')+(i-a+1)+' of '+(z-a):'';$('trN').textContent=t.n||(last?'Start':'Next');$('trX').hidden=last;trPlace();$('trN').focus({preventScroll:true})}
-function trOpen(){touring=true;closeSheet();if(S.tab!=='tuner')$('tabT').click();
+ let a=i,z=i+1;while(a>1&&!trL[a].sec)a--;while(z<trL.length&&!trL[z].sec&&!trL[z].end)z++;
+ /* inside Settings or Metronome: skip everything, or only this part */
+ const part=!trMet&&!t.end&&trL[a].sec;trEnd=z;$('trK').hidden=!part||z===i+1;$('trK').textContent='Skip '+String(part).toLowerCase();$('trX').textContent=i&&!trMet?'Skip all':'Skip';
+ $('trS').textContent=t.end?'':trMet?'Metronome '+(i+1)+' of '+trL.length:i?(trL[a].sec?trL[a].sec+' ':'')+(i-a+1)+' of '+(z-a):'';$('trN').textContent=t.n||(last?trMet?'Done':'Start':'Next');$('trX').hidden=last;trPlace();$('trN').focus({preventScroll:true})}
+function trOpen(met){touring=true;trMet=met===true;closeSheet();if(!trMet&&S.tab!=='tuner')$('tabT').click();
  /* leave out what this layout does not show, such as the interval in one-note mode */
- trL=TOUR.filter(t=>!t.q||t.met||trEl(t).getBoundingClientRect().height>0);$('tour').hidden=false;document.querySelector('.app').inert=$('scrim').inert=true;
+ trL=trMet?TOUR.slice(TOUR.findIndex(t=>t.met),-1):TOUR.filter(t=>!t.q||t.met||trEl(t).getBoundingClientRect().height>0);$('tour').hidden=false;document.querySelector('.app').inert=$('scrim').inert=true;
  $('sheet').style.transition='none';trStep(0)}/* no slide: the light is placed on a row as soon as the sheet opens */
-function trClose(){touring=false;if(S.tab!=='tuner'){S.tab='tuner';showTab()}$('tour').hidden=true;document.querySelector('.app').inert=$('scrim').inert=false;closeSheet();for(const c of $('sheet').children)c.inert=false;$('sheet').style.transition='';try{localStorage.setItem('tritone-tour','1')}catch(e){}
+window.TritoneTour=()=>trOpen(true);
+function trClose(){touring=false;const back=trMet?'metro':'tuner';if(S.tab!==back){S.tab=back;showTab()}$('tour').hidden=true;document.querySelector('.app').inert=$('scrim').inert=false;closeSheet();for(const c of $('sheet').children)c.inert=false;$('sheet').style.transition='';try{localStorage.setItem('tritone-tour','1')}catch(e){}
  $('gear').focus({preventScroll:true});if(!running&&!take&&S.tab==='tuner')startListen()}
-$('trN').onclick=()=>trI<trL.length-1?trStep(trI+1):trClose();$('trX').onclick=trClose;$('trShow').onclick=trOpen;
+$('trN').onclick=()=>trI<trL.length-1?trStep(trI+1):trClose();$('trX').onclick=trClose;$('trK').onclick=()=>trStep(trEnd);$('trShow').onclick=trOpen;
 addEventListener('keydown',e=>{if(!touring)return;e.stopPropagation();/* the metronome listens for Space and arrows */
- if(e.key==='Escape')trClose();else if(e.key==='Tab'){e.preventDefault();const f=[...(trL[trI].tap?trEl(trL[trI]).querySelectorAll('button'):[]),$('trX'),$('trN')].filter(b=>!b.hidden);
+ if(e.key==='Escape')trClose();else if(e.key==='Tab'){e.preventDefault();const f=[...(trL[trI].tap?trEl(trL[trI]).querySelectorAll('button'):[]),$('trX'),$('trK'),$('trN')].filter(b=>!b.hidden);
   f[(f.indexOf(document.activeElement)+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
 addEventListener('resize',trPlace);
 /* only for someone new: anyone with saved settings has used the app before */

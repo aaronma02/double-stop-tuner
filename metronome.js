@@ -597,7 +597,8 @@ ${layer('settings','Metronome settings','drop',`
   ${go('sound','Sounds & mixer','oSnd')}`)}
  ${group('More',`${go('practice','Practice tools','oPrac')}
   ${go('rhythm','Swing & polyrhythm','oFeel')}
-  <button class="mgo" id="mStageBtn"><span>Stage mode</span><b>Large display</b></button>`)}
+  <button class="mgo" id="mStageBtn"><span>Stage mode</span><b>Large display</b></button>
+  <button class="mgo" id="mTour"><span>Tutorial</span><b>Show</b></button>`)}
  ${group('Tempo',`<div id="mTempoMore"><div class="mline"><span class="mk">Note the BPM counts</span>${seg('mUnit',UNITS.map(([v,n])=>[v,NOTE_SVG[v],n]),M.unit,'Note the BPM counts')}</div>
   <div class="mline"><span class="mk">Change the tempo to</span><div class="seg mseg"><button data-op="half">Half</button><button data-op="double">Double</button></div></div></div>`)}
  ${group('Beat display',`<div class="mline"><span class="mk">Beats</span>${seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style')}</div>
@@ -739,6 +740,7 @@ $('mTapT').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.pre
 $('sgTap').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo(e.timeStamp)});
 
 /* ---------- beat display ---------- */
+$('mTour').onclick=()=>{closeLayer(true);window.TritoneTour()};
 segBind('mView',v=>{M.view=v;save();showView()});
 function showView(){const v=M.view;$('mVis').dataset.view=v;$('vBars').hidden=v!=='bars';$('vRing').style.display=v==='ring'?'':'none';$('vPend').hidden=v!=='pend';segSet('mView',v);
  root.classList.toggle('bcol',M.barCol);$('mBarC').checked=M.barCol;segSet('mBarS',M.bar);
