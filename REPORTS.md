@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · aaronma02 · 50bf7f3
+**Changed:** `terzo.html`: the tuner and the note keys now have a black "Try it" bar across the top that says what to do (`.try` in `site/terzo.css`). "Hear both notes" moved into that bar. The tuner's slider is a larger red handle with arrows, right above the graph line it moves, and it slides by itself for a few seconds when it comes into view until someone uses it (not with reduced motion). The two notes stop when the tuner is scrolled out of view. `ios/APP_STORE.md` now has the keywords, description opening and promotional text that aaronma02 entered on App Store Connect.
+**Why:** aaronma02 found that someone scrolling past could not tell the tuner was playable; it looked like another screenshot.
+**Tested:** Headless Chrome at 1440, 1024, 820, 390 and 320 wide: no sideways scrolling, and the handle lines up with its graph. At 1440: dragging, an arrow key, changing interval, the play button, stopping on scroll and a note key, with no page errors. The sound was not listened to, and nothing was tried on a real phone.
+**Open / watch out:** Terzo 1.0 (build 2) was sent to App Review on 2026-12-26 and is waiting. Once it is out, "Coming to the App Store" (two places in `terzo.html`) needs the real link. aaronma02 tried a playable metronome on this page and chose to keep the screenshots. The handle is 44 px wide and the graphs are inset by half of that (`IN` in `site/terzo.js`), so change both together.
+
 ## 2026-12-26 · aaronma02 · 409f18a
 **Changed:** (1) Metronome sounds: no more buzzing overtones. They were made loud by squashing the wave, which adds tones; now `lift` in `metronome.js` turns quiet parts up slowly instead. The drums and brush were rebuilt. (2) iPhone app: vibrating no longer stops the metronome, buzzes are longer, and each is sent about 0.1 s ahead so it lands on the beat. The slider is now called "Vibration length". (3) The Xcode project is `ios/Terzo.xcodeproj` (scheme `Terzo`, code in `ios/Terzo/`), build number 2. (4) `ios/APP_STORE.md`: the marketing link is `terzo.html`.
 **Why:** On a real iPhone the sounds were distorted, and turning on vibration stopped the metronome: the vibration engine shared the app's audio session, so iOS interrupted the web page's sound. aaronma02 asked for the new label and the rename.
