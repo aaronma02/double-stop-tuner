@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · 6515256
+**Changed:** The feedback box in Settings is on. It sends what someone types to a private Google Form without leaving the app (`FEEDBACK` in `index.html`). `privacy.html` has a Feedback section, and `ios/APP_STORE.md` has the new App Store privacy answer (Customer Support, not linked to the user, not used for tracking).
+**Why:** Aaron wanted players to be able to send feedback from inside the app.
+**Tested:** Headless Chrome on Aaron's Mac: one real message sent from the page arrived in the form; an empty message, no connection (the text is kept) and pressing Send twice (sent once) against a local test address; 390 and 320 wide. The form opens without signing in. Not tested on a phone or in the iPhone app.
+**Open / watch out:** The responses are on Aaron's Google account; ask Aaron for access. Google does not let the page read its reply, so "Sent" means the message left, not that it was stored. If the form's question is deleted and remade, its number changes and `FEEDBACK.field` must change too, or messages are lost without an error. The form address is public in the code, so spam is possible. Terzo can no longer claim that it collects no data; keep `privacy.html` and the App Store answers in step.
+
 ## 2026-12-25 · aaronma02 · 2251681
 **Changed:** (1) Woodblock, claves, beep and marimba start with a short crack of wide noise (10 to 18 ms), then one clean tone, and are pitched higher (`ping` in `metronome.js`). (2) While the tuner listens, clicks are cut to 28 ms (was 42). (3) When the microphone closes, the page asks iOS for playback mode straight away (`stopAll` in `index.html`). (4) Each polyrhythm voice has a Sound menu in the Subdivision / Polyrhythm sheet; it is the same setting as in Sounds & mixer. (5) A feedback box in Settings, hidden until `FEEDBACK` in `index.html` has a form address.
 **Why:** Aaron still found the clicks too quiet next to Pro Metronome. The previous entry's "about 4 dB louder" was right on a meter but wrong to the ear: without the overtones the clicks were narrower and sounded quieter. Safari can also leave a page at about half volume after it used the microphone (WebKit bug 236219).
