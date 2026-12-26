@@ -17,15 +17,15 @@ Double Stop Tuner & Metronome
 ## Promotional text (170)
 
 ```
-Play two strings at once and see both notes. Terzo shows whether each one is in tune, and whether the interval between them is pure.
+Play two strings at once and see both notes. Terzo shows whether each note and the interval between them are in tune.
 ```
 
 ## Description (4000)
 
 ```
-Most tuners hear one note at a time. Terzo hears two, so you can tune your double stops.
+Most tuners display one note at a time. Terzo displays two, so you can tune your double stops.
 
-Play a third, sixth, octave or fifth on violin, viola or cello. Each note gets its own graph and its own color, and the center line marks in tune. Terzo names the interval, shows how far it is from pure, and points an arrow at the note to move. There's a complete metronome built in, and it can keep playing while you tune.
+Play any interval on violin, viola, or cello. Each note gets its own graph and its own color, and the center line marks in tune. Terzo names the interval, shows how far it is from pure, and points an arrow at the note to move. There's a complete metronome built in, and it can keep playing while you tune.
 
 Use it to clean up thirds and sixths in scales, work through the chords in Bach or a concerto, check your open strings before a rehearsal, or practice long tones and watch how steady they are.
 
@@ -82,7 +82,7 @@ Questions or ideas? Send them from the feedback box in Settings.
 ## Keywords (100)
 
 ```
-violin,viola,cello,intonation,strings,chromatic,pitch,interval,thirds,octaves,pythagorean,tempo,bpm
+violin,viola,cello,intonation,strings,chromatic,pitch,pythagorean,pure,equal,tuning,fiddle,tempo,bpm
 ```
 
 ## Links

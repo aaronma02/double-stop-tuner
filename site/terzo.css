@@ -31,12 +31,19 @@ nav{display:flex;gap:26px}nav a{font-weight:700;text-decoration:none;padding:10p
 /* until the App Store link exists: a label, not a button. Swap for <a class="b k" href="…"> */
 .soon{display:flex;align-items:center;justify-content:center;min-height:60px;padding:0 26px;border:2px dashed var(--ink);font-weight:800;font-size:19px;line-height:1.1}
 
+/* one look for everything on the page that works: a black bar across its top that says what to do */
+.try{display:flex;align-items:center;gap:12px 18px;background:var(--ink);color:var(--paper);padding:10px 10px 10px 18px;min-height:76px;font-weight:700;font-size:21px;line-height:1.25}
+.try>span,.try>label{text-wrap:balance}.try>b{background:var(--paper);color:var(--ink);font-weight:800;line-height:1;padding:8px 11px;white-space:nowrap}
+.try .b{margin-left:auto;min-height:56px;min-width:204px;flex:none;font-size:18px;background:var(--paper);color:var(--ink);border-color:var(--paper)}
+.try .b:hover{background:var(--ink);color:var(--paper)}.try :focus-visible{outline-color:var(--paper)}
+
 /* the instrument */
 .top{padding-top:clamp(28px,3.4vw,48px)}
 .hd{display:grid;grid-template-columns:1fr auto;gap:clamp(16px,1.6vw,22px) 40px;align-items:end;margin-bottom:clamp(24px,2.2vw,32px)}
 .hd p{grid-column:1/-1;font-size:19px;line-height:1.45;max-width:44em}
 .act{display:flex;flex-direction:column;gap:8px;flex:none}.act span:last-child{font-weight:650;font-size:15px;color:var(--mute)}
 .inst{display:grid;grid-template-columns:1fr 1fr minmax(300px,.72fr);gap:0 14px;font-variant-numeric:tabular-nums}
+.inst .try{grid-column:1/-1;margin-bottom:22px}
 .v{display:flex;flex-direction:column;min-width:0;position:relative}
 .read{display:flex;align-items:flex-end;gap:14px;margin-bottom:10px;position:relative}
 .n{display:flex;align-items:baseline;line-height:.74;font-weight:800;letter-spacing:-.04em}
@@ -46,18 +53,20 @@ nav{display:flex;gap:26px}nav a{font-weight:700;text-decoration:none;padding:10p
 #arw{width:44px;height:38px;fill:var(--hi);align-self:center;margin-left:6px;transition:transform .25s cubic-bezier(.2,.8,.2,1),opacity .2s}
 #arw.up{transform:rotate(180deg)}#arw.ok{opacity:0}
 canvas{display:block;width:100%;height:clamp(220px,28vh,380px);border:2px solid var(--ink);background:radial-gradient(circle,rgba(31,79,209,.2) 1px,transparent 1.3px) 0 0/6px 6px}
-#g1{cursor:ew-resize;touch-action:pan-y}
-.hint{font-weight:700;font-size:15px;line-height:1.3;padding:10px 0 0;color:var(--mute)}.hi .hint{color:var(--ink)}
-input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:44px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;cursor:ew-resize}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:36px;background:var(--hi);border:2px solid var(--ink);border-radius:0}
-input[type=range]::-moz-range-thumb{width:24px;height:32px;background:var(--hi);border:2px solid var(--ink);border-radius:0}
+#g1{cursor:grab;touch-action:pan-y}#g1:active{cursor:grabbing}
+.hint{display:flex;align-items:center;min-height:52px;font-weight:700;font-size:15px;line-height:1.3;color:var(--mute)}
+/* the handle is 44 wide and the graph below is inset by half of that (IN in terzo.js), so it sits right over its line */
+input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:52px;margin:0;background:linear-gradient(var(--ink),var(--ink)) center/100% 2px no-repeat;cursor:grab;touch-action:pan-y;--grip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' fill='none' stroke='%23fff' stroke-width='4'%3E%3Cpath d='M15 12l-8 8 8 8M25 12l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat}
+input[type=range]:active{cursor:grabbing}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:44px;height:44px;background:var(--grip) var(--hi);border:2px solid var(--ink);border-radius:0}
+input[type=range]::-moz-range-thumb{box-sizing:border-box;width:44px;height:44px;background:var(--grip) var(--hi);border:2px solid var(--ink);border-radius:0}
 .iv{background:var(--field);padding:20px;display:flex;flex-direction:column;align-self:stretch}
 .nm{font-size:clamp(28px,2.7vw,40px);font-weight:800;line-height:1;letter-spacing:-.02em;text-transform:uppercase}
 .iv dl{margin:14px 0 18px}.iv dl>div{display:flex;justify-content:space-between;align-items:center;gap:10px;border-top:2px solid var(--ink);min-height:48px}
 .iv dt{font-weight:700;font-size:15px}.iv dd{font-weight:800;font-size:24px;line-height:1;white-space:nowrap}
 .iv dd.ok{background:var(--paper);color:var(--lo);padding:5px 8px}
 #dot{display:inline-block;width:13px;height:13px;background:var(--ink);opacity:.25}
-.iv .b{min-height:56px;width:100%}.iv .b.k:hover{border-color:var(--ink)}
+.lab{font-weight:700;font-size:15px}
 fieldset{border:2px solid var(--ink);padding:0;margin:10px 0 0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--paper);min-width:0}
 fieldset label{position:relative;cursor:pointer}fieldset label+label{border-left:2px solid var(--ink)}
 fieldset input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
@@ -105,10 +114,10 @@ figure img{display:block;width:100%;height:auto;border:2px solid var(--ink)}figc
 .cols p{margin-top:14px}
 .end{background:var(--field);padding:var(--sec) 0 56px}
 .end .w{display:grid;grid-template-columns:1fr auto;gap:36px 32px;align-items:end}
-.pad{grid-column:1/-1;display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
+.keys{grid-column:1/-1}.keys .try{margin-bottom:6px}
+.pad{display:grid;grid-template-columns:repeat(12,1fr);gap:6px}
 .pad button{height:clamp(72px,9vw,128px);border:2px solid var(--ink);background:var(--paper);color:var(--ink);font:800 clamp(20px,2vw,30px)/1 Archivo,system-ui,sans-serif;cursor:pointer;padding:0;transition:background .5s,color .5s;touch-action:manipulation}
 .pad .a{background:#dbe2f7}.pad button:hover{background:#eee}.pad button.on,.pad button.on:hover{background:var(--lo);color:#fff;transition:none}
-.end p{font-weight:650}
 footer .w{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center;padding-top:22px;padding-bottom:40px}footer b{font-weight:800;font-size:20px;letter-spacing:.02em;margin-right:auto}footer a{padding:10px 0;font-weight:650}
 
 @media(max-width:1020px){
@@ -123,6 +132,7 @@ footer .w{display:flex;flex-wrap:wrap;gap:6px 26px;align-items:center;padding-to
 .hd{grid-template-columns:1fr}.hd p{grid-row:2}.soon{width:100%}.hd p,.tx p,.ph p{font-size:18px}
 .inst{gap:0 8px}.read{flex-wrap:wrap;gap:12px 8px}.n b{font-size:84px}.n sub{font-size:28px}.num{width:100%;margin:0;text-align:left;font-size:13px;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.num strong{margin-right:-4px}.num strong{font-size:17px}.hz{display:flex;align-items:baseline;gap:8px}
 #arw{width:32px;height:28px;margin-left:auto}canvas{height:220px}.hint{font-size:14px}.iv{padding:16px}
+.try{flex-wrap:wrap;font-size:19px;padding:14px}.try>label,.try>span{flex:1}.try .b{width:100%}.inst .try{margin-bottom:18px}
 .ph{grid-template-columns:1fr;margin-bottom:36px}
 thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 table,tbody{display:block}tbody tr{display:grid;grid-template-columns:1fr auto auto;align-items:baseline;gap:0 14px;border-top:2px solid var(--ink);padding:12px 0 14px}tbody tr:last-child{border-bottom:2px solid var(--ink)}tbody tr>*{border:0!important;height:auto;padding:0}

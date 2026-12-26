@@ -8,7 +8,8 @@ const IV=[
  {name:'Major sixth',f:G3,lo:['G',3],hi:['E',4],p:5,q:3,P:27,Q:16},
  {name:'Octave',f:G3,lo:['G',3],hi:['G',4],p:2,q:1,P:2,Q:1}];
 const cents=r=>1200*Math.log2(r),fmt=c=>(c>.04?'+':c<-.04?'−':'')+Math.abs(c).toFixed(1),TOL=2;
-let iv=IV[2],off=10,T=0,until=0,raf=0,last=0,glow=0;
+const IN=22;/* half the slider handle, so the handle sits over its line on the graph */
+let iv=IV[2],off=10,T=0,until=0,raf=0,last=0,glow=0,nudge=0,used=false;
 const mv=$('mv'),inkOf=['#1f4fd1','#c4262e'],cv=[$('g0'),$('g1')];
 
 /* pitch wanders a little, as a bowed note does */
@@ -27,26 +28,26 @@ const hi=()=>iv.f*iv.p/iv.q*2**(off/1200);
 function start(){playing=[tone(iv.f,.13),tone(hi(),.13)];btn();run()}
 function stop(){if(playing)playing.forEach(t=>t.stop());playing=null;btn()}
 function btn(){$('play').setAttribute('aria-pressed',!!playing);$('pl').textContent=playing?'Stop':'Hear both notes';$('pi').setAttribute('d',playing?'M2 2h12v12H2z':'M3 1l11 7-11 7z')}
-$('play').onclick=()=>playing?stop():start();
+$('play').onclick=()=>{if(playing)return stop();if(nudge)set(10);start()};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});
 
 function readout(){const f2=hi(),ok=Math.abs(off)<=TOL,beat=Math.abs(iv.q*f2-iv.p*iv.f),same=iv.p===iv.P;
  [['n0',iv.lo[0]],['o0',iv.lo[1]],['n1',iv.hi[0]],['o1',iv.hi[1]],['h0',iv.f.toFixed(1)],['h1',f2.toFixed(1)],['c1',fmt(off)],['iName',iv.name],
   ['iPk',`Pure ${iv.p}:${iv.q}`],['iYk',`Pythagorean ${iv.P}:${iv.Q}`],['iP',fmt(off)+'¢'],['iY',fmt(off-cents(iv.P*iv.q/iv.Q/iv.p))+'¢'],['iB',beat<.05?'none':beat.toFixed(1)+'/s'],
-  ['mvl',ok?(off===0?'Pure. The beats are gone.':'In tune.'):`Drag the ${iv.hi[0]} into tune.`]].forEach(([k,v])=>$(k).textContent=v);
+  ['mvl',ok?(off===0?'Pure. The two notes ring as one.':'In tune.'):`Drag the red handle until the ${iv.hi[0]} is in tune.`]].forEach(([k,v])=>$(k).textContent=v);
  $('iP').className=ok?'ok':'';$('iY').className=same&&ok?'ok':'';$('arw').setAttribute('class',ok?'ok':off<0?'up':'');
  $('c1').style.color=ok?'var(--hi)':'';mv.setAttribute('aria-valuetext',`${fmt(off)} cents from pure, ${beat<.05?'no beats':beat.toFixed(1)+' beats a second'}`);
  if(playing)playing[1].o.frequency.setTargetAtTime(f2,ac.currentTime,.02)}
-function set(c){off=Math.max(-50,Math.min(50,Math.round(c)));if(Math.abs(off)<1)off=0;mv.value=off;until=T+1.4;readout();run()}
+function set(c){used=true;nudge=0;mv.step=1;off=Math.max(-50,Math.min(50,Math.round(c)));if(Math.abs(off)<1)off=0;mv.value=off;until=T+1.4;readout();run()}
 mv.oninput=()=>set(+mv.value);
-const at=e=>{const r=cv[1].getBoundingClientRect();return(e.clientX-r.left-r.width/2)/(r.width/2-14)*50};
+const at=e=>{const r=cv[1].getBoundingClientRect();return(e.clientX-r.left-r.width/2)/(r.width/2-IN)*50};
 cv[1].onpointerdown=e=>{cv[1].setPointerCapture(e.pointerId);set(at(e))};
 cv[1].onpointermove=e=>{if(cv[1].hasPointerCapture(e.pointerId))set(at(e))};
 document.querySelectorAll('[name=iv]').forEach(r=>r.onchange=()=>{const was=!!playing;stop();iv=IV[r.value];set(10);if(was)start();$('say').textContent=`${iv.name}, ${iv.lo.join('')} and ${iv.hi.join('')}`});
 
 function draw(s){const c=cv[s],d=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;if(!w)return;
  if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}
- const x=c.getContext('2d'),top=18,bot=h-30,X=v=>w/2+Math.max(-50,Math.min(50,v))/50*(w/2-14),Y=t=>top+(T-t)*56,I=inkOf[s];
+ const x=c.getContext('2d'),top=18,bot=h-30,X=v=>w/2+Math.max(-50,Math.min(50,v))/50*(w/2-IN),Y=t=>top+(T-t)*56,I=inkOf[s];
  x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,w,h);x.fillStyle='#111';
  for(let g=-40;g<=40;g+=10)if(g){x.globalAlpha=g%20?.1:.22;x.fillRect(Math.round(X(g)),top,1,bot-top)}
  const g=s?glow:1,e=TOL+11*g;x.fillStyle=I;x.globalAlpha=.17*g;x.fillRect(X(-e),top,X(e)-X(-e),bot-top);x.globalAlpha=.12+.18*g;x.fillRect(X(-TOL),top,X(TOL)-X(-TOL),bot-top);x.globalAlpha=1;
@@ -62,6 +63,7 @@ function draw(s){const c=cv[s],d=devicePixelRatio||1,w=c.clientWidth,h=c.clientH
 }
 /* the graphs move only while a note sounds or the slider moves */
 function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const live=playing||T<until;
+ if(nudge&&T<until){const s=nudge-(until-T);off=10+18*Math.sin(s*2.6)*Math.sin(Math.PI*s/nudge);mv.value=off;readout()}else if(nudge){nudge=0;off=mv.value=10;mv.step=1;readout()}
  const ok=Math.abs(off)<=TOL?1:0;
  if(live){T+=dt;push();glow+=(ok-glow)*Math.min(1,dt*5)}
  $('c0').textContent=fmt(wob(T,0));
@@ -70,7 +72,11 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000||0);last=now;const liv
 function run(){if(!raf){last=performance.now();raf=requestAnimationFrame(frame)}}
 /* history before the page opened: the E drifting, then settling sharp */
 for(let i=-9;i<0;i+=.02){hist[0].push([i,wob(i,0)]);hist[1].push([i,10+wob(i,1)*.8+15*Math.sin(i*1.05)*Math.min(1,-i/2.4)])}
-push();until=still.matches?0:2.4;readout();run();
+push();readout();run();
+/* each time the tuner comes into view the handle slides by itself for a moment, until someone has used it */
+new IntersectionObserver(([e])=>{if(e.isIntersecting&&!used&&!still.matches){nudge=3.6;until=T+nudge;mv.step='any';run()}},{threshold:.6}).observe(mv);
+/* scrolled away: nobody can see what is making the sound, so stop it */
+new IntersectionObserver(([e])=>{if(!e.isIntersecting)stop()}).observe($('tuner'));
 new ResizeObserver(()=>{if(!raf){draw(0);draw(1)}}).observe(cv[1]);document.fonts?.ready.then(()=>{if(!raf)run()});
 
 /* intervals against pure: worked out here, not typed in */
