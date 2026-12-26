@@ -622,7 +622,7 @@ function buildCells(){
  const sig=M.num+'/'+M.den+(M.groups.length>1&&M.groups.length<M.num?' · '+M.groups.join('+'):'');
  buildPolyRows();buildRing()}
 /* accent → silent → ghost → normal → accent */
-function cycleAcc(i){M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;save();status(`Beat ${i+1}: ${['Silent, off','Ghost, soft','Normal','Accent, loud'][M.acc[i]]}`);
+function cycleAcc(i){M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;save();
  root.querySelectorAll(`.mcell[data-i="${i}"]`).forEach(b=>{b.dataset.l=M.acc[i];b.setAttribute('aria-label',`Beat ${i+1}: ${LVN[M.acc[i]]}`)});buildRing()}
 root.addEventListener('click',e=>{const b=e.target.closest('.mcell');if(b)cycleAcc(+b.dataset.i)});
 function buildPolyRows(){
