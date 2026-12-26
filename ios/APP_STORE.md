@@ -89,7 +89,7 @@ violin,viola,cello,intonation,strings,chromatic,pitch,interval,thirds,octaves,py
 
 - Privacy policy: https://aaronma02.github.io/double-stop-tuner/privacy.html
 - Support: https://aaronma02.github.io/double-stop-tuner/support.html
-- Marketing (optional): https://aaronma02.github.io/double-stop-tuner/about.html
+- Marketing (optional): https://aaronma02.github.io/double-stop-tuner/terzo.html
 
 ## Choices
 

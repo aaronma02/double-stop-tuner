@@ -6,7 +6,7 @@ import WebKit
 
 // The tuner itself is the web app one folder up (index.html, metronome.js, assets), bundled and run offline.
 @main
-struct TritoneApp: App {
+struct TerzoApp: App {
     init() {
         // Measurement mode turns off iOS voice processing, which would bend the pitch;
         // defaultToSpeaker keeps reference tones from going to the quiet earpiece.
@@ -116,7 +116,8 @@ struct TunerView: UIViewRepresentable {
     }
 }
 
-/// Flashes the camera light and vibrates when the metronome asks: {light: ms} or {vibrate: ms}.
+/// Flashes the camera light and vibrates when the metronome asks: {light: ms}, or {vibrate: ms, wait: ms until the beat}.
+/// {warm: 1} starts the vibration motor's engine early, so the first beat is not late.
 final class BeatSignals: NSObject, WKScriptMessageHandler {
     private let camera = AVCaptureDevice.default(for: .video) // only its light is used, so no camera permission
     private let lightQueue = DispatchQueue(label: "terzo.light", qos: .userInteractive) // switching it can block
@@ -128,7 +129,8 @@ final class BeatSignals: NSObject, WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let ask = message.body as? [String: Double] else { return }
         if let ms = ask["light"] { flash(min(ms, 200) / 1000) }
-        if let ms = ask["vibrate"] { vibrate(min(ms, 200) / 1000) }
+        if let ms = ask["vibrate"] { vibrate(min(ms, 300) / 1000, wait: min(ask["wait"] ?? 0, 500) / 1000) }
+        if ask["warm"] != nil { _ = try? startEngine() }
     }
 
     private func flash(_ seconds: Double) {
@@ -143,22 +145,33 @@ final class BeatSignals: NSObject, WKScriptMessageHandler {
         camera.unlockForConfiguration()
     }
 
-    private func vibrate(_ seconds: Double) {
+    private func startEngine() throws -> CHHapticEngine {
+        if let engine {
+            try engine.start() // does nothing if it is running; iOS stops it in the background
+            return engine
+        }
+        // Its own audio session: sharing the app's makes iOS interrupt the web page, and the metronome stops.
+        let new = try CHHapticEngine()
+        new.playsHapticsOnly = true
+        new.isAutoShutdownEnabled = true
+        try new.start()
+        engine = new
+        return new
+    }
+
+    private func vibrate(_ seconds: Double, wait: Double) {
         guard hasHaptics else { return }
+        let beat = CACurrentMediaTime() + wait
         do {
-            if engine == nil {
-                let new = try CHHapticEngine(audioSession: .sharedInstance())
-                new.playsHapticsOnly = true
-                new.isAutoShutdownEnabled = true
-                engine = new
-            }
+            let engine = try startEngine()
             // A sharp knock marks the beat exactly; the buzz after it makes it strong enough to feel while playing.
-            let strength = CHHapticEventParameter(parameterID: .hapticIntensity, value: seconds > 0.02 ? 1 : 0.6)
-            let knock = CHHapticEvent(eventType: .hapticTransient, parameters: [strength], relativeTime: 0)
-            let buzz = CHHapticEvent(eventType: .hapticContinuous, parameters: [strength], relativeTime: 0, duration: seconds)
-            let player = try engine?.makePlayer(with: CHHapticPattern(events: [knock, buzz], parameters: []))
-            try engine?.start()
-            try player?.start(atTime: CHHapticTimeImmediate)
+            let full = CHHapticEventParameter(parameterID: .hapticIntensity, value: 1)
+            let sharp = CHHapticEventParameter(parameterID: .hapticSharpness, value: 0.5)
+            let knock = CHHapticEvent(eventType: .hapticTransient, parameters: [full, sharp], relativeTime: 0)
+            let buzz = CHHapticEvent(eventType: .hapticContinuous, parameters: [full, sharp], relativeTime: 0, duration: seconds)
+            let player = try engine.makePlayer(with: CHHapticPattern(events: [knock, buzz], parameters: []))
+            let left = beat - CACurrentMediaTime()
+            try player.start(atTime: left > 0 ? engine.currentTime + left : CHHapticTimeImmediate)
         } catch {
             engine = nil // built again on the next beat
         }

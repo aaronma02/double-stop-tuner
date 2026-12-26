@@ -99,40 +99,47 @@ const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.
 /* each synthetic sound, drawn in three pitches: 0 high (downbeat), 1 middle (beats), 2 low (subdivisions) */
 function synth(oc,id,v){
  const t=0,out=oc.createGain();out.connect(oc.destination);
- const env=(node,a,d,peak=1,at=t)=>{const g=oc.createGain();g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(peak,at+a);g.gain.exponentialRampToValueAtTime(1e-4,at+a+d);node.connect(g);g.connect(out);return g};
+ const env=(node,a,d,peak=1,hold=0)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(1e-4,t+a+hold+d);node.connect(g);g.connect(out);return g};
  const osc=(type,f)=>{const o=oc.createOscillator();o.type=type;o.frequency.value=f;o.start(t);o.stop(t+.6);return o};
  const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.6,oc.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
  const filt=(node,type,f,q=1)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b};
  const m=[1.2,1,.8][v];
+ /* noise may be clipped flat: that makes it louder and it only becomes other noise. A tone never may: that adds overtones */
+ const flat=node=>{const g=oc.createGain(),c=oc.createWaveShaper();g.gain.value=8;c.curve=new Float32Array([-1,0,1]);node.connect(g);g.connect(c);return c};
  /* one plain tone with a crack at the front: a few ms of wide noise, clipped flat. The ear judges loudness by how
     wide a sound is, so the crack makes it sound about twice as loud at the same peak. It has no pitch of its own, and
     there is no second tone, which was heard as a ringing overtone */
  const ping=(f,hold,d,k,h)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1-k,t+.001);g.gain.setValueAtTime(1-k,t+h);g.gain.linearRampToValueAtTime(1,t+h+.012);
    g.gain.setValueAtTime(1,t+hold);g.gain.exponentialRampToValueAtTime(1e-4,t+hold+d);osc('sine',f).connect(g);g.connect(out);
-  const c=oc.createWaveShaper(),n=oc.createGain();c.curve=new Float32Array([-1,0,1]);n.gain.setValueAtTime(k,t);n.gain.setValueAtTime(k,t+h);n.gain.exponentialRampToValueAtTime(1e-4,t+h+.03);
-  const b=oc.createGain();b.gain.value=8;filt(filt(noise(),'highpass',1500,.7),'lowpass',10000,.7).connect(b);b.connect(c);c.connect(n);n.connect(out)};
+  const n=oc.createGain();n.gain.setValueAtTime(k,t);n.gain.setValueAtTime(k,t+h);n.gain.exponentialRampToValueAtTime(1e-4,t+h+.03);
+  flat(filt(filt(noise(),'highpass',1500,.7),'lowpass',10000,.7)).connect(n);n.connect(out)};
  switch(id){
   case'wood':ping([2600,2000,1600][v],.05,.08,.85,.018);break;
   case'clave':ping([3500,2900,2400][v],.05,.08,.8,.014);break;
-  case'rim':{env(filt(osc('square',1700*m),'bandpass',1700*m,3),.0005,.035,.5);env(filt(osc('square',470*m),'bandpass',470*m,2),.0005,.03,.35);env(filt(noise(),'highpass',2200),.0005,.02,.6);break}
-  case'cow':{const b=oc.createGain();osc('square',587*m).connect(b);osc('square',845*m).connect(b);const f=filt(b,'bandpass',1000*m,1.6);env(f,.001,.25,.7);break}
+  case'rim':ping([2040,1700,1360][v],.028,.05,.9,.012);break;
+  case'cow':{const f=[1270,1060,880][v];ping(f,.09,.16,.8,.01);env(osc('sine',f/1.44),.001,.16,.15,.05);break}/* a real cowbell has two tones; the second stays faint */
   case'beep':ping([2637,1976,1319][v],.1,.02,.7,.01);break;
   case'drum':{
-   if(v===0){const o=osc('sine',160);o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(o,.001,.35);env(filt(noise(),'highpass',3000),.0005,.006,.4)}
-   else if(v===1){env(filt(noise(),'highpass',1500),.0008,.14,.8);env(osc('triangle',190),.0008,.08,.6)}
-   else env(filt(noise(),'highpass',7500),.0005,.04,.7);break}
+   if(v===0){const o=osc('sine',160);o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(140,t+.035);o.frequency.exponentialRampToValueAtTime(50,t+.13);env(o,.001,.25,.45,.05);env(flat(filt(noise(),'highpass',1200)),.0005,.03,.55,.02)}/* a phone speaker plays nothing as low as a drum: the knock at the front carries it */
+   else if(v===1){env(flat(filt(noise(),'highpass',1500)),.0008,.1,.8,.06);env(osc('sine',190),.0008,.08,.18)}
+   else env(flat(filt(noise(),'highpass',6000)),.0005,.03,1,.03);break}
   case'marimba':ping([2093,1568,1046.5][v],.12,.3,.75,.012);break;
-  case'brush':{env(filt(noise(),'bandpass',[4200,3400,2600][v],.7),.012,.18,[1,.8,.6][v]);break}
+  case'brush':{env(flat(filt(noise(),'bandpass',[4200,3400,2600][v],.7)),.012,.12,1,.08);break}
  }
 }
-const PURE=['wood','clave','beep','marimba'];/* pushing these up would bend the tone and add overtones, so they are held longer instead */
-/* a click has to carry over a violin from a phone speaker. Its peak is already at the top, so push the quieter part of
-   it up towards the peak: the same peak, but far more sound. */
-function loud(b,k){norm(b,1);const d=b.getChannelData(0),q=Math.tanh(k);for(let i=0;i<d.length;i++)d[i]=Math.tanh(k*d[i])/q;return norm(b)}
+/* a click has to carry over a violin from a phone speaker. Its peak is already at the top, so raise the quieter part
+   after it. The gain follows the loudness slowly (over 25 ms), never the wave itself: bending the wave is louder still,
+   but it puts overtones on every tone, and players heard them at once. */
+function lift(b){
+ norm(b,1);const d=b.getChannelData(0),n=d.length,w=Math.round(b.sampleRate*.0125),top=new Float32Array(n),q=[];
+ for(let i=0,j=0;i<n;i++){for(;j<n&&j<=i+w;j++){const a=Math.abs(d[j]);while(q.length&&Math.abs(d[q[q.length-1]])<=a)q.pop();q.push(j)}while(q[0]<i-w)q.shift();top[i]=Math.min(4,Math.max(Math.abs(d[q[0]]),1e-4)**-.7)}
+ let sum=0,c=0;const g=new Float32Array(n);for(let i=-w;i<n;i++){if(i+w<n){sum+=top[i+w];c++}if(i-w-1>=0){sum-=top[i-w-1];c--}if(i>=0)g[i]=sum/c}
+ for(let i=0;i<n;i++)d[i]*=g[i];return norm(b)}
 function norm(b,peak=.98){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
+const TONE=['wood','clave','rim','cow','beep','marimba'];/* already held at full level by ping */
 async function render(id){
  const sr=ctx.sampleRate,out=[];
- for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.5),sr);synth(oc,id,v);const b=await oc.startRendering();out.push(PURE.includes(id)?norm(b):loud(b,14))}
+ for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.5),sr);synth(oc,id,v);const b=await oc.startRendering();out.push(TONE.includes(id)?norm(b):lift(b))}
  bufs[id]=out}
 const b64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
 const decode=ab=>new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
@@ -154,7 +161,7 @@ function setupAudio(){
  ready=(async()=>{
   await Promise.all(SOUNDS.filter(s=>s[0]!=='voice').map(s=>render(s[0])));
   const V=window.TRITONE_VOICE||{};
-  await Promise.all(Object.keys(V).map(async w=>{try{voice[w]=loud(await decode(b64(V[w])),4)}catch(e){}}));
+  await Promise.all(Object.keys(V).map(async w=>{try{voice[w]=lift(await decode(b64(V[w])))}catch(e){}}));
   await loadUser();
  })();
  return ready}
@@ -183,7 +190,7 @@ function prep(b){
  const n=Math.min(d.length-s,Math.round(b.sampleRate*1.5)),o=ctx.createBuffer(1,n,b.sampleRate),od=o.getChannelData(0);
  for(let c=0;c<b.numberOfChannels;c++){const cd=b.getChannelData(c);for(let i=0;i<n;i++)od[i]+=cd[s+i]/b.numberOfChannels}
  const fl=Math.min(n,Math.round(b.sampleRate*.03));for(let i=0;i<fl;i++)od[n-1-i]*=i/fl;
- return loud(o,3)}
+ return lift(o)}
 async function loadUser(){try{const all=await req((await store('readonly')).getAll());
  for(const r of all){try{user.set(r.id,{name:r.name,buf:prep(await decode(r.data.slice(0)))})}catch(e){}}}catch(e){}}
 async function importFile(f){
@@ -231,6 +238,7 @@ async function start(opt={}){
  T={t0,next:t0,pc:0,anchor:t0,an:0,apd:0,pulse:0,vis:[],grid:[],calib:opt.calib||null};
  timerOn();tick();
  setPlaying(true);
+ if(app.haptic&&M.hap.on)tell({warm:1});
  wake(true);
  lockPlayer('playing');
 }
@@ -475,7 +483,7 @@ ${layer('settings','Metronome settings','drop',`
   <div class="msub" id="fOpts">${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
    ${slider('fAmt','Flash strength',0.1,1,0.05)}
    <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p></div>
-  <div class="msub" id="hOpts">${slider('hAmt','Vibration strength',0.3,2,0.1)}
+  <div class="msub" id="hOpts">${slider('hAmt','Vibration length',0.3,2,0.1)}
    <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>`)}
  ${group('Sound',`${slider('mMaster','Volume',0,1,0.01)}
   ${go('sound','Sounds & mixer','oSnd')}`)}
@@ -731,10 +739,15 @@ $('mCalT').onclick=calibrateTap;$('mCalM').onclick=calibrateMic;
 $('mCalPad').addEventListener('pointerdown',e=>{e.preventDefault();if(T&&T.calib)onTap(evTime(e))});
 segBind('fWhich',v=>{M.flash.which=v;save()});
 sliderBind('fAmt',()=>M.flash.amt,v=>M.flash.amt=v,v=>Math.round(v*100)+'%');
-/* the iPhone app offers its own vibration and light (TritoneApp.swift); Safari has neither */
+/* the iPhone app offers its own vibration and light (TerzoApp.swift); Safari has neither */
 const app=window.TerzoNative||{},tell=m=>{try{webkit.messageHandlers.terzo.postMessage(m)}catch(e){}};
 const touch=matchMedia('(any-pointer:coarse)').matches,canVib=!!app.haptic||('vibrate'in navigator&&touch);
-const buzz=ms=>app.haptic?tell({vibrate:Math.round(ms)}):canVib&&navigator.vibrate(Math.round(ms));
+const buzz=(ms,wait=0)=>app.haptic?tell({vibrate:Math.round(ms),wait:Math.max(0,Math.round(wait*1000))}):canVib&&navigator.vibrate(Math.round(ms));
+/* one beat or subdivision, felt; wait: seconds until it is heard. Short enough that quick ones stay apart */
+function feel(v,wait){
+ if(v.mute||v.poly!=null||!M.hap.on||!canVib||(v.sub!=null&&!M.hap.subs))return;
+ const gap=pulseDur(bpmNow())/(M.hap.subs?v.k||1:1),ms=app.haptic?(v.sub!=null?40:v.pulse===0?130:90):(v.sub!=null?8:v.pulse===0?55:25);
+ buzz(Math.min(ms*M.hap.amt,gap*600),wait)}
 sliderBind('hAmt',()=>M.hap.amt,v=>M.hap.amt=v,v=>fmt(v*100)+'%');
 $('hSubs').addEventListener('change',e=>{M.hap.subs=e.target.checked;save()});
 /* the light: straight from the iPhone app, or in a browser through the camera, if both allow it */
@@ -753,7 +766,7 @@ const SIG={
  bSound:[()=>M.sound,on=>{M.sound=on}],
  bScreen:[()=>M.flash.on,on=>{M.flash.on=on}],
  bLight:[()=>M.torch,async on=>{if(await torchOn(on))M.torch=on}],
- bVib:[()=>M.hap.on&&canVib,on=>{M.hap.on=on;if(on)buzz(40)}]};
+ bVib:[()=>M.hap.on&&canVib,on=>{M.hap.on=on;if(on)buzz(app.haptic?130:40)}]};
 for(const id in SIG)$(id).onclick=async()=>{$('sigN').textContent='';await SIG[id][1](!SIG[id][0]());save();refresh()};
 $('bLight').hidden=!canLight;$('bVib').hidden=!canVib;
 /* never more than three flashes a second: above 180 beats a minute only the downbeat flashes */
@@ -864,6 +877,8 @@ function frame(){
  if(!ctx)return;
  if(T){
   const now=heardNow()-userLat();
+  /* the iPhone needs a moment to start a vibration, so it is told ahead, with the time left */
+  if(app.haptic)for(const v of T.vis)if(!v.felt&&v.t<now+.1){v.felt=1;feel(v,v.t-now)}
   while(T.vis.length&&T.vis[0].t<=now){const v=T.vis.shift();if(v.t<now-.25)continue;show(v)}
  }
  if(stageOn||root.offsetParent!==null)pose()}
@@ -881,7 +896,7 @@ function show(v){
  if(v.sub!=null){
   const cell=$('mCells').children[v.pulse];if(cell){cell.querySelectorAll('.orbs em').forEach((o,i)=>o.classList.toggle('now',i===v.sub))}
   $('vRing').querySelectorAll('.rtick.now').forEach(t=>t.classList.remove('now'));const tk=$('vRing').querySelector(`.rtick[data-p="${v.pulse}"][data-j="${v.sub}"]`);if(tk)tk.classList.add('now');
-  if(M.hap.on&&M.hap.subs&&canVib&&!v.mute)buzz(8*M.hap.amt);
+  if(!app.haptic)feel(v);
   return}
  /* a beat */
  lastBeat=v;beatN++;
@@ -894,8 +909,8 @@ function show(v){
  const rn=$('rNum');if(rn)rn.textContent=v.pulse+1;
  const pw=$('pW');if(pw){pw.classList.toggle('hit',!v.mute);pw.classList.toggle('down',v.pulse===0)}
  if(!v.mute){
-  if((M.flash.on||M.torch)&&mayFlash(v)){if(M.flash.on)flash(v.pulse===0);if(M.torch)torchPulse()}
-  if(M.hap.on&&canVib)buzz((v.pulse===0?55:25)*M.hap.amt)}
+  if((M.flash.on||M.torch)&&mayFlash(v)){if(M.flash.on)flash(v.pulse===0);if(M.torch)torchPulse()}}
+ if(!app.haptic)feel(v);
  const q=$('qMet');q.classList.add('now');setTimeout(()=>q.classList.remove('now'),90);
  const note=v.fill?'fill':'';
  if(note!==barNote){barNote=note;showTempo()}}
