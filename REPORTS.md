@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · d7e3435
+**Changed:** The iPhone app's settings now include a camera reason (`NSCameraUsageDescription`): it uses only the camera's light, to flash the beat. No change to the web app.
+**Why:** The flash uses `AVCaptureDevice`, and Apple's upload check can reject an app that refers to camera code without a reason (ITMS-90683), even if it never opens the camera.
+**Tested:** A release archive builds without signing on Aaron's Mac, and the reason is in the built app. Not signed, uploaded or run on a real iPhone.
+**Open / watch out:** Only a real upload shows whether Apple accepts it. The app should never show a camera permission prompt; if one appears, something has started using the camera itself. The first upload will be done from the account owner's Mac. The project has no signing team on purpose: choose one in Xcode and don't commit it.
+
 ## 2026-12-25 · aaronma02 · fb5ed7b
 **Changed:** Two web pages: `about.html` (features and pictures) and `support.html` (setup, common questions and a message box), with their style and pictures in `site/`. `privacy.html` covers the message box, sends questions to the support page, and no longer mentions the removed timing check. `ios/APP_STORE.md` has a longer description and the new support and marketing links. The app itself is unchanged.
 **Why:** Aaron compared the App Store page with Tunable's and found ours thin. The support link went to GitHub issues, where people need an account to write.
