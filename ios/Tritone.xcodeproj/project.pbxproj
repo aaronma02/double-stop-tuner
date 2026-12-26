@@ -185,6 +185,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Terzo;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Terzo uses only the camera's light, to flash the beat. It never takes pictures or video.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Terzo listens to your instrument to measure its pitch. Audio stays on your device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -213,6 +214,7 @@
 				INFOPLIST_KEY_CFBundleDisplayName = Terzo;
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.music";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Terzo uses only the camera's light, to flash the beat. It never takes pictures or video.";
 				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Terzo listens to your instrument to measure its pitch. Audio stays on your device.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

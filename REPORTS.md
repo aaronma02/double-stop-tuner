@@ -2,11 +2,23 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · mjayl0508 · 2362284
+**Changed:** `about.html` and `support.html` no longer link to the web app (the "Try it in your browser" button, "Open the app" and the two "Open Terzo" footer links). `terzo.html` now says to choose violin, viola or cello in Settings; it wrongly said there was no instrument to pick.
+**Why:** mjayl0508 wants people to get Terzo from the App Store only.
+**Tested:** Both pages looked at in headless Chromium at 700 wide; no links to the web app are left on them, `privacy.html` or `terzo.html`.
+**Open / watch out:** The web app still works at the root address for playtesters. The support and privacy text still mentions web browsers and "the web version". README.md and PRODUCT.md still say there is no instrument to pick, which is out of date.
+
 ## 2026-12-26 · mjayl0508 · bdbcabe, eb8becb
 **Changed:** A new marketing page, `terzo.html`, with `site/terzo.css` and `site/terzo.js`. Its top is a playable tuner: drag the upper note, hear the two notes beat, and watch the graph and interval panel follow. Below are a table of how far intervals sit from pure, the existing screenshots, who the app is for, the feature lists and 12 note keys that sound. `about.html`, `support.html` and the app are unchanged; the README mentions the page.
 **Why:** mjayl0508 asked for a marketing website, on a separate page and in the default white look, so the two can be compared.
 **Tested:** Headless Chromium at 1440, 820, 390 and 320 wide: no sideways scrolling, dragging, arrow keys, changing interval, and the play and note keys. The sound was not listened to, and nothing was tried on a real phone.
-**Open / watch out:** Nothing links to the page yet, and it is on a branch, not `main`. It has no link to the web version, because mjayl0508 wants people to get Terzo from the App Store only; `about.html` and `support.html` still link to the web app. "Coming to the App Store" is a plain label in two places: replace both with the App Store link when there is one. The feature lists repeat `about.html`, so change both if a feature changes. The demo does its own small calculation (A 440, Pythagorean lower note) and does not use the app's code.
+**Open / watch out:** Nothing links to the page yet, and it is on a branch, not `main`. It has no link to the web version, because mjayl0508 wants people to get Terzo from the App Store only; the entry above removes those links from the other pages. "Coming to the App Store" is a plain label in two places: replace both with the App Store link when there is one. The feature lists repeat `about.html`, so change both if a feature changes. The demo does its own small calculation (A 440, Pythagorean lower note) and does not use the app's code.
+
+## 2026-12-25 · aaronma02 · d7e3435
+**Changed:** The iPhone app's settings now include a camera reason (`NSCameraUsageDescription`): it uses only the camera's light, to flash the beat. No change to the web app.
+**Why:** The flash uses `AVCaptureDevice`, and Apple's upload check can reject an app that refers to camera code without a reason (ITMS-90683), even if it never opens the camera.
+**Tested:** A release archive builds without signing on Aaron's Mac, and the reason is in the built app. Not signed, uploaded or run on a real iPhone.
+**Open / watch out:** Only a real upload shows whether Apple accepts it. The app should never show a camera permission prompt; if one appears, something has started using the camera itself. The first upload will be done from the account owner's Mac. The project has no signing team on purpose: choose one in Xcode and don't commit it.
 
 ## 2026-12-25 · aaronma02 · fb5ed7b
 **Changed:** Two web pages: `about.html` (features and pictures) and `support.html` (setup, common questions and a message box), with their style and pictures in `site/`. `privacy.html` covers the message box, sends questions to the support page, and no longer mentions the removed timing check. `ios/APP_STORE.md` has a longer description and the new support and marketing links. The app itself is unchanged.
