@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · 831da0b
+**Changed:** The Pythagorean label in the interval box no longer ends in "…" on phones and iPads: its column is wider and the small labels are spaced a little tighter. Layout only. Code: the `.ival` rules in `index.html`.
+**Why:** The ratio (such as 27:16) was cut off, and it showed in the App Store pictures.
+**Tested:** Headless Chrome at nine sizes from 320×568 to 1280×720 with the longest labels: everything fits except the longest ratios (128:81 and up) at 320 wide. Also seen in the iPhone 18 Pro Max and iPad Pro 13-inch simulators.
+**Open / watch out:** The App Store pictures were retaken with this version and are on Aaron's Mac, not in the repo. Retake them if the tuner's look changes before release.
+
 ## 2026-12-25 · aaronma02 · 5fb39e4
 **Changed:** The Key setting is gone. Black keys have one name everywhere (C♯, E♭, F♯, A♭, B♭, the same as Tunable's default), with the other name small on the note keys. In Pythagorean the tuner accepts either version of a black key (C♯ and D♭ are 23.5¢ apart) and measures from the closer one. Code: `index.html` (`LINE`, `altC`, `pickName`, `noteOf`, `rings`; `KEYS`, `lineOf` and `spell` are removed). The Pythagorean ratio in the interval box now always uses the interval's usual spelling.
 **Why:** Most players would never set a key, and leaving it on C made a correct C♯ or G♯ played alone read about 23¢ sharp. The names follow a Tunable screen recording from a tester.
