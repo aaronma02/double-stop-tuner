@@ -399,6 +399,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mpo{display:none;flex:1;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:0 0 8px}
 .mpoly.on .mpo{display:flex}
 .mpo .seg.mseg{flex:1;min-width:170px}
+.mps{flex:1 1 100%;display:flex;align-items:center;gap:10px}.mps .sel{flex:1;min-width:0}
 #mMix{display:flex;flex-direction:column;border-top:2px dotted var(--ink)}
 .mxr{border-bottom:2px dotted var(--ink);padding:4px 0 6px}
 .mxh{display:flex;align-items:center;gap:6px}
@@ -592,6 +593,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rbtn{height:48px;padding:0 12px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;flex:none}
 .rbtn.ink{background:var(--ink);color:var(--paper)}
 @media (max-width:420px){.app .rbar{flex-wrap:wrap}.rbar .rmid{flex-basis:calc(100% - 66px)}.rbar .rbtn{flex:1}}
+/* feedback box in the settings sheet */
+.fb{display:flex;flex-direction:column;gap:10px;padding:0 0 16px}.fb[hidden]{display:none}
+.fb textarea{width:100%;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:650 16px/1.4 Archivo,sans-serif;padding:10px;resize:vertical;-webkit-user-select:text;user-select:text}
+.fb textarea::placeholder{color:var(--mute);opacity:1}
+.fbf{display:flex;align-items:center;justify-content:space-between;gap:12px}
 /* theme editor in the settings sheet */
 /* first-open tour: a spotlight on the real control, and a card beside it */
 .tour{position:fixed;inset:0;z-index:15;overflow:hidden}.tour[hidden]{display:none}.tour.tap{pointer-events:none}.tour.tap .trc{pointer-events:auto}
@@ -722,6 +728,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
    <button class="tbtn" id="thReset">Reset to Paper white</button>
   </details>
  </div>
+ <div class="row" id="fbRow" hidden><div><div class="lbl">Feedback</div><div class="sub">Tell us what to fix or add</div></div>
+  <button class="tbtn" id="fbOpen" aria-expanded="false" aria-controls="fb">Write</button></div>
+ <form class="fb" id="fb" hidden><textarea id="fbT" rows="5" maxlength="2000" aria-label="Your feedback" placeholder="What would make Terzo better?"></textarea>
+  <div class="sub">Please leave out your name and contact details.</div>
+  <div class="fbf"><span class="sub" id="fbS" role="status"></span><button class="tbtn" id="fbGo">Send</button></div></form>
 </div>
 
 <div class="tour" id="tour" role="dialog" aria-modal="true" aria-labelledby="trT" aria-describedby="trP" hidden>
@@ -1079,8 +1090,10 @@ function ensureCtx(){
   zero=ac.createGain();zero.gain.value=0;an.connect(zero);zero.connect(ac.destination);buf=new Float32Array(an.fftSize)}
  if(ac.state==='suspended')ac.resume();
 }
-function stopAll(){if(navigator.audioSession&&mic)try{navigator.audioSession.type='auto'}catch(e){}for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
- if(mic){MIC.at=performance.now();mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false}
+function stopAll(){const had=mic;for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
+ if(mic){MIC.at=performance.now();mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false;
+ /* iOS keeps the page at about half volume after the microphone unless it is told, once the mic is off, that it only plays (WebKit bug 236219) */
+ if(navigator.audioSession&&had)try{navigator.audioSession.type='playback'}catch(e){}}
 /* microphone: ask with the clean settings a tuner wants; if the browser rejects those settings (not the permission),
    ask again plainly. Each failure gets its own message, so "blocked" only ever means the permission really is off. */
 const isSafari=/^((?!chrome|android|crios|fxios).)*safari/i.test(navigator.userAgent);
@@ -1623,6 +1636,16 @@ function trOpen(met){touring=true;trMet=met===true;closeSheet();if(!trMet&&S.tab
 window.TritoneTour=()=>trOpen(true);
 function trClose(){touring=false;const back=trMet?'metro':'tuner';if(S.tab!==back){S.tab=back;showTab()}$('tour').hidden=true;document.querySelector('.app').inert=$('scrim').inert=false;closeSheet();window.TritoneMetro?.tour(false);for(const c of $('sheet').children)c.inert=false;$('sheet').style.transition='';try{localStorage.setItem('tritone-tour','1')}catch(e){}
  $('gear').focus({preventScroll:true});if(!running&&!take&&S.tab==='tuner')startListen()}
+/* feedback goes to a private Google Form without leaving the app. Google does not let a page read its reply, so this can
+   tell that a message could not leave, not that it was stored. The row stays hidden until the form is filled in here */
+const FEEDBACK={url:'',field:''};
+$('fbRow').hidden=!FEEDBACK.url;
+$('fbOpen').onclick=()=>{const o=$('fb').hidden;$('fb').hidden=!o;$('fbOpen').setAttribute('aria-expanded',o);$('fbOpen').textContent=o?'Close':'Write';if(o)$('fbT').focus()};
+$('fb').onsubmit=async e=>{e.preventDefault();const t=$('fbT').value.trim(),say=x=>$('fbS').textContent=x;if(!t)return say('Write something first.');if($('fbGo').disabled)return;
+ $('fbGo').disabled=true;say('Sending…');const stop=new AbortController(),tm=setTimeout(()=>stop.abort(),15000);
+ try{await fetch(FEEDBACK.url,{method:'POST',mode:'no-cors',body:new URLSearchParams({[FEEDBACK.field]:t}),signal:stop.signal});$('fbT').value='';say('Sent. Thank you!')}
+ catch(x){say('Could not send. Check your internet and try again.')}
+ clearTimeout(tm);$('fbGo').disabled=false};
 $('trN').onclick=()=>trI<trL.length-1?trStep(trI+1):trClose();$('trX').onclick=trClose;$('trK').onclick=()=>trStep(trEnd);$('trShow').onclick=trOpen;
 addEventListener('keydown',e=>{if(!touring)return;e.stopPropagation();/* the metronome listens for Space and arrows */
  if(e.key==='Escape')trClose();else if(e.key==='Tab'){e.preventDefault();const f=[...(trL[trI].tap?trEl(trL[trI]).querySelectorAll('button'):[]),$('trX'),$('trK'),$('trN')].filter(b=>!b.hidden);

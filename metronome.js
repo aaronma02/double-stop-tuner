@@ -104,20 +104,24 @@ function synth(oc,id,v){
  const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.6,oc.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
  const filt=(node,type,f,q=1)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b};
  const m=[1.2,1,.8][v];
- /* one plain tone, held for a moment and then let go, with a soft knock at the front. No second tone above it: it was heard as a ringing overtone */
- const ping=(f,hold,d,knock)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.001);g.gain.setValueAtTime(1,t+hold);g.gain.exponentialRampToValueAtTime(1e-4,t+hold+d);osc('sine',f).connect(g);g.connect(out);
-  if(knock)env(filt(noise(),'bandpass',f,1.5),.0003,.006,knock)};
+ /* one plain tone with a crack at the front: a few ms of wide noise, clipped flat. The ear judges loudness by how
+    wide a sound is, so the crack makes it sound about twice as loud at the same peak. It has no pitch of its own, and
+    there is no second tone, which was heard as a ringing overtone */
+ const ping=(f,hold,d,k,h)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1-k,t+.001);g.gain.setValueAtTime(1-k,t+h);g.gain.linearRampToValueAtTime(1,t+h+.012);
+   g.gain.setValueAtTime(1,t+hold);g.gain.exponentialRampToValueAtTime(1e-4,t+hold+d);osc('sine',f).connect(g);g.connect(out);
+  const c=oc.createWaveShaper(),n=oc.createGain();c.curve=new Float32Array([-1,0,1]);n.gain.setValueAtTime(k,t);n.gain.setValueAtTime(k,t+h);n.gain.exponentialRampToValueAtTime(1e-4,t+h+.03);
+  const b=oc.createGain();b.gain.value=8;filt(filt(noise(),'highpass',1500,.7),'lowpass',10000,.7).connect(b);b.connect(c);c.connect(n);n.connect(out)};
  switch(id){
-  case'wood':ping([1250,940,700][v],.055,.1,.5);break;
-  case'clave':ping([2600,2150,1750][v],.05,.09,.3);break;
+  case'wood':ping([2600,2000,1600][v],.05,.08,.85,.018);break;
+  case'clave':ping([3500,2900,2400][v],.05,.08,.8,.014);break;
   case'rim':{env(filt(osc('square',1700*m),'bandpass',1700*m,3),.0005,.035,.5);env(filt(osc('square',470*m),'bandpass',470*m,2),.0005,.03,.35);env(filt(noise(),'highpass',2200),.0005,.02,.6);break}
   case'cow':{const b=oc.createGain();osc('square',587*m).connect(b);osc('square',845*m).connect(b);const f=filt(b,'bandpass',1000*m,1.6);env(f,.001,.25,.7);break}
-  case'beep':{const f=[1760,1320,880][v],o=osc('sine',f),g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.002);g.gain.setValueAtTime(1,t+.1);g.gain.linearRampToValueAtTime(0,t+.12);o.connect(g);g.connect(out);break}
+  case'beep':ping([2637,1976,1319][v],.1,.02,.7,.01);break;
   case'drum':{
    if(v===0){const o=osc('sine',160);o.frequency.setValueAtTime(160,t);o.frequency.exponentialRampToValueAtTime(45,t+.12);env(o,.001,.35);env(filt(noise(),'highpass',3000),.0005,.006,.4)}
    else if(v===1){env(filt(noise(),'highpass',1500),.0008,.14,.8);env(osc('triangle',190),.0008,.08,.6)}
    else env(filt(noise(),'highpass',7500),.0005,.04,.7);break}
-  case'marimba':ping([1046.5,784,523.25][v],.17,.3,0);break;
+  case'marimba':ping([2093,1568,1046.5][v],.12,.3,.75,.012);break;
   case'brush':{env(filt(noise(),'bandpass',[4200,3400,2600][v],.7),.012,.18,[1,.8,.6][v]);break}
  }
 }
@@ -297,13 +301,13 @@ function schedulePulse(){
 function play(ch,v,t,gain,word){
  if(ch&&!M.sound)return;/* silent on purpose: flash or vibrate only */
  /* ch null: calibration clicks, which skip the mixer so a muted channel cannot hide them */
- /* while the tuner listens, every sound is cut to a short tap: a ringing one would be read as a note, and
-    60 ms was already enough to move the cents by 5 */
+ /* while the tuner listens, every sound is cut to a short tap: a ringing one would be read as a note,
+    and the longer it is the more it moves the cents. The crack at the front keeps it loud */
  const tap=ch&&window.TritoneMic.live();
  const b=tap&&sndOf(ch)==='voice'?bufs.wood[v]:ch?bufFor(ch,v,word):bufs.wood[v];if(!b)return;
  const s=ctx.createBufferSource();s.buffer=b;
  const pt=ch&&!word&&M.mix[ch]?M.mix[ch].pitch||0:0;if(pt)s.playbackRate.value=2**(pt/12);
- const g=ctx.createGain();g.gain.value=gain;if(tap){const a=Math.max(t,ctx.currentTime);g.gain.setValueAtTime(gain,a+.028);g.gain.linearRampToValueAtTime(0,a+.042)}s.connect(g);g.connect(ch?chans[ch].g:master);
+ const g=ctx.createGain();g.gain.value=gain;if(tap){const a=Math.max(t,ctx.currentTime);g.gain.setValueAtTime(gain,a+.018);g.gain.linearRampToValueAtTime(0,a+.028)}s.connect(g);g.connect(ch?chans[ch].g:master);
  s.start(Math.max(t,ctx.currentTime));srcs.add(s);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word});s.onended=()=>{srcs.delete(s);g.disconnect()}}
 
 /* ---------- interruptions, background, screen ---------- */
@@ -677,10 +681,11 @@ function buildPolyEd(){
  $('mPolyEd').innerHTML=M.poly.map((v,i)=>`<div class="mpoly${v.on?' on':''}" data-i="${i}">
   <label class="mchk"><input type="checkbox" data-k="on"${v.on?' checked':''}><span>Voice ${i+2}</span></label>
   <div class="mpo"><div class="stp2"><button data-k="dn" aria-label="Fewer hits for voice ${i+2}">${MINUS}</button><input type="number" min="1" max="16" value="${v.n}" data-k="n" aria-label="Hits per bar for voice ${i+2}"><button data-k="up" aria-label="More hits for voice ${i+2}">${PLUS}</button></div>
-  <span class="mk">per bar</span>${seg('pP'+i,[[0,'High'],[1,'Mid'],[2,'Low']],v.pitch,'Pitch of voice '+(i+2))}</div></div>`).join('');
+  <span class="mk">per bar</span>${seg('pP'+i,[[0,'High'],[1,'Mid'],[2,'Low']],v.pitch,'Pitch of voice '+(i+2))}<label class="mps"><span class="mk">Sound</span><select class="sel" data-k="snd" aria-label="Sound of voice ${i+2}"></select></label></div></div>`).join('');polySnds();
  M.poly.forEach((v,i)=>segBind('pP'+i,x=>{v.pitch=+x;save()}))}
+const polySnds=()=>$('mPolyEd').querySelectorAll('select').forEach((sl,i)=>{sl.innerHTML=soundOptions(false);sl.value=M.mix['p'+(i+1)].snd});/* the same choice as in Sounds & mixer */
 $('mPolyEd').addEventListener('change',e=>{const r=e.target.closest('.mpoly');if(!r)return;const v=M.poly[+r.dataset.i];
- if(e.target.dataset.k==='on'){v.on=e.target.checked;r.classList.toggle('on',v.on)}if(e.target.dataset.k==='n'){v.n=clamp(Math.round(+e.target.value)||v.n,1,16);e.target.value=v.n}save();refresh();buildCells();buildMix()});
+ if(e.target.dataset.k==='on'){v.on=e.target.checked;r.classList.toggle('on',v.on)}if(e.target.dataset.k==='n'){v.n=clamp(Math.round(+e.target.value)||v.n,1,16);e.target.value=v.n}if(e.target.dataset.k==='snd')M.mix['p'+(+r.dataset.i+1)].snd=e.target.value;save();refresh();buildCells();buildMix()});
 $('mPolyEd').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const r=b.closest('.mpoly'),v=M.poly[+r.dataset.i];
  v.n=clamp(v.n+(b.dataset.k==='up'?1:-1),1,16);r.querySelector('input[data-k=n]').value=v.n;save();refresh();buildCells()});
 
@@ -690,7 +695,7 @@ function soundOptions(withPack){
   [...user].map(([id,u])=>`<option value="${id}">${esc(u.name)}</option>`).join('')}
 function buildSoundSelects(){
  $('mSnd').innerHTML=soundOptions(false);$('mSnd').value=M.snd;if($('mSnd').value!==M.snd){M.snd='wood';$('mSnd').value='wood'}
- buildMix()}
+ buildMix();polySnds()}
 const panTxt=p=>Math.abs(p)<.03?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
 const pitTxt=p=>(p>0?'+':p<0?'−':'')+Math.abs(p)+' st';
 const mixSum=c=>{const x=M.mix[c];return sndName(x.snd)+' · '+panTxt(x.p)+(x.pitch?' · '+pitTxt(x.pitch):'')};
@@ -708,7 +713,7 @@ function buildMix(){
  $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(sl.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'cow':'pack';sl.value=M.mix[c].snd}})}
 $('mMix').addEventListener('input',e=>{const r=e.target.closest('.mxr'),k=e.target.dataset.k;if(!r||!['v','p','pitch'].includes(k))return;const c=r.dataset.c,x=M.mix[c];
  x[k]=+e.target.value;e.target.closest('label').querySelector('b').textContent=k==='v'?Math.round(x.v*100)+'%':k==='p'?panTxt(x.p):pitTxt(x.pitch);r.querySelector('.mxs').textContent=mixSum(c);applyMix();save()});
-$('mMix').addEventListener('change',e=>{const r=e.target.closest('.mxr');if(!r||e.target.dataset.k!=='snd')return;M.mix[r.dataset.c].snd=e.target.value;r.querySelector('.mxs').textContent=mixSum(r.dataset.c);save();refresh()});
+$('mMix').addEventListener('change',e=>{const r=e.target.closest('.mxr');if(!r||e.target.dataset.k!=='snd')return;M.mix[r.dataset.c].snd=e.target.value;r.querySelector('.mxs').textContent=mixSum(r.dataset.c);polySnds();save();refresh()});
 $('mMix').addEventListener('click',e=>{
  const n=e.target.closest('.mxn');if(n){const d=$(n.getAttribute('aria-controls')),o=d.hidden;d.hidden=!o;n.setAttribute('aria-expanded',o);return}
  const b=e.target.closest('.mms');if(!b)return;const x=M.mix[b.closest('.mxr').dataset.c];x[b.dataset.k]=!x[b.dataset.k];b.setAttribute('aria-pressed',x[b.dataset.k]);applyMix();save();refresh()});
