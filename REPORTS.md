@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · aaronma02 · 409f18a
+**Changed:** (1) Metronome sounds: no more buzzing overtones. They were made loud by squashing the wave, which adds tones; now `lift` in `metronome.js` turns quiet parts up slowly instead. The drums and brush were rebuilt. (2) iPhone app: vibrating no longer stops the metronome, buzzes are longer, and each is sent about 0.1 s ahead so it lands on the beat. The slider is now called "Vibration length". (3) The Xcode project is `ios/Terzo.xcodeproj` (scheme `Terzo`, code in `ios/Terzo/`), build number 2. (4) `ios/APP_STORE.md`: the marketing link is `terzo.html`.
+**Why:** On a real iPhone the sounds were distorted, and turning on vibration stopped the metronome: the vibration engine shared the app's audio session, so iOS interrupted the web page's sound. aaronma02 asked for the new label and the rename.
+**Tested:** On an iPhone 12 Pro Max, aaronma02 heard eight of the sounds as clean (not the spoken count), with a very slight hiss, and said the version with the new vibration works. After that only the label, the project name and the limit on the longest buzz changed; that version was installed but not reported on. Desktop Chrome: all nine sounds play, 146 metronome controls pressed with no errors, and vibrations aimed within 9 ms of the click from 60 to 1200 a minute.
+**Open / watch out:** Open `Terzo.xcodeproj` from now on; the old project is gone. "Tritone" stays in the storage keys and the `tritone://` address, because changing them would lose saved settings. Vibration is weaker while the microphone is on, probably because of iOS. The spoken count is about 5 dB quieter than before. Do not submit build 1; it has both bugs. The metronome with the screen locked is still untested.
+
 ## 2026-12-26 · mjayl0508 · 862ac18
 **Changed:** Tapping a beat to change its level no longer shows a line of text ("Beat 2: Ghost, soft"). The beat itself still shows the new level, and its label for screen readers still updates. Code: `cycleAcc` in `metronome.js`.
 **Why:** mjayl0508 asked for it.
