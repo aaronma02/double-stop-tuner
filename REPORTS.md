@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-25 · aaronma02 · fb5ed7b
+**Changed:** Two web pages: `about.html` (features and pictures) and `support.html` (setup, common questions and a message box), with their style and pictures in `site/`. `privacy.html` covers the message box, sends questions to the support page, and no longer mentions the removed timing check. `ios/APP_STORE.md` has a longer description and the new support and marketing links. The app itself is unchanged.
+**Why:** Aaron compared the App Store page with Tunable's and found ours thin. The support link went to GitHub issues, where people need an account to write.
+**Tested:** On Aaron's Mac: both pages at phone and computer widths, about in light and support in light and dark. The message box with sending replaced by a stand-in: an empty message, a normal one, and no connection (the text is kept). No real message was sent from the support page.
+**Open / watch out:** The message box repeats the form address in `FEEDBACK` (`index.html`); if one changes, change both. Its messages start with "[Support page]" and may contain an email address, so keep the responses private. When the app is out, add its App Store link to `about.html`. If a feature changes, update the support answers, `about.html` and `ios/APP_STORE.md`. The camera light and vibration are in the description but have still not been tried on a real iPhone.
+
 ## 2026-12-25 · aaronma02 · 6515256
 **Changed:** The feedback box in Settings is on. It sends what someone types to a private Google Form without leaving the app (`FEEDBACK` in `index.html`). `privacy.html` has a Feedback section, and `ios/APP_STORE.md` has the new App Store privacy answer (Customer Support, not linked to the user, not used for tracking).
 **Why:** Aaron wanted players to be able to send feedback from inside the app.
