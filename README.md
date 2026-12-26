@@ -40,7 +40,7 @@ The Metronome tab schedules every click on the audio hardware clock (Web Audio's
 
 It's a static page with no build step: `index.html`, `metronome.js` and `assets/` (fonts and the spoken-count samples). The microphone needs a secure page (https or a local file), so GitHub Pages works.
 
-`about.html` and `support.html` are the website the App Store page links to, with their style and pictures in `site/`. The iPhone app does not include them. The message box on the support page posts to the same form as the one in Settings.
+`about.html` and `support.html` are the website the App Store page links to, with their style and pictures in `site/`. The iPhone app does not include them. `terzo.html` (with `site/terzo.css` and `site/terzo.js`) is a newer marketing page with a playable demo of the tuner; nothing links to it yet. The message box on the support page posts to the same form as the one in Settings.
 
 Octaves, twelfths and double octaves are detected too. Every partial of the upper note sits almost on a partial of the lower one, so the tuner first looks for shared partials that split in two. When they don't, because the interval is in tune or played with vibrato, it follows the lower note, takes its movement out of every partial, and checks whether the shared ones still move: two strings never stay exactly together. Two tones locked together, like those from a tone generator, still read as one note.
 

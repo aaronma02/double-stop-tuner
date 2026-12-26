@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terzo: the tuner that hears both strings</title>
+<meta name="description" content="Terzo tunes double stops. Play two strings at once and see both notes, the interval between them and how far it is from pure. Metronome included. Free.">
+<meta property="og:title" content="Terzo: the tuner that hears both strings">
+<meta property="og:description" content="Play two strings at once and see both notes, and how far the interval is from pure.">
+<meta property="og:image" content="https://aaronma02.github.io/double-stop-tuner/site/double-stop.jpg">
+<meta name="theme-color" content="#dcdcdc">
+<link rel="icon" type="image/png" href="assets/icon-180.png">
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site/terzo.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast"><div class="w">
+<a class="mark" href="#main">TERZO</a>
+<nav aria-label="Main"><a class="far" href="#intervals">Intervals</a><a class="far" href="#metronome">Metronome</a><a class="far" href="#features">Features</a><a href="support.html">Support</a></nav>
+<a class="b k" href="./">Open Terzo</a>
+</div></header>
+
+<main id="main">
+<section class="top w">
+<div class="hd">
+<h1>The tuner that hears both&nbsp;strings</h1>
+<div class="act"><a class="b k big" href="./">Open Terzo in your browser</a><span>Free. No account, no ads.</span></div>
+<p>Most tuners listen for one note. Play a double stop into Terzo and you see both, with the interval between them and how far it is from pure.</p>
+</div>
+
+<div class="inst" id="tuner" role="group" aria-label="Tuner demo">
+<div class="v lo">
+<div class="read"><span class="n"><b id="n0">G</b><sub id="o0">3</sub></span><span class="num"><strong id="c0">0.0</strong> cents <span class="hz"><strong id="h0">195.6</strong> Hz</span></span></div>
+<canvas id="g0" aria-hidden="true"></canvas>
+<p class="hint">The lower note holds still.</p>
+</div>
+<div class="v hi">
+<div class="read"><span class="n"><b id="n1">E</b><sub id="o1">4</sub></span><svg id="arw" viewBox="0 0 48 42" aria-hidden="true"><path d="M0 0h48L24 42z"/></svg><span class="num"><strong id="c1">+10.0</strong> cents <span class="hz"><strong id="h1">327.8</strong> Hz</span></span></div>
+<canvas id="g1" aria-hidden="true"></canvas>
+<label class="hint" for="mv"><span id="mvl">Drag the E into tune.</span></label>
+<input id="mv" type="range" min="-50" max="50" step="1" value="10">
+</div>
+<div class="iv">
+<div class="nm" id="iName">Major sixth</div>
+<dl>
+<div><dt id="iPk">Pure 5:3</dt><dd id="iP">+10.0¢</dd></div>
+<div><dt id="iYk">Pythagorean 27:16</dt><dd id="iY">−11.5¢</dd></div>
+<div><dt>Beats</dt><dd><span id="iB">5.7/s</span> <i id="dot"></i></dd></div>
+</dl>
+<button class="b k" id="play" type="button" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="pi" d="M3 1l11 7-11 7z"/></svg><span id="pl">Hear both notes</span></button>
+<fieldset><legend class="sr">Interval</legend>
+<label><input type="radio" name="iv" value="0"><span>Third</span></label><label><input type="radio" name="iv" value="1"><span>Fifth</span></label><label><input type="radio" name="iv" value="2" checked><span>Sixth</span></label><label><input type="radio" name="iv" value="3"><span>Octave</span></label>
+</fieldset>
+<p>This is a demo with made&#8209;up notes. The real one listens to your instrument.</p>
+</div>
+</div>
+<p class="sr" id="say" aria-live="polite"></p>
+</section>
+
+<section class="w pure" id="intervals">
+<div class="ph"><h2>In tune on its own, out of tune together</h2>
+<p>A major third on the piano is almost 14 cents wider than a pure one. Each finger can pass an ordinary tuner while the double stop still buzzes. Terzo measures the interval itself and counts the beats, so you can slow them until the two notes ring.</p></div>
+<div class="tw"><p class="key" aria-hidden="true"><span><i class="sq"></i>Equal temperament</span><span><i class="sq o"></i>Pythagorean</span><span>Beats: tuned equal, above G3</span></p><table>
+<caption>How far each interval sits from pure, in cents</caption>
+<thead><tr><th scope="col">Interval</th><th scope="col">Pure</th><th scope="col" class="ax"><span><i class="sq"></i>Equal temperament</span><span><i class="sq o"></i>Pythagorean</span></th><th scope="col">Beats if tuned equal, above&nbsp;G3</th></tr></thead>
+<tbody id="rows"></tbody>
+</table></div>
+</section>
+
+<section class="see"><div class="w">
+<div class="tx"><h2>Read it from the music&nbsp;stand</h2>
+<p>Big letters, one color for each note, and an arrow for the one to move. There is no instrument to pick: open strings or fingered, violin, viola, cello or anything from a low E1 to a high C7.</p>
+<p>Record up to 30 seconds and the graphs move again as you listen back.</p></div>
+<figure class="p1"><img src="site/one-note.jpg" width="560" height="1216" loading="lazy" alt="Terzo tuning a single A, with one graph and the note 1.6 cents sharp."><figcaption>One note, one graph</figcaption></figure>
+<figure class="p2"><img src="site/overlay-dark.jpg" width="560" height="1216" loading="lazy" alt="Terzo in the Night theme with D and F sharp drawn on one shared graph, a major third 0.4 cents from pure."><figcaption>Two notes on one graph, in the Night theme</figcaption></figure>
+</div></section>
+
+<section class="met" id="metronome"><div class="w">
+<figure class="p1"><img src="site/metronome.jpg" width="560" height="1216" loading="lazy" alt="The metronome at 96 beats a minute in four, with eighth notes."></figure>
+<figure class="p2"><img src="site/polyrhythm.jpg" width="560" height="1216" loading="lazy" alt="The metronome playing three against four against five in the Sunset theme."></figure>
+<div class="tx"><h2>A whole metronome, on the next&nbsp;tab</h2>
+<p>It keeps going while you tune. Tap a beat to make it louder, softer or silent, then add subdivisions, swing or a polyrhythm with up to three extra voices.</p>
+<p>Any meter up to 32 beats, grouped how you count it. Nine sounds, one of which counts out loud.</p></div>
+</div></section>
+
+<section class="stage"><div class="w">
+<div class="tx"><h2>Stage mode</h2><p>Black screen, giant tempo, and a lock so a stray touch changes nothing.</p></div>
+<figure><img src="site/stage-mode.jpg" width="560" height="1216" loading="lazy" alt="Stage mode at 120 beats a minute on a black screen, with the third beat lit in blue."></figure>
+</div></section>
+
+<section class="w feat" id="features">
+<h2>Everything it does</h2>
+<div class="cols">
+<div><h3>Tuner</h3><ul>
+<li>One note or two, open or fingered</li><li>Interval name, distance from pure, and beat rate</li><li>Equal temperament or Pythagorean, set separately for one note and two</li><li>Graphs, needles or sliders</li><li>Reference pitch from 400 to 480 Hz</li><li>In-tune range from ±10 down to ±1 cents</li><li>Reference tones you can hold and tune against</li><li>Recordings you can replay and save</li></ul></div>
+<div><h3>Metronome</h3><ul>
+<li>10 to 1200 beats a minute, with tap tempo</li><li>Meters up to 32 beats, with groups such as 2+2+3</li><li>Subdivisions, triplets and swing</li><li>Polyrhythms such as 3:4:5</li><li>Nine sounds, or import your own</li><li>Bars, a ring or a pendulum</li><li>A screen flash you can turn on</li><li>Records you along with the click</li></ul></div>
+<div><h3>Good to know</h3>
+<p>Terzo is most accurate on steady notes in a quiet room. Wide vibrato and strong echo make two notes harder to tell apart, and two strings playing the same note show as one.</p>
+<p>Your playing is measured on your own device and never sent anywhere. The <a href="privacy.html">privacy policy</a> has the details.</p></div>
+</div></section>
+
+<section class="end"><div class="w">
+<h2>Get your instrument out</h2>
+<a class="b k big" href="./">Open Terzo in your browser</a>
+<div class="pad" id="pad" role="group" aria-label="Reference tones. Tap a note to hear it."></div>
+<p>Need a note first? Tap one.</p>
+</div></section>
+</main>
+<footer><div class="w"><b>TERZO</b><a href="./">Open Terzo</a><a href="support.html">Support</a><a href="privacy.html">Privacy policy</a></div></footer>
+<script src="site/terzo.js"></script>
+</body>
+</html>
