@@ -2,11 +2,11 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
-## 2026-12-26 · mjayl0508 · bdbcabe
-**Changed:** A new marketing page, `terzo.html`, with `site/terzo.css` and `site/terzo.js`. Its top is a playable tuner: drag the upper note, hear the two notes beat, and watch the graph and interval panel follow. Below are a table of how far intervals sit from pure, the existing screenshots, the feature lists and 12 note keys that sound. `about.html`, `support.html` and the app are unchanged; the README mentions the page.
+## 2026-12-26 · mjayl0508 · bdbcabe, eb8becb
+**Changed:** A new marketing page, `terzo.html`, with `site/terzo.css` and `site/terzo.js`. Its top is a playable tuner: drag the upper note, hear the two notes beat, and watch the graph and interval panel follow. Below are a table of how far intervals sit from pure, the existing screenshots, who the app is for, the feature lists and 12 note keys that sound. `about.html`, `support.html` and the app are unchanged; the README mentions the page.
 **Why:** mjayl0508 asked for a marketing website, on a separate page and in the default white look, so the two can be compared.
 **Tested:** Headless Chromium at 1440, 820, 390 and 320 wide: no sideways scrolling, dragging, arrow keys, changing interval, and the play and note keys. The sound was not listened to, and nothing was tried on a real phone.
-**Open / watch out:** Nothing links to the page yet, and it is on a branch, not `main`. There is no App Store button because there is no link. The feature lists repeat `about.html`, so change both if a feature changes. The demo does its own small calculation (A 440, Pythagorean lower note) and does not use the app's code.
+**Open / watch out:** Nothing links to the page yet, and it is on a branch, not `main`. It has no link to the web version, because mjayl0508 wants people to get Terzo from the App Store only; `about.html` and `support.html` still link to the web app. "Coming to the App Store" is a plain label in two places: replace both with the App Store link when there is one. The feature lists repeat `about.html`, so change both if a feature changes. The demo does its own small calculation (A 440, Pythagorean lower note) and does not use the app's code.
 
 ## 2026-12-25 · aaronma02 · fb5ed7b
 **Changed:** Two web pages: `about.html` (features and pictures) and `support.html` (setup, common questions and a message box), with their style and pictures in `site/`. `privacy.html` covers the message box, sends questions to the support page, and no longer mentions the removed timing check. `ios/APP_STORE.md` has a longer description and the new support and marketing links. The app itself is unchanged.
