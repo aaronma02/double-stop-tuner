@@ -25,30 +25,58 @@ Play two strings at once and see both notes. Terzo shows whether each one is in 
 ```
 Most tuners hear one note at a time. Terzo hears two, so you can tune your double stops.
 
-Play thirds, sixths, octaves or fifths on violin, viola or cello. Each note gets its own graph and its own color, with the center line marking in tune. Terzo names the interval and shows how far it is from pure.
+Play a third, sixth, octave or fifth on violin, viola or cello. Each note gets its own graph and its own color, and the center line marks in tune. Terzo names the interval, shows how far it is from pure, and points an arrow at the note to move. There's a complete metronome built in, and it can keep playing while you tune.
+
+Use it to clean up thirds and sixths in scales, work through the chords in Bach or a concerto, check your open strings before a rehearsal, or practice long tones and watch how steady they are.
+
+SEE BOTH NOTES OF A DOUBLE STOP
+Play two strings and watch both pitches move, on two graphs or together on one. When they don't agree, you can see which finger to fix.
+
+HEAR WHAT PURE SOUNDS LIKE
+Terzo measures each interval against the pure one and counts the beats between your notes. Slow the beats down and the double stop starts to ring.
+
+KEEP TIME YOUR WAY
+Tap a beat to make it louder, softer or silent. Add subdivisions, swing or a polyrhythm, then put the phone on your stand in Stage mode.
+
+LISTEN BACK
+Record yourself with or without the click. Replay it and the graphs move along with the sound.
 
 TUNER
 • One note or two, open strings or fingered
-• Scrolling graphs, needles or sliders
-• Pythagorean tuning for double stops, where open strings and the notes you just played set the center
-• Equal temperament for single notes, or switch either mode to the tuning you prefer
-• Adjustable A, from 400 to 480 Hz
+• Thirds, sixths, octaves, fifths and every interval between
+• Graphs, needles or sliders
+• Pythagorean tuning for double stops, based on your open strings
+• Equal temperament for single notes, or choose the tuning you prefer for each
+• Reference pitch from 400 to 480 Hz
 • Four tolerance levels, from ±10 to ±1 cents
-• Record up to 30 seconds, then replay it with the graphs in step
-• Reference tones you can hold while you tune
+• Note name, octave, cents and frequency
+• Reference tones you can hold, one or several at a time
+• Record up to 30 seconds and save it as an audio file
 
 METRONOME
-• 10 to 1200 BPM, with tap tempo
-• Any meter up to 32 beats, with accents you set beat by beat
-• Subdivisions, swing and polyrhythms
-• Stage mode, a big display you can read from far away
-• Record yourself with the click and listen back
-• Woodblock, claves, marimba, spoken counting and more, or import your own sound
+• 10 to 1200 BPM
+• Tap tempo, or drag, scroll or type the number
+• Any meter up to 32 beats, including odd meters with groups such as 2+2+3
+• 2 to 8 subdivisions per beat, triplets and swing
+• Polyrhythms with up to three extra voices, each with its own sound
+• Nine sounds, including woodblock, claves, marimba and spoken counting, or import your own
+• Bars, a ring or a pendulum
+• Screen flash, camera light and vibration, where your device has them
+• Stage mode, with a touch lock and a tempo you can read from far away
+• Timing adjustment for Bluetooth headphones
 
-PRIVATE
-Everything is measured on your device. No account, no ads, no tracking, and no internet needed.
+MAKE IT YOURS
+• Nine color themes, light and dark, or pick your own six colors
+• Works on iPhone and iPad
+• A short tour shows you around the first time
 
-Terzo is most accurate on steady notes in a quiet room. Wide vibrato and strong echo make two notes harder to tell apart, and unisons show as one note.
+FREE AND PRIVATE
+No ads, no account, no tracking and nothing to buy. Your playing is measured on your device and never leaves it. The app works without the internet.
+
+GOOD TO KNOW
+Terzo is most accurate on steady notes in a quiet room. Wide vibrato and strong echo make two notes harder to tell apart, and two strings playing the same note show as one.
+
+Questions or ideas? Send them from the feedback box in Settings.
 ```
 
 ## Keywords (100)
@@ -60,8 +88,8 @@ violin,viola,cello,intonation,strings,chromatic,pitch,interval,thirds,octaves,py
 ## Links
 
 - Privacy policy: https://aaronma02.github.io/double-stop-tuner/privacy.html
-- Support: https://github.com/aaronma02/double-stop-tuner/issues
-- Marketing (optional): https://aaronma02.github.io/double-stop-tuner/
+- Support: https://aaronma02.github.io/double-stop-tuner/support.html
+- Marketing (optional): https://aaronma02.github.io/double-stop-tuner/about.html
 
 ## Choices
 

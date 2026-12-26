@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Terzo support</title>
+<meta name="description" content="Help with Terzo, the double stop tuner and metronome: getting started, common questions and how to reach us.">
+<link rel="icon" type="image/png" href="assets/icon-180.png">
+<link rel="stylesheet" href="site/site.css">
+</head>
+<body>
+<header><div class="w"><b><a href="about.html">TERZO</a></b><a href="./">Open the app</a><a href="privacy.html">Privacy</a></div></header>
+<main class="w">
+<h1>Support</h1>
+<p class="big">Answers to common questions are below. If yours isn't here, <a href="#write">send us a message</a>.</p>
+
+<h2>Getting started</h2>
+<h3>1. Pick your instrument</h3>
+<p>Open Settings and choose violin, viola or cello. This tells Terzo which notes are your open strings, and it matters for double stops.</p>
+<h3>2. Choose 1 or 2 notes</h3>
+<p>Use the 1 / 2 switch at the top. Keep it on 1 for scales and single strings, and on 2 for double stops.</p>
+<h3>3. Follow the center line</h3>
+<p>The center line is in tune. Left of it is flat, right of it is sharp, and the newest sound is at the top. When a note is off, an arrow shows which way to move.</p>
+<p>To see the tour again, open Settings and press Show next to Tutorial.</p>
+
+<h2>Tuner questions</h2>
+<details><summary>Terzo doesn't hear me</summary><p>Terzo needs the microphone. On an iPhone or iPad, open the Settings app, then Privacy &amp; Security, then Microphone, and turn on Terzo. In a web browser, allow the microphone for the page and reload it.</p></details>
+<details><summary>It only shows one of my two notes</summary><p>Check that the switch is on 2, then play both strings evenly and hold them for a second or two. A quiet room helps. Wide vibrato and strong echo make two notes harder to tell apart, and two strings playing the same note show as one.</p></details>
+<details><summary>Should I use equal or Pythagorean?</summary><p>Equal temperament splits the octave into 12 even steps, like a piano, so use it when you play with one. Pythagorean is built from pure fifths, like the ones you tune your strings to. Terzo starts on equal for one note and Pythagorean for two, and you can change either in Settings.</p></details>
+<details><summary>Why does my double stop show two different numbers?</summary><p>The interval panel measures the same two notes in two ways: against the pure interval, which rings without beating, and against the Pythagorean one. For fifths and fourths they are the same. For thirds and sixths they are about 22 cents apart, so both can't be zero at once.</p></details>
+<details><summary>What does "beats" mean in the interval panel?</summary><p>It is how many times a second the two notes wobble against each other. The closer to pure, the slower the wobble.</p></details>
+<details><summary>My orchestra tunes to 440, not 441</summary><p>Change the reference pitch in Settings. It can be anything from 400 to 480 Hz.</p></details>
+<details><summary>Where do my recordings go?</summary><p>Terzo keeps your last recording, up to 30 seconds, until you replace it or close the app. To keep one, press Save and choose where it goes.</p></details>
+
+<h2>Metronome questions</h2>
+<details><summary>The click is too quiet</summary><p>Turn up the device first, then the volume in the metronome's settings. Woodblock and claves carry best over an instrument. While the tuner is listening, clicks are shorter so they don't get mistaken for notes.</p></details>
+<details><summary>The flash doesn't match the sound</summary><p>Bluetooth headphones and speakers play a little late. Open Timing in the metronome's settings to line them up.</p></details>
+<details><summary>I can't find vibration or the camera light</summary><p>Terzo leaves out anything your device can't do. iPads don't vibrate, and most web browsers don't allow either one.</p></details>
+<details><summary>Why does only the first beat flash at fast tempos?</summary><p>Fast flashing can be harmful to some people, so Terzo never flashes more than three times a second.</p></details>
+
+<h2>General questions</h2>
+<details><summary>Does Terzo need the internet?</summary><p>The app doesn't, except to send us a message. The web version needs it to open.</p></details>
+<details><summary>What does Terzo collect?</summary><p>Nothing, unless you send us a message. Your playing never leaves your device. See the <a href="privacy.html">privacy policy</a>.</p></details>
+
+<h2 id="write">Send us a message</h2>
+<p>Tell us what happened, and which device you have. If you'd like an answer, add an email address. Otherwise we can't write back.</p>
+<form id="f"><label for="t">Your message</label><textarea id="t" maxlength="4000" required></textarea>
+<div class="send"><button class="b k" id="go">Send</button><span id="s" role="status"></span></div></form>
+<noscript><p>Sending needs JavaScript. You can also <a href="https://github.com/aaronma02/double-stop-tuner/issues">write to us on GitHub</a>, where messages are public.</p></noscript>
+</main>
+<footer><div class="w"><a href="about.html">About Terzo</a><a href="./">Open Terzo</a><a href="privacy.html">Privacy policy</a></div></footer>
+<script>
+/* the same private Google Form as the feedback box in index.html. Google does not let a page read its reply, so this can
+   tell that a message could not leave, not that it was stored */
+const F={url:'https://docs.google.com/forms/d/e/1FAIpQLSem2btRsQkdHite9IoiS-otF1RBqutyLe3dmcFaFB3XpmM8aQ/formResponse',field:'entry.1401524557'},$=i=>document.getElementById(i);
+$('f').onsubmit=async e=>{e.preventDefault();const t=$('t').value.trim(),say=x=>$('s').textContent=x;if(!t)return say('Write something first.');if($('go').disabled)return;
+ $('go').disabled=true;say('Sending…');const stop=new AbortController(),tm=setTimeout(()=>stop.abort(),15000);
+ try{await fetch(F.url,{method:'POST',mode:'no-cors',body:new URLSearchParams({[F.field]:'[Support page] '+t}),signal:stop.signal});$('t').value='';say('Sent. Thank you!')}
+ catch(x){say('Could not send. Check your internet and try again.')}
+ clearTimeout(tm);$('go').disabled=false};
+</script>
+</body>
+</html>
