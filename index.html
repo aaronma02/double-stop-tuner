@@ -102,9 +102,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .gw .ax .tn{text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* interval panel: the second pink field */
-.ival{margin:0 12px;padding:10px 14px;background:var(--grain),var(--pink);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px;align-items:end}
+.ival{margin:0 12px;padding:10px 14px;background:var(--grain),var(--pink);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1fr);gap:8px 12px;align-items:end}
 .ival>div:first-child{grid-column:1/-1}
-.ival .k{font-size:11px;text-transform:uppercase;letter-spacing:.1em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ival .k{font-size:11px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ival .v{font:800 18px/1.15 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #iName{font-size:22px;line-height:1.05;text-transform:uppercase;white-space:normal}
 .ival .v.ok{background:var(--paper);color:var(--okc);padding:0 4px;margin-left:-4px;justify-self:start}
@@ -143,7 +143,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .prow{flex:0 0 400px}
  .key,.oct,.sus{height:56px}
 }
-@media (max-width:599px){.ival{padding:8px 14px;gap:4px 12px}}
+@media (max-width:599px){.ival{padding:8px 14px;gap:4px 8px}}
+@media (max-width:374px){.ival .k{letter-spacing:-.02em}}
 @media (max-height:620px) and (max-width:899px){.nn{font-size:48px}.key,.oct,.sus{height:44px}.pad{padding-top:8px}}
 /* short landscape (phones on a stand sideways): readouts and graphs left, interval and pad right */
 @media (max-height:560px) and (min-width:600px){
@@ -154,7 +155,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .head{padding:6px 14px 2px;flex-direction:row;align-items:flex-end;gap:12px}
  .nn{font-size:44px}.nums{margin-top:0;gap:4px 12px;flex-wrap:wrap}.nums b{font-size:20px}
  .graphs{grid-column:1;grid-row:4;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
- .ival{grid-column:2;grid-row:3;margin:8px 12px 0 0;padding:8px 12px}
+ .ival{grid-column:2;grid-row:3;margin:8px 12px 0 0;padding:8px 12px;column-gap:8px}.ival .k{letter-spacing:0}
  #iName{font-size:18px}
  .pad{grid-column:2;grid-row:4;padding:8px 12px calc(8px + env(safe-area-inset-bottom)) 0;flex-direction:column;justify-content:flex-end}
  .keys{flex:none;grid-template-columns:repeat(6,minmax(0,1fr))}.prow{flex:none}
