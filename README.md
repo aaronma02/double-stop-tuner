@@ -11,7 +11,7 @@ Terzo is a polyphonic tuner and a metronome for string players. The tuner tunes 
 - Record and replay: the record button in the top bar keeps the last 10, 20 or 30 seconds of your playing (or stop it sooner). Playback scrolls the pitch ribbons, note readouts and interval panel in step with the sound, with pause, a scrubber, and Save as a .wav file.
 - Feedback: a box in Settings sends a message to a private Google Form without leaving the app. It asks for no name or email.
 - First open: one question, violin, viola or cello, before the microphone question. The tutorials are only in Settings: five cards for the tuner, and five for the metronome in its own settings.
-- Settings: adjustable A4 (400–480 Hz), tuning, recording length, interval analysis (off to start with), and the theme: six light presets or your own six colours, with an Invert colors switch that shows any of them on black, applied across the tuner and the metronome, with a warning when a combination is hard to read
+- Settings: adjustable A4 (400–480 Hz), tuning, recording length, interval analysis (off to start with), and the theme: six light presets or Custom (your own six colors), with an Invert colors switch that shows any of them on black, applied across the tuner and the metronome, with a warning when a combination is hard to read
 
 ## Metronome
 

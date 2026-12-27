@@ -656,13 +656,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tc input::-webkit-color-swatch-wrapper{padding:3px}.tc input::-webkit-color-swatch{border:0;border-radius:0}.tc input::-moz-color-swatch{border:0;border-radius:0}
 .tc span{font-size:13px;font-weight:800;line-height:1.2}
 .tw{margin:0;font-size:13px;font-weight:800;color:var(--ink)}
-.tdet summary{list-style:none;display:flex;align-items:center;justify-content:space-between;min-height:44px;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;border-top:2px dotted var(--ink)}
-.tdet summary::-webkit-details-marker{display:none}
-.tdet summary::after{content:"";width:9px;height:9px;margin-right:6px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
-.tdet[open] summary::after{transform:rotate(-135deg)}
-.tdet summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.tdet .tcols{margin:4px 0 10px}
-.tdet .tbtn{width:100%}
+.town .tcols{margin:0 0 10px}
+.town .tbtn{width:100%}
 .tw:empty{display:none}
 .tw::before{content:"! ";color:var(--hi)}
 .rlseg button{min-width:56px}
@@ -751,12 +746,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <div class="row"><div><div class="lbl">Theme</div></div>
   <button class="tbtn" id="thEdit" aria-expanded="false" aria-controls="theme">Change</button></div>
  <div class="theme" id="theme" hidden>
-  <div class="tpre" id="thPre" role="group" aria-label="Preset themes"></div>
+  <div class="tpre" id="thPre" role="group" aria-label="Themes"></div>
   <p class="tw" id="thWarn" role="status"></p>
-  <details class="tdet"><summary>Your own colors</summary>
+  <div class="town" id="thOwn" hidden>
    <div class="tcols" id="thCols"></div>
    <button class="tbtn" id="thReset">Reset to Paper white</button>
-  </details>
+  </div>
  </div>
  <div class="row"><div><div class="lbl">Invert colors</div></div>
   <button class="sw" id="invSw" role="switch" aria-checked="false" aria-label="Invert colors"></button></div>
@@ -1537,23 +1532,30 @@ window.TritoneTuner={hush(){if(rp.playing)rpPause()},get take(){return take},get
 const TH=window.TritoneTheme;
 const THK=[['paper','Background'],['ink','Text and lines'],['mute','Secondary text'],['field','Panels'],['lo','Note 1 · voice 2'],['hi','Note 2 · voice 3']];
 $('thCols').innerHTML=THK.map(([k,n])=>`<label class="tc"><input type="color" id="tc-${k}" data-k="${k}"><span>${n}</span></label>`).join('');
+/* the player's own colours are one more box after the presets. They are kept when a preset is chosen, so Custom brings them back */
+let own=null;try{const o=TH.cur.name==='Custom'?TH.cur:JSON.parse(localStorage.getItem('tritone-custom')||'null');if(o&&TH.KEYS.every(k=>/^#[0-9a-f]{6}$/i.test(o[k])))own=o}catch(e){}
+const setOwn=t=>{own={...t,name:'Custom'};TH.set(own);try{localStorage.setItem('tritone-custom',JSON.stringify(own))}catch(e){}themeUI()};
 /* the pickers show the colours on screen; changing one while inverted keeps what is on screen as your own theme */
 function themeUI(){const base=TH.cur,t=TH.shown(base);
  $('invSw').setAttribute('aria-checked',!!base.inv);
- $('thPre').innerHTML=Object.entries(TH.P).map(([k,p])=>`<button class="tp" data-k="${k}" aria-pressed="${base.name===p.name&&TH.KEYS.every(c=>p[c]===base[c])}"><span class="tsw">${['paper','field','ink','lo','hi'].map(c=>`<i style="background:${TH.shown({...p,inv:base.inv})[c]}"></i>`).join('')}</span>${p.name}</button>`).join('');
+ const mine=base.name==='Custom',f=document.activeElement?.dataset.k;
+ $('thPre').innerHTML=[...Object.entries(TH.P),['own',{...(own||base),name:'Custom'}]].map(([k,p])=>`<button class="tp" data-k="${k}" aria-pressed="${base.name===p.name}"><span class="tsw">${['paper','field','ink','lo','hi'].map(c=>`<i style="background:${TH.shown({...p,inv:base.inv})[c]}"></i>`).join('')}</span>${p.name}</button>`).join('');
+ if(f)$('thPre').querySelector(`[data-k="${f}"]`)?.focus({preventScroll:true});/* the boxes are drawn again: keep the keyboard where it was */
+ $('thOwn').hidden=!mine;
  for(const[k]of THK)$('tc-'+k).value=t[k];
  const w=[],c=TH.con;
  if(c(t.ink,t.paper)<4.5)w.push('Text is hard to read on this background.');
  if(c(t.mute,t.paper)<3)w.push('Secondary text is too faint.');
- if(c(t.lo,t.paper)<3||c(t.hi,t.paper)<3)w.push('A note colour is hard to see on the background.');
+ if(c(t.lo,t.paper)<3||c(t.hi,t.paper)<3)w.push('A note color is hard to see on the background.');
  const dist=(a,b)=>Math.hypot(...[1,3,5].map(i=>parseInt(a.slice(i,i+2),16)-parseInt(b.slice(i,i+2),16)));
- if(dist(t.lo,t.hi)<90)w.push('The two note colours look alike.');
+ if(dist(t.lo,t.hi)<90)w.push('The two note colors look alike.');
  if(dist(t.field,t.paper)<60)w.push('Panels blend into the background.');
  $('thWarn').textContent=w.join(' ')}
 $('thEdit').onclick=()=>{const o=$('theme').hidden;$('theme').hidden=!o;$('thEdit').setAttribute('aria-expanded',o);$('thEdit').textContent=o?'Done':'Change';if(o)themeUI()};
-$('thPre').onclick=e=>{const b=e.target.closest('.tp');if(!b)return;TH.set({...TH.P[b.dataset.k],inv:TH.cur.inv});themeUI()};
-$('thCols').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;TH.set({...TH.shown(TH.cur),inv:false,[k]:e.target.value,name:'Custom'});themeUI()});
-$('thReset').onclick=()=>{TH.set({...TH.P.white});themeUI()};
+$('thPre').onclick=e=>{const b=e.target.closest('.tp');if(!b)return;const k=b.dataset.k,inv=TH.cur.inv;
+ if(k==='own')setOwn({...(own||TH.cur),inv});else{TH.set({...TH.P[k],inv});themeUI()}};
+$('thCols').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;setOwn({...TH.shown(TH.cur),inv:false,[k]:e.target.value})});
+$('thReset').onclick=()=>setOwn({...TH.P.white});
 $('invSw').onclick=()=>{TH.set({...TH.cur,inv:!TH.cur.inv});themeUI()};
 themeUI();
 
