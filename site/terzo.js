@@ -1,7 +1,8 @@
 /* terzo.html: the playable tuner demo, the interval table and the note keys */
 (()=>{
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion: reduce)');
-const G3=440*4/9,C4=440*16/27;/* Pythagorean notes from A 440, like the app's anchor */
+const A4=441;/* the same reference pitch the app starts at */
+const G3=A4*4/9,C4=A4*16/27;/* Pythagorean notes from A, like the app's anchor */
 const IV=[
  {name:'Major third',f:C4,lo:['C',4],hi:['E',4],p:5,q:4,P:81,Q:64},
  {name:'Fifth',f:G3,lo:['G',3],hi:['D',4],p:3,q:2,P:3,Q:2},
@@ -86,7 +87,7 @@ $('rows').innerHTML=[['Octave',12,2,1,2,1],['Fifth',7,3,2,3,2],['Fourth',5,4,3,4
  const side=k===3||k===5||k===12,tx=z(e)?'both pure':fmt(e);
  return`<tr><th scope="row">${n}</th><td>${p}:${q}</td><td class="ax"><div class="tr">${both?sq(e):sq(y,1)+sq(e)}<em${side?'':' class="l"'} style="left:calc(${pos(e)}% ${side?'+':'-'} 14px)">${tx}</em>${z(y)?'':`<em${y<0?' class="l"':''} style="left:calc(${pos(y)}% ${y<0?'-':'+'} 14px)">${fmt(y)}</em>`}</div></td><td>${b<.05?'none':b.toFixed(1)+'/s'}</td></tr>`}).join('');
 
-/* note keys, octave 4, equal temperament at A 440 */
+/* note keys, octave 4, equal temperament */
 ['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'].forEach((n,i)=>{const b=document.createElement('button');b.type='button';b.textContent=n;if(n[1])b.className='a';
- b.onclick=()=>{stop();const t=tone(440*2**((i-9)/12),.16);b.classList.add('on');setTimeout(()=>{t.stop(.25);b.classList.remove('on')},1100)};$('pad').append(b)});
+ b.onclick=()=>{stop();const t=tone(A4*2**((i-9)/12),.16);b.classList.add('on');setTimeout(()=>{t.stop(.25);b.classList.remove('on')},1100)};$('pad').append(b)});
 })();

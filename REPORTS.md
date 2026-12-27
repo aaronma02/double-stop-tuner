@@ -8,6 +8,30 @@ What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to ad
 **Tested:** Headless Chromium at 1280, 820, 390 and 320 wide, in light or dark mode: no sideways scrolling. A script compared every heading and paragraph with the old page. `terzo.html` and `support.html` measure exactly the same as before. Not tested on a phone.
 **Open / watch out:** `site/terzo.css` now styles three pages, so check all of them after changing it. `about.html` keeps the old look; no other page links to it.
 
+## 2026-12-26 · aaronma02 · 3641f7a
+**Changed:** The note keys always show at the bottom of the tuner; the keys button in the top bar and its saved setting are gone. While recording, the time shows in the empty part of the bar, left of 1/2. This replaces what the entries below say about hiding the keys.
+**Why:** aaronma02 asked for it.
+**Tested:** Headless Chrome at 14 sizes: nothing in the bar moves while recording, and nothing overlaps or sticks out. Sustain, both tutorials and saved choices, with no page errors. Not tried on a real phone.
+**Open / watch out:** Nothing new.
+
+## 2026-12-26 · aaronma02 · bf1c885
+**Changed:** The tuner now opens with the note keys showing and interval analysis off. The keys button still hides the keys. On a phone held sideways, the flat/sharp arrow is smaller and its row is always tall enough, and the numbers are smaller on narrow phones. Code: `S.ival`, `S.keys` and the short landscape rules in `index.html`.
+**Why:** aaronma02 asked for the new starting settings. With the interval panel off, the sideways arrow covered part of the Metronome tab.
+**Tested:** Headless Chrome at 14 sizes, plus the arrow and numbers at 9 sizes with the panel and keys on and off. New and returning players, saved choices and both tutorials, with no page errors. Not tried on a real phone.
+**Open / watch out:** The two settings were saved as `ana` and `pad` for a few hours with the opposite starting values. Those are ignored, so everyone gets the new start once. The tuner tutorial leaves out its interval card while the panel is off.
+
+## 2026-12-26 · aaronma02 · 56ede72
+**Changed:** The first-open question is only "What do you play?", centered, with no line under it. The card takes the focus instead of the Violin button, which looked already chosen. Code: `.first` in `index.html`.
+**Why:** aaronma02 asked for it.
+**Tested:** Headless Chrome at 390x844, 320x568 and 844x390: centered, and choosing viola is saved and closes the card. Not tried on a real phone.
+**Open / watch out:** The microphone question now comes with no warning right after the choice.
+
+## 2026-12-26 · aaronma02 · a71f49b
+**Changed:** (1) One top bar, the same on both tabs; the Terzo name and the "A4 · tuning" line are gone, and messages show over the graphs. (2) The interval panel has an "Interval analysis" switch in Settings (on by default), and the note keys are hidden until the keys button in the bar opens them. (3) Themes: six light presets plus "Invert colors"; Night, Forest and OLED are gone, and saved ones become Riso, Mint and Lemon inverted. (4) Metronome: a Sound button on the main screen, sounds as buttons that play when tapped, and a pitch slider for all of them. All sounds but the voice count were rebuilt, lower and more distinct. (5) First open asks only violin, viola or cello. The tutorials open only from Settings, one for the tuner and one for the metronome. (6) No explanation lines under the titles in Settings. (7) The `terzo.html` demo plays at A 441, like the app.
+**Why:** Feedback from aaronma02's testers: crowded, graphs too small, the bar jumped between tabs, sounds too high and alike, tutorial too long.
+**Tested:** Headless Chrome at 14 sizes from 320x568 to 1440x900: the bar stays put on both tabs and while recording, nothing overlaps or sticks out. First open, both tutorials, saved choices, old dark themes, every sound button and the pitch slider, with no page errors. Sounds were measured, not listened to. Not tried on a real phone or iPad.
+**Open / watch out:** By measurement most sounds are a little quieter than before (about 10% for the woodblock). While the tuner listens, every sound is replaced by the old short click (`tick` in `metronome.js`). The iPhone app (build 2) still has the old version, so `ios/APP_STORE.md` (nine themes, the first-open tour), the screenshots and the pictures on the web pages describe the old look until a new build ships. App Review rejected build 2 on 2026-12-26 for missing information only, not a bug.
+
 ## 2026-12-27 · mjayl0508 · fa4ea30
 **Changed:** `support.html` now looks like `terzo.html`: same header, type, width and grey panels, and always white. In dark mode it used to turn navy and pink. TERZO and "About Terzo" on it now go to `terzo.html` instead of `about.html`. The help text and the message form are the same. Code: `support.html`, a support section at the end of `site/terzo.css`, one line in `README.md`.
 **Why:** mjayl0508 asked for the support page to match the rest of the website.
