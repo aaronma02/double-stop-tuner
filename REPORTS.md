@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-27 · mjayl0508 · fa4ea30
+**Changed:** `support.html` now looks like `terzo.html`: same header, type, width and grey panels, and always white. In dark mode it used to turn navy and pink. TERZO and "About Terzo" on it now go to `terzo.html` instead of `about.html`. The help text and the message form are the same. Code: `support.html`, a support section at the end of `site/terzo.css`, one line in `README.md`.
+**Why:** mjayl0508 asked for the support page to match the rest of the website.
+**Tested:** Headless Chromium at 1280, 820, 390 and 320 wide, in light and dark mode: no sideways scrolling. The form with a stand-in for Google: empty, sent, and no connection (the text is kept). `terzo.html` measures exactly the same as before at 390 and 1000 wide. Not tested on a phone, and no real message was sent.
+**Open / watch out:** `privacy.html` and `about.html` still have their old look and still change in dark mode. No other page links to `about.html` any more. `support.html` is the App Store support link, so keep its address.
+
 ## 2026-12-26 · aaronma02 · 50bf7f3
 **Changed:** `terzo.html`: the tuner and the note keys now have a black "Try it" bar across the top that says what to do (`.try` in `site/terzo.css`). "Hear both notes" moved into that bar. The tuner's slider is a larger red handle with arrows, right above the graph line it moves, and it slides by itself for a few seconds when it comes into view until someone uses it (not with reduced motion). The two notes stop when the tuner is scrolled out of view. `ios/APP_STORE.md` now has the keywords, description opening and promotional text that aaronma02 entered on App Store Connect.
 **Why:** aaronma02 found that someone scrolling past could not tell the tuner was playable; it looked like another screenshot.
