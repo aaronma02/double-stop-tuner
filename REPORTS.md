@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · aaronma02 · 3641f7a
+**Changed:** The note keys always show at the bottom of the tuner; the keys button in the top bar and its saved setting are gone. While recording, the time shows in the empty part of the bar, left of 1/2. This replaces what the entries below say about hiding the keys.
+**Why:** aaronma02 asked for it.
+**Tested:** Headless Chrome at 14 sizes: nothing in the bar moves while recording, and nothing overlaps or sticks out. Sustain, both tutorials and saved choices, with no page errors. Not tried on a real phone.
+**Open / watch out:** Nothing new.
+
 ## 2026-12-26 · aaronma02 · bf1c885
 **Changed:** The tuner now opens with the note keys showing and interval analysis off. The keys button still hides the keys. On a phone held sideways, the flat/sharp arrow is smaller and its row is always tall enough, and the numbers are smaller on narrow phones. Code: `S.ival`, `S.keys` and the short landscape rules in `index.html`.
 **Why:** aaronma02 asked for the new starting settings. With the interval panel off, the sideways arrow covered part of the Metronome tab.
