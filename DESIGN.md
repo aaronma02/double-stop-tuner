@@ -128,7 +128,7 @@ One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runt
 ## Layout
 
 - **Top bar (the masthead):** one 56px row, the same height with every key in the same place on both tools: tuner and metronome tabs, then the tuner's play key, 1/2 and note keys (or the metronome's Stage mode), then settings and record at the right end. Under 700px the words become icons. There is no wordmark; a message appears over the graphs only when there is one.
-- **What gives way to the graphs:** the interval panel can be turned off in Settings, and the pad is closed until its key in the bar opens it. The graphs take the room.
+- **What gives way to the graphs:** the interval panel is off until it is turned on in Settings, and the pad's key in the bar hides the pad. The graphs take the room.
 - **Phone portrait:** stacked rows of masthead, two readouts side by side, two graphs (these take all the spare height), interval panel, then the pad (6×2 keys plus a row with octave and Sustain).
 - **900px and wider:** columns of 1fr 1fr 420px. The readouts span the first two columns, with the interval panel beside them. The graphs run full width, and the pad sits in one row of 12 keys plus a 400px row for octave and Sustain.
 - **Short landscape (height ≤ 560px):** readouts and graphs on the left; interval panel and pad stacked in a right column of 40% width, at least 280px.

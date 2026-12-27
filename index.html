@@ -166,7 +166,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .heads{grid-column:1;grid-row:2}
  .head{padding:6px 14px 2px;flex-direction:row;align-items:flex-end;gap:12px}
  .nn{font-size:62px}.nums{margin:0 0 4px;gap:5px;flex-direction:column;align-self:flex-end}.nums b{font-size:16px}.nums span{font-size:11px}
- .app:not(.single) .nums .ar{left:0;bottom:calc(100% + 2px)}
+ /* the arrow stands over the numbers; the row is always tall enough for it, with or without the interval panel */
+ .app:not(.single) .head{min-height:84px}.app:not(.single) .nums{position:relative}.app:not(.single) .nums .ar{left:0;right:auto;top:auto;bottom:calc(100% + 2px);font-size:32px}
  .graphs{grid-column:1;grid-row:3;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
  .ival{grid-column:2;grid-row:2;margin:8px 12px 0 0;padding:8px 12px;column-gap:8px}.ival .k{letter-spacing:0}
  #iName{font-size:18px}
@@ -205,6 +206,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (min-width:900px){.single .heads,.noana .heads{grid-column:1/-1}}
 @media (max-height:560px) and (min-width:500px){.single .heads,.noana .heads{grid-column:1}.single .pad,.single .rbar,.noana .pad,.noana .rbar{grid-row:2/4}
  .nopad:not(.replay) .graphs{grid-column:1/-1}.nopad.single:not(.replay) .heads,.nopad.noana:not(.replay) .heads{grid-column:1/-1}}
+@media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .head{padding:6px 10px 2px;gap:6px}.app .nn{font-size:46px}.app .nums{flex:none}.app .nums b{font-size:14px}.app .nums span{font-size:10px}}
+@media (max-height:560px) and (min-width:500px) and (max-width:599px){.app{grid-template-columns:minmax(0,1fr) 240px}.gw .ax{left:4px;right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}}
 /* the metronome from the tuner tab: play or stop, with its tempo; it blinks on each beat */
 .qmet{height:44px;padding:0 10px;border:var(--rule);display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
 .qmet svg{width:18px;height:18px;flex:none}
@@ -751,7 +754,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <div class="row stk"><div><div class="lbl">Layout · two notes</div></div>
   <div class="seg wseg" role="group" aria-label="Layout for two notes" id="lay2"><button data-v="graph">Graphs</button><button data-v="overlay">Overlay</button><button data-v="needle">Needles</button><button data-v="slider">Sliders</button></div></div>
  <div class="row"><div><div class="lbl">Interval analysis</div></div>
-  <button class="sw" id="anaSw" role="switch" aria-checked="true" aria-label="Interval analysis"></button></div>
+  <button class="sw" id="anaSw" role="switch" aria-checked="false" aria-label="Interval analysis"></button></div>
  <div class="row"><div><div class="lbl">Recording</div></div>
   <div class="seg rlseg" role="group" aria-label="Recording length" id="rlen"><button data-v="10" aria-pressed="false">10 s</button><button data-v="20" aria-pressed="true">20 s</button><button data-v="30" aria-pressed="false">30 s</button></div></div>
  <div class="row"><div><div class="lbl">Theme</div></div>
@@ -1037,9 +1040,9 @@ const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
 /* tun1 and tun: the tuning for one note and for two, each kept separately */
-const S={aref:441,oct:4,tun1:'eq',tun:'pyth',inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph',ana:true,pad:false};
+const S={aref:441,oct:4,tun1:'eq',tun:'pyth',inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph',ival:false,keys:true};/* ival and keys were saved as ana and pad for a few hours, with the opposite starting values: those are ignored */
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun1:S.tun1,tun:S.tun,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2,ana:S.ana,pad:S.pad}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun1:S.tun1,tun:S.tun,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2,ival:S.ival,keys:S.keys}))}catch(e){}};
 const etF=m=>S.aref*2**((m-69)/12);
 const toMidi=f=>69+12*Math.log2(f/S.aref);
 
@@ -1531,9 +1534,9 @@ function showLay(){
 $('tol').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tol=+b.dataset.v;save();showLay();render()};
 for(const k in LAYS)$(k).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.dataset.v;save();showLay();render()};
 /* the interval panel (in Settings) and the note keys (a button in the bar) make room for the graphs when they are off */
-function showParts(){const a=document.querySelector('.app').classList;a.toggle('noana',!S.ana);a.toggle('nopad',!S.pad);$('anaSw').setAttribute('aria-checked',!!S.ana);$('padB').setAttribute('aria-pressed',!!S.pad)}
-$('anaSw').onclick=()=>{S.ana=!S.ana;save();showParts()};
-$('padB').onclick=()=>{S.pad=!S.pad;save();showParts()};
+function showParts(){const a=document.querySelector('.app').classList;a.toggle('noana',!S.ival);a.toggle('nopad',!S.keys);$('anaSw').setAttribute('aria-checked',!!S.ival);$('padB').setAttribute('aria-pressed',!!S.keys)}
+$('anaSw').onclick=()=>{S.ival=!S.ival;save();showParts()};
+$('padB').onclick=()=>{S.keys=!S.keys;save();showParts()};
 showParts();
 const showRl=()=>{if(![10,20,30].includes(S.recLen))S.recLen=20;$('rlen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.recLen))};
 $('rlen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.recLen=+b.dataset.v;save();showRl()};
@@ -1629,7 +1632,7 @@ const TOURS={
   {q:'.mode',h:'One note or two',p:'Choose 1 for single notes, or 2 for double stops.'},
   {q:'.graphs',h:'Follow the center line',p:'The center line is in tune. Left of it is flat, right is sharp. The newest sound is at the top.'},
   {q:'#ival',h:'Check the interval',p:'Play two notes to see which interval they make and how far it is from pure. You can turn this off in Settings.'},
-  {q:'#padB',h:'Hear a note',p:'This shows the note keys. Tap one to hear it, or turn on Sustain to keep it going while you tune.'},
+  {q:'#padB',h:'Hear a note',p:'This button shows or hides the note keys. Tap a key to hear it, or turn on Sustain to keep it going while you tune.'},
   {q:'#rec',h:'Record yourself',p:'Record a few seconds, then play it back with the graphs.'}],
  metro:[
   {q:'#mVis',h:'The beat',p:'Each column is a beat. Tap one to make it louder, softer or silent.'},
