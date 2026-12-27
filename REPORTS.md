@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · aaronma02 · a71f49b
+**Changed:** (1) One top bar, the same on both tabs; the Terzo name and the "A4 · tuning" line are gone, and messages show over the graphs. (2) The interval panel has an "Interval analysis" switch in Settings (on by default), and the note keys are hidden until the keys button in the bar opens them. (3) Themes: six light presets plus "Invert colors"; Night, Forest and OLED are gone, and saved ones become Riso, Mint and Lemon inverted. (4) Metronome: a Sound button on the main screen, sounds as buttons that play when tapped, and a pitch slider for all of them. All sounds but the voice count were rebuilt, lower and more distinct. (5) First open asks only violin, viola or cello. The tutorials open only from Settings, one for the tuner and one for the metronome. (6) No explanation lines under the titles in Settings. (7) The `terzo.html` demo plays at A 441, like the app.
+**Why:** Feedback from aaronma02's testers: crowded, graphs too small, the bar jumped between tabs, sounds too high and alike, tutorial too long.
+**Tested:** Headless Chrome at 14 sizes from 320x568 to 1440x900: the bar stays put on both tabs and while recording, nothing overlaps or sticks out. First open, both tutorials, saved choices, old dark themes, every sound button and the pitch slider, with no page errors. Sounds were measured, not listened to. Not tried on a real phone or iPad.
+**Open / watch out:** By measurement most sounds are a little quieter than before (about 10% for the woodblock). While the tuner listens, every sound is replaced by the old short click (`tick` in `metronome.js`). The iPhone app (build 2) still has the old version, so `ios/APP_STORE.md` (nine themes, the first-open tour), the screenshots and the pictures on the web pages describe the old look until a new build ships. App Review rejected build 2 on 2026-12-26 for missing information only, not a bug.
+
 ## 2026-12-27 · mjayl0508 · fa4ea30
 **Changed:** `support.html` now looks like `terzo.html`: same header, type, width and grey panels, and always white. In dark mode it used to turn navy and pink. TERZO and "About Terzo" on it now go to `terzo.html` instead of `about.html`. The help text and the message form are the same. Code: `support.html`, a support section at the end of `site/terzo.css`, one line in `README.md`.
 **Why:** mjayl0508 asked for the support page to match the rest of the website.
