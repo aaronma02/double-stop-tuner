@@ -21,7 +21,7 @@ const mixDef=(snd,v)=>({v,p:0,m:false,s:false,snd});
 const DEF={
  bpm:100,num:4,den:4,groups:null,acc:null,
  sub:1,subIn:1,swing:50,feel:[],
- snd:'wood',count:'bar',master:1,
+ snd:'wood',pitch:0,count:'bar',master:1,
  mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('cow',.85),p2:mixDef('clave',.85),p3:mixDef('marimba',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
@@ -49,7 +49,7 @@ const M=structuredClone(DEF);
  for(const[c,v]of[['down',.9],['beat',.75],['sub',.5],['p1',.7],['p2',.7],['p3',.7]])if(M.mix[c].v===v)M.mix[c].v=DEF.mix[c].v;
  /* settings saved before tempos were whole numbers */
  const whole=(o,k)=>{if(isFinite(+o[k]))o[k]=Math.round(+o[k])};
- whole(M,'bpm');whole(M,'swing')})();
+ whole(M,'bpm');whole(M,'swing');M.pitch=clamp(Math.round(+M.pitch)||0,-12,12)})();
 let saveT=0;
 const saveNow=()=>{clearTimeout(saveT);saveT=0;try{localStorage.setItem('tritone-metro',JSON.stringify(M))}catch(e){}};
 const save=()=>{clearTimeout(saveT);saveT=setTimeout(saveNow,250)};
@@ -96,50 +96,57 @@ const user=new Map();         /* id -> {name, buf} */
 const SOUNDS=[['wood','Woodblock'],['clave','Claves'],['rim','Rimshot'],['cow','Cowbell'],['beep','Sine beep'],['drum','Drum machine'],['marimba','Marimba'],['brush','Brushed snare'],['voice','Voice count']];
 const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.get(id)||{}).name||'Sample'])[1];
 
-/* each synthetic sound, drawn in three pitches: 0 high (downbeat), 1 middle (beats), 2 low (subdivisions) */
+/* each synthetic sound, drawn in three pitches: 0 high (downbeat), 1 middle (beats), 2 low (subdivisions).
+   Each is built like the real thing, so they are told apart by their body and length and not only by pitch.
+   'tick' is not on the list: it is the short, sharp click played while the tuner listens (see play) */
 function synth(oc,id,v){
  const t=0,out=oc.createGain();out.connect(oc.destination);
- const env=(node,a,d,peak=1,hold=0)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(1e-4,t+a+hold+d);node.connect(g);g.connect(out);return g};
- const osc=(type,f)=>{const o=oc.createOscillator();o.type=type;o.frequency.value=f;o.start(t);o.stop(t+.6);return o};
+ const filt=(node,type,f,q=.7)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b};
+ /* up in a, held, then down 60 dB in d */
+ const env=(node,peak,a,hold,d)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(peak*1e-3,t+a+hold+d);g.gain.linearRampToValueAtTime(0,t+a+hold+d+.01);node.connect(g);g.connect(out)};
+ const osc=(f,type='sine')=>{const o=oc.createOscillator();o.type=type;o.frequency.value=f;o.start(t);return o};
  const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.6,oc.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
- const filt=(node,type,f,q=1)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b};
- const m=[1.2,1,.8][v];
  /* noise may be clipped flat: that makes it louder and it only becomes other noise. A tone never may: that adds overtones */
  const flat=node=>{const g=oc.createGain(),c=oc.createWaveShaper();g.gain.value=8;c.curve=new Float32Array([-1,0,1]);node.connect(g);g.connect(c);return c};
- /* one plain tone with a crack at the front: a few ms of wide noise, clipped flat. The ear judges loudness by how
-    wide a sound is, so the crack makes it sound about twice as loud at the same peak. It has no pitch of its own, and
-    there is no second tone, which was heard as a ringing overtone */
- const ping=(f,hold,d,k,h)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1-k,t+.001);g.gain.setValueAtTime(1-k,t+h);g.gain.linearRampToValueAtTime(1,t+h+.012);
-   g.gain.setValueAtTime(1,t+hold);g.gain.exponentialRampToValueAtTime(1e-4,t+hold+d);osc('sine',f).connect(g);g.connect(out);
-  const n=oc.createGain();n.gain.setValueAtTime(k,t);n.gain.setValueAtTime(k,t+h);n.gain.exponentialRampToValueAtTime(1e-4,t+h+.03);
-  flat(filt(filt(noise(),'highpass',1500,.7),'lowpass',10000,.7)).connect(n);n.connect(out)};
+ const drop=(f0,f1,s)=>{const o=osc(f0);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+s);return o};
  switch(id){
-  case'wood':ping([2600,2000,1600][v],.05,.08,.85,.018);break;
-  case'clave':ping([3500,2900,2400][v],.05,.08,.8,.014);break;
-  case'rim':ping([2040,1700,1360][v],.028,.05,.9,.012);break;
-  case'cow':{const f=[1270,1060,880][v];ping(f,.09,.16,.8,.01);env(osc('sine',f/1.44),.001,.16,.15,.05);break}/* a real cowbell has two tones; the second stays faint */
-  case'beep':ping([2637,1976,1319][v],.1,.02,.7,.01);break;
+  case'tick':{const f=[2600,2000,1600][v];env(osc(f),.15,.001,.017,.004);env(osc(f),.9,.03,.02,.06);env(flat(filt(filt(noise(),'highpass',1500),'lowpass',10000)),.85,.0003,.018,.025);break}
+  /* hollow and dry: a knock that settles onto its pitch */
+  case'wood':{const f=[1050,820,650][v];env(drop(f*1.35,f,.012),1,.0008,.04,.13);env(osc(f*2.6),.45,.0008,.014,.05);env(flat(filt(noise(),'bandpass',f*3,.5)),.7,.0003,.01,.022);break}
+  /* two hard sticks: one clear ringing note */
+  case'clave':{const f=[2450,2050,1720][v];env(osc(f),1,.0006,.045,.2);env(flat(filt(noise(),'bandpass',5000,.5)),.55,.0003,.006,.014);break}
+  /* a dry crack with a little shell under it */
+  case'rim':{env(flat(filt(filt(noise(),'highpass',[2200,1700,1300][v]),'lowpass',7500)),.9,.0003,.014,.05);env(drop([900,720,580][v],[520,420,340][v],.02),.7,.0005,.01,.05);break}
+  /* two clashing metal tones, as in the classic drum machine */
+  case'cow':{const f=[880,740,620][v],g=oc.createGain();g.gain.value=.5;osc(f,'square').connect(g);osc(f*.675,'square').connect(g);const m=filt(filt(g,'bandpass',f*1.25,1.1),'lowpass',f*4.5);env(m,1,.0008,.03,.06);env(m,.8,.0008,.06,.32);break}
+  case'beep':env(osc([1319,988,740][v]),1,.002,.09,.02);break;
+  /* kick, snare, hi-hat */
   case'drum':{
-   if(v===0){const o=osc('sine',160);o.frequency.setValueAtTime(900,t);o.frequency.exponentialRampToValueAtTime(140,t+.035);o.frequency.exponentialRampToValueAtTime(50,t+.13);env(o,.001,.25,.45,.05);env(flat(filt(noise(),'highpass',1200)),.0005,.03,.55,.02)}/* a phone speaker plays nothing as low as a drum: the knock at the front carries it */
-   else if(v===1){env(flat(filt(noise(),'highpass',1500)),.0008,.1,.8,.06);env(osc('sine',190),.0008,.08,.18)}
-   else env(flat(filt(noise(),'highpass',6000)),.0005,.03,1,.03);break}
-  case'marimba':ping([2093,1568,1046.5][v],.12,.3,.75,.012);break;
-  case'brush':{env(flat(filt(noise(),'bandpass',[4200,3400,2600][v],.7)),.012,.12,1,.08);break}
+   if(v===0){env(drop(420,58,.07),1,.0008,.05,.26);env(filt(noise(),'bandpass',1800),.35,.0003,0,.012)}/* a phone speaker plays nothing as low as a drum: the sweep down from 420 carries it */
+   else if(v===1){env(flat(filt(filt(noise(),'highpass',900),'lowpass',8000)),.6,.0006,.02,.16);env(drop(330,190,.03),.7,.0006,.01,.1)}
+   else env(flat(filt(noise(),'highpass',7000)),.8,.0004,.004,.05);break}
+  /* a wooden bar over a pipe: a round low note, its second octave gone almost at once, and the thud of the mallet */
+  case'marimba':{const f=[784,523.25,392][v];env(osc(f),1,.0015,.03,.62);env(osc(f*4),.42,.0008,.006,.11);env(osc(f*9.9),.16,.0005,.002,.03);env(flat(filt(noise(),'bandpass',1100,.5)),.45,.0005,.006,.02);break}
+  /* a soft swish that swells instead of striking */
+  case'brush':env(filt(filt(noise(),'bandpass',[5200,4000,3000][v],.6),'highpass',1200),1,.028,.03,.17);break;
  }
 }
 /* a click has to carry over a violin from a phone speaker. Its peak is already at the top, so raise the quieter part
-   after it. The gain follows the loudness slowly (over 25 ms), never the wave itself: bending the wave is louder still,
-   but it puts overtones on every tone, and players heard them at once. */
-function lift(b){
+   after it by pow. The gain follows the loudness slowly (over 25 ms), never the wave itself: bending the wave is louder
+   still, but it puts overtones on every tone, and players heard them at once. Too much of it flattens every sound into
+   the same block, so each sound gets only as much as it can take (LIFT) */
+function lift(b,pow=.7){
  norm(b,1);const d=b.getChannelData(0),n=d.length,w=Math.round(b.sampleRate*.0125),top=new Float32Array(n),q=[];
- for(let i=0,j=0;i<n;i++){for(;j<n&&j<=i+w;j++){const a=Math.abs(d[j]);while(q.length&&Math.abs(d[q[q.length-1]])<=a)q.pop();q.push(j)}while(q[0]<i-w)q.shift();top[i]=Math.min(4,Math.max(Math.abs(d[q[0]]),1e-4)**-.7)}
+ for(let i=0,j=0;i<n;i++){for(;j<n&&j<=i+w;j++){const a=Math.abs(d[j]);while(q.length&&Math.abs(d[q[q.length-1]])<=a)q.pop();q.push(j)}while(q[0]<i-w)q.shift();top[i]=Math.min(4,Math.max(Math.abs(d[q[0]]),1e-4)**-pow)}
  let sum=0,c=0;const g=new Float32Array(n);for(let i=-w;i<n;i++){if(i+w<n){sum+=top[i+w];c++}if(i-w-1>=0){sum-=top[i-w-1];c--}if(i>=0)g[i]=sum/c}
  for(let i=0;i<n;i++)d[i]*=g[i];return norm(b)}
-function norm(b,peak=.98){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
-const TONE=['wood','clave','rim','cow','beep','marimba'];/* already held at full level by ping */
+/* PEAK is also where the limiter in setupAudio starts to round, so one sound alone is never bent */
+const PEAK=.9;
+function norm(b,peak=PEAK){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
+const LIFT={tick:0,beep:0,wood:.6,clave:.5,rim:.55,cow:.55,drum:.6,marimba:.5,brush:.5};
 async function render(id){
  const sr=ctx.sampleRate,out=[];
- for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.5),sr);synth(oc,id,v);const b=await oc.startRendering();out.push(TONE.includes(id)?norm(b):lift(b))}
+ for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.75),sr);synth(oc,id,v);const b=await oc.startRendering();out.push(LIFT[id]?lift(b,LIFT[id]):norm(b))}
  bufs[id]=out}
 const b64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
 const decode=ab=>new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
@@ -148,7 +155,7 @@ function setupAudio(){
  ctx=window.TritoneAudio.ctx();
  master=ctx.createGain();
  /* clicks that land together add up past full scale: round them off instead of letting them crackle */
- const lim=ctx.createWaveShaper(),cv=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);cv[i]=a<.8?x:Math.sign(x)*(.8+.2*Math.tanh((a-.8)/.2))}
+ const lim=ctx.createWaveShaper(),cv=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);cv[i]=a<=PEAK?x:Math.sign(x)*(PEAK+(1-PEAK)*Math.tanh((a-PEAK)/(1-PEAK)))}
  const pre=ctx.createGain();pre.gain.value=.25*Math.SQRT2;/* the panners take 3 dB off a centred sound */lim.curve=cv;master.connect(pre);pre.connect(lim);lim.connect(ctx.destination);
  for(const c of CH){const g=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null;
   if(pn){g.connect(pn);pn.connect(master)}else g.connect(master);chans[c]={g,pn}}
@@ -159,7 +166,7 @@ function setupAudio(){
   if(!window.TritoneMic.moving())return stop(cut);
   c0.resume().catch(()=>{});setTimeout(()=>{if(ctx===c0&&T&&c0.state!=='running')stop(cut)},2000)});
  ready=(async()=>{
-  await Promise.all(SOUNDS.filter(s=>s[0]!=='voice').map(s=>render(s[0])));
+  await Promise.all(['tick',...SOUNDS.map(s=>s[0]).filter(i=>i!=='voice')].map(render));
   const V=window.TRITONE_VOICE||{};
   await Promise.all(Object.keys(V).map(async w=>{try{voice[w]=lift(await decode(b64(V[w])))}catch(e){}}));
   await loadUser();
@@ -175,7 +182,7 @@ const sndOf=c=>{const s=M.mix[c].snd;return s==='pack'?M.snd:s};
 function bufFor(c,v,word){
  const s=sndOf(c);
  if(s==='voice')return(word&&voice[word])||bufs.beep[v];
- if(user.has(s))return user.get(s).buf;
+ if(user.has(s))return user.get(s).buf||bufs.wood[v];
  return(bufs[s]||bufs.wood)[v]}
 
 /* ---------- user samples (IndexedDB) ---------- */
@@ -191,6 +198,10 @@ function prep(b){
  for(let c=0;c<b.numberOfChannels;c++){const cd=b.getChannelData(c);for(let i=0;i<n;i++)od[i]+=cd[s+i]/b.numberOfChannels}
  const fl=Math.min(n,Math.round(b.sampleRate*.03));for(let i=0;i<fl;i++)od[n-1-i]*=i/fl;
  return lift(o)}
+/* the names of your own sounds are needed at once, or a saved choice would look unknown; the audio itself can wait */
+let named=false;
+async function loadNames(){try{for(const x of await req((await store('readonly')).getAll()))if(!user.has(x.id))user.set(x.id,{name:x.name})}catch(e){}
+ named=true;buildSoundSelects();renderUserList();refresh()}
 async function loadUser(){try{const all=await req((await store('readonly')).getAll());
  for(const r of all){try{user.set(r.id,{name:r.name,buf:prep(await decode(r.data.slice(0)))})}catch(e){}}}catch(e){}}
 async function importFile(f){
@@ -309,12 +320,12 @@ function schedulePulse(){
 function play(ch,v,t,gain,word){
  if(ch&&!M.sound)return;/* silent on purpose: flash or vibrate only */
  /* ch null: calibration clicks, which skip the mixer so a muted channel cannot hide them */
- /* while the tuner listens, every sound is cut to a short tap: a ringing one would be read as a note,
-    and the longer it is the more it moves the cents. The crack at the front keeps it loud */
+ /* while the tuner listens, every sound becomes the same short tick: a ringing one would be read as a note,
+    and the longer it is the more it moves the cents. The noise at its front keeps it loud */
  const tap=ch&&window.TritoneMic.live();
- const b=tap&&sndOf(ch)==='voice'?bufs.wood[v]:ch?bufFor(ch,v,word):bufs.wood[v];if(!b)return;
+ const b=ch&&!tap?bufFor(ch,v,word):bufs.tick[v];if(!b)return;
  const s=ctx.createBufferSource();s.buffer=b;
- const pt=ch&&!word&&M.mix[ch]?M.mix[ch].pitch||0:0;if(pt)s.playbackRate.value=2**(pt/12);
+ /* the spoken count keeps its own voice */const pt=ch&&!tap&&sndOf(ch)!=='voice'?M.pitch+(M.mix[ch].pitch||0):0;if(pt)s.playbackRate.value=2**(pt/12);
  const g=ctx.createGain();g.gain.value=gain;if(tap){const a=Math.max(t,ctx.currentTime);g.gain.setValueAtTime(gain,a+.018);g.gain.linearRampToValueAtTime(0,a+.028)}s.connect(g);g.connect(ch?chans[ch].g:master);
  s.start(Math.max(t,ctx.currentTime));srcs.add(s);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word});s.onended=()=>{srcs.delete(s);g.disconnect()}}
 
@@ -436,9 +447,10 @@ root.innerHTML=`
   <button class="mon" id="mOn" data-open="settings" hidden></button>
  </section>
 
- <div class="mquick" role="group" aria-label="Rhythm">
+ <div class="mquick" role="group" aria-label="Rhythm and sound">
   <button class="mq" data-open="meter"><span class="mk">Meter</span><b id="qMeter"></b></button>
-  <button class="mq" data-open="rhythm"><span class="mk">Subdivision / Polyrhythm</span><b id="qSub"></b></button>
+  <button class="mq" data-open="rhythm"><span class="mk">Subdivision<span class="mqx"> / Polyrhythm</span></span><b id="qSub"></b></button>
+  <button class="mq" data-open="sound"><span class="mk">Sound</span><b id="qSnd"></b></button>
  </div>
 
  <div class="mtrans">
@@ -471,12 +483,13 @@ ${layer('rhythm','Subdivision / Polyrhythm','msheet',`
   ${fold('Micro-timing','push or lay back, ms',`<div class="mfeel" id="mFeel"></div>`)}
  </div>
  ${group('Polyrhythm',`<div id="mPolyEd"></div>`,'rPoly')}`)}
-${layer('sound','Sound & mixer','drop',`
- ${group('Kit',`<div class="mline"><span class="mk">Main sound</span><select class="sel" id="mSnd" aria-label="Main sound"></select></div>
-  <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
-`)}
- ${group('Mixer',`<div id="mMix"></div><p class="mnote" id="mMixNote"></p>`)}
- ${group('Your sounds',`<label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label><ul class="muser" id="mUser"></ul>`)}`)}
+${layer('sound','Sound','msheet',`
+ <div class="msnds" id="mSnds" role="group" aria-label="Main sound"></div>
+ <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
+ <div id="mPitRow">${slider('mPit','Pitch',-12,12,1)}<span class="mticks"><i>Lower</i><i>Higher</i></span></div>
+ ${slider('mMaster','Volume',0,1,0.01)}
+ ${fold('Mixer','level and sound of each part',`<div id="mMix"></div><p class="mnote" id="mMixNote"></p>`,'fMix')}
+ ${fold('Your sounds','import your own',`<label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label><ul class="muser" id="mUser"></ul>`)}`)}
 ${layer('settings','Metronome settings','drop',`
  ${group('General',`<div class="mmodes" id="mModes" role="group" aria-label="How the beat reaches you">${[['bSound','speaker','Sound'],['bScreen','screen','Flash'],['bLight','bolt','Light'],['bVib','vibrate','Vibrate']].map(([id,i,n])=>`<button id="${id}">${ico(i)}<span>${n}</span></button>`).join('')}</div>
   <p class="mnote" id="sigN" role="status"></p>
@@ -485,13 +498,11 @@ ${layer('settings','Metronome settings','drop',`
    <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p></div>
   <div class="msub" id="hOpts">${slider('hAmt','Vibration length',0.3,2,0.1)}
    <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>`)}
- ${group('Sound',`${slider('mMaster','Volume',0,1,0.01)}
-  ${go('sound','Sounds & mixer','oSnd')}`)}
+ ${group('Sound',go('sound','Sound, pitch, volume','oSnd'))}
  ${group('Beat display',`<div class="mline"><span class="mk">Beats</span>${seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style')}</div>
   <div class="mline"><span class="mk">Long bar</span>${seg('mBarS',[['flash','Flash'],['pend','Pendulum']],M.bar,'Long bar style')}</div>
   <label class="mchk"><input type="checkbox" id="mBarC"><span>Different colors for accents</span></label>`)}
  ${fold('Timing','Bluetooth delay',`${slider('mLat','Output delay',-200,200,1)}
-  <p class="mnote">For Bluetooth: line the display up with what you hear.</p>
   <div class="mbtns"><button class="mbtn ghost" id="mCalT">Tap to calibrate</button><button class="mbtn ghost" id="mCalM">Measure mic</button></div>
   <span class="mk" id="calN"></span>
   <button class="mtap" id="mCalPad" hidden>Tap with the click<span>or press Space</span></button>
@@ -500,7 +511,7 @@ ${layer('settings','Metronome settings','drop',`
  ${fold('Keys, pedals & MIDI','<span id="kSum"></span>',`
   <div class="mkeys" id="mKeys"></div>
   <label class="mchk"><input type="checkbox" id="midiOn"><span>Listen to MIDI controllers <span class="mk" id="midiN"></span></span></label>`,'fKeys')}
- <div class="row"><div><div class="lbl">Tutorial</div><div class="sub">How the metronome works</div></div><button class="tbtn" id="mTour">Show</button></div>`)}
+ <div class="row"><div><div class="lbl">Tutorial</div></div><button class="tbtn" id="mTour">Show</button></div>`)}
 
 <div class="mflash" id="mFlash" aria-hidden="true"></div>
 <section class="mstage" id="mStage" role="dialog" aria-modal="true" aria-label="Stage mode" hidden>
@@ -531,7 +542,7 @@ function openLayer(n,go){
  el.hidden=false;$('mScrim').hidden=false;
  requestAnimationFrame(()=>{el.classList.add('open');$('mScrim').classList.add('open')});
  const tgt=go&&$(go);
- if(tgt){tgt.scrollIntoView({block:'start'});}
+ if(tgt){if(tgt.matches('details'))tgt.open=true;tgt.scrollIntoView({block:'start'});}
  (el.querySelector('[data-close]')).focus({preventScroll:!!tgt});
 }
 function closeLayer(quick){
@@ -614,7 +625,7 @@ $('mTapT').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.pre
 $('sgTap').addEventListener('pointerdown',e=>{e.preventDefault();tapTempo(e.timeStamp)});
 
 /* ---------- beat display ---------- */
-$('mTour').onclick=()=>{closeLayer(true);window.TritoneTour()};
+$('mTour').onclick=()=>{closeLayer(true);window.TritoneTour('metro')};
 segBind('mView',v=>{M.view=v;save();showView()});
 function showView(){const v=M.view;$('mVis').dataset.view=v;$('vBars').hidden=v!=='bars';$('vRing').style.display=v==='ring'?'':'none';$('vPend').hidden=v!=='pend';segSet('mView',v);
  root.classList.toggle('bcol',M.barCol);$('mBarC').checked=M.barCol;segSet('mBarS',M.bar);
@@ -691,7 +702,7 @@ function buildPolyEd(){
   <div class="mpo"><div class="stp2"><button data-k="dn" aria-label="Fewer hits for voice ${i+2}">${MINUS}</button><input type="number" min="1" max="16" value="${v.n}" data-k="n" aria-label="Hits per bar for voice ${i+2}"><button data-k="up" aria-label="More hits for voice ${i+2}">${PLUS}</button></div>
   <span class="mk">per bar</span>${seg('pP'+i,[[0,'High'],[1,'Mid'],[2,'Low']],v.pitch,'Pitch of voice '+(i+2))}<label class="mps"><span class="mk">Sound</span><select class="sel" data-k="snd" aria-label="Sound of voice ${i+2}"></select></label></div></div>`).join('');polySnds();
  M.poly.forEach((v,i)=>segBind('pP'+i,x=>{v.pitch=+x;save()}))}
-const polySnds=()=>$('mPolyEd').querySelectorAll('select').forEach((sl,i)=>{sl.innerHTML=soundOptions(false);sl.value=M.mix['p'+(i+1)].snd});/* the same choice as in Sounds & mixer */
+const polySnds=()=>$('mPolyEd').querySelectorAll('select').forEach((sl,i)=>{sl.innerHTML=soundOptions(false);sl.value=M.mix['p'+(i+1)].snd});/* the same choice as in the mixer */
 $('mPolyEd').addEventListener('change',e=>{const r=e.target.closest('.mpoly');if(!r)return;const v=M.poly[+r.dataset.i];
  if(e.target.dataset.k==='on'){v.on=e.target.checked;r.classList.toggle('on',v.on)}if(e.target.dataset.k==='n'){v.n=clamp(Math.round(+e.target.value)||v.n,1,16);e.target.value=v.n}if(e.target.dataset.k==='snd')M.mix['p'+(+r.dataset.i+1)].snd=e.target.value;save();refresh();buildCells();buildMix()});
 $('mPolyEd').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const r=b.closest('.mpoly'),v=M.poly[+r.dataset.i];
@@ -702,7 +713,8 @@ function soundOptions(withPack){
  return(withPack?'<option value="pack">Main sound</option>':'')+SOUNDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+
   [...user].map(([id,u])=>`<option value="${id}">${esc(u.name)}</option>`).join('')}
 function buildSoundSelects(){
- $('mSnd').innerHTML=soundOptions(false);$('mSnd').value=M.snd;if($('mSnd').value!==M.snd){M.snd='wood';$('mSnd').value='wood'}
+ const all=[...SOUNDS,...[...user].map(([id,u])=>[id,u.name])];if(named&&!all.some(x=>x[0]===M.snd))M.snd='wood';
+ $('mSnds').innerHTML=all.map(([v,n])=>`<button data-v="${v}" aria-pressed="${v===M.snd}">${esc(n)}</button>`).join('');
  buildMix();polySnds()}
 const panTxt=p=>Math.abs(p)<.03?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
 const pitTxt=p=>(p>0?'+':p<0?'−':'')+Math.abs(p)+' st';
@@ -718,14 +730,21 @@ function buildMix(){
    <label class="mfader"><span class="mrl"><span class="mk">Pan</span><b>${panTxt(x.p)}</b></span><input type="range" min="-1" max="1" step="0.05" value="${x.p}" data-k="p" aria-label="Pan for ${CHN[c]}"></label>
    <label class="mfader"><span class="mrl"><span class="mk">Pitch</span><b>${pitTxt(x.pitch)}</b></span><input type="range" min="-12" max="12" step="1" value="${x.pitch}" data-k="pitch" aria-label="Pitch for ${CHN[c]}, in semitones"></label></div></div>`}).join('');
  $('mMixNote').textContent=vis.length<CH.length?'Polyrhythm voices show here when on.':'';
- $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(sl.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'cow':'pack';sl.value=M.mix[c].snd}})}
+ $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(named&&sl.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'cow':'pack';sl.value=M.mix[c].snd}})}
 $('mMix').addEventListener('input',e=>{const r=e.target.closest('.mxr'),k=e.target.dataset.k;if(!r||!['v','p','pitch'].includes(k))return;const c=r.dataset.c,x=M.mix[c];
  x[k]=+e.target.value;e.target.closest('label').querySelector('b').textContent=k==='v'?Math.round(x.v*100)+'%':k==='p'?panTxt(x.p):pitTxt(x.pitch);r.querySelector('.mxs').textContent=mixSum(c);applyMix();save()});
 $('mMix').addEventListener('change',e=>{const r=e.target.closest('.mxr');if(!r||e.target.dataset.k!=='snd')return;M.mix[r.dataset.c].snd=e.target.value;r.querySelector('.mxs').textContent=mixSum(r.dataset.c);polySnds();save();refresh()});
 $('mMix').addEventListener('click',e=>{
  const n=e.target.closest('.mxn');if(n){const d=$(n.getAttribute('aria-controls')),o=d.hidden;d.hidden=!o;n.setAttribute('aria-expanded',o);return}
  const b=e.target.closest('.mms');if(!b)return;const x=M.mix[b.closest('.mxr').dataset.c];x[b.dataset.k]=!x[b.dataset.k];b.setAttribute('aria-pressed',x[b.dataset.k]);applyMix();save();refresh()});
-$('mSnd').addEventListener('change',e=>{M.snd=e.target.value;save();refresh()});
+/* choosing a sound or a pitch plays it: a downbeat and a beat, unless the metronome is already going */
+let hearN=0;
+async function hear(){const n=++hearN;if(T)return;await setupAudio();if(navigator.audioSession&&!micOn&&!window.TritoneMic.live())try{navigator.audioSession.type='playback'}catch(e){}
+ if(ctx.state!=='running')await ctx.resume().catch(()=>{});if(T||n!==hearN)return;
+ const t=ctx.currentTime+.03;play('down',0,t,1,'1');play('beat',1,t+.4,LV[2],'2')}
+$('mSnds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;M.snd=b.dataset.v;$('mSnds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));save();refresh();hear()});
+sliderBind('mPit',()=>M.pitch,v=>M.pitch=v,v=>v?(v>0?'+':'−')+Math.abs(v)+(Math.abs(v)===1?' semitone':' semitones'):'Normal');
+$('mPit').addEventListener('change',hear);
 segBind('mCount',v=>{M.count=v;save()});
 sliderBind('mMaster',()=>M.master,v=>{M.master=v;applyMix()},v=>Math.round(v*100)+'%');
 $('mFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)});
@@ -859,15 +878,15 @@ function refresh(){
  const on=M.poly.filter(v=>v.on).map(v=>v.n);
  $('qSub').textContent=[k>1&&subName(M.sub)+(M.subIn>1?' ×'+M.subIn:''),on.length&&[...on,M.num].sort((a,b)=>a-b).join(':')].filter(Boolean).join(' · ')||'Off';
  buildFeel();
- $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');
+ $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');$('mPitRow').hidden=['down','beat','sub'].every(c=>sndOf(c)==='voice');
  for(const id in SIG)$(id).setAttribute('aria-pressed',!!SIG[id][0]());
  $('fOpts').hidden=!M.flash.on&&!M.torch;$('fAmt').closest('label').hidden=!M.flash.on;$('hOpts').hidden=!(M.hap.on&&canVib);
  $('hSubs').checked=M.hap.subs;$('mWake').checked=M.wake;$('midiOn').checked=!!midiAcc&&M.midi.on;
  $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;
  /* the main screen names what is on out of sight, so nothing changes the beat unseen; a tap opens the place to change it */
  const swing=k%2===0&&M.swing!==50&&'Swing '+fmt(M.swing)+'%',mute=M.sound&&CH.some(c=>M.mix[c].m||M.mix[c].s)&&'Some sounds muted';
- $('oSnd').textContent=sndName(M.snd);
- $('mOn').textContent=[!M.sound&&'Sound off',mute,swing].filter(Boolean).join(' · ');$('mOn').hidden=!$('mOn').textContent;$('mOn').dataset.open=!M.sound?'settings':mute?'sound':'rhythm';
+ $('oSnd').textContent=$('qSnd').textContent=sndName(M.snd);
+ $('mOn').textContent=[!M.sound&&'Sound off',mute,swing].filter(Boolean).join(' · ');$('mOn').hidden=!$('mOn').textContent;$('mOn').dataset.open=!M.sound?'settings':mute?'sound':'rhythm';$('mOn').dataset.go=mute&&M.sound?'fMix':'';
  showTempo()}
 
 /* ---------- display, timed to what you hear ---------- */
@@ -921,8 +940,6 @@ requestAnimationFrame(frame);
 
 /* ---------- start-up ---------- */
 buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();readGroups();showLat();showView();renderKeys();
-$('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();
-window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){openLayer('settings')},
- /* the tutorial opens and closes Settings at once, without the slide, so it can point at a row */
- tour(on){for(const i of['L-settings','mScrim'])$(i).classList.toggle('now',on);if(!on)return closeLayer(true);if(openL!=='settings')openLayer('settings');for(const i of['L-settings','mScrim'])$(i).classList.add('open')},get micOpen(){return!!micOn},_reset(){if(T)stop('');micStop();micStart.mod=0;ready=null;ctx=null;master=null;chans={}},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
+$('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();loadNames();
+window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){openLayer('settings')},get micOpen(){return!!micOn},_reset(){if(T)stop('');micStop();micStart.mod=0;ready=null;ctx=null;master=null;chans={}},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
 })();

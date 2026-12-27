@@ -33,7 +33,7 @@ Used while playing, so both hands are busy and the screen is read at a distance.
 - The microphone needs a secure page (https or a local file); GitHub Pages hosting works.
 
 ## Brand Commitments
-Name: Terzo ("Terzo — Double Stop Tuner & Metronome" in full; before 2026-12-24 it was Tritone, and code names and storage keys still say so), from Tartini's *terzo suono*, the third tone of a pure double stop. Shown as the wordmark "Terzo." with a full stop.
+Name: Terzo ("Terzo — Double Stop Tuner & Metronome" in full; before 2026-12-24 it was Tritone, and code names and storage keys still say so), from Tartini's *terzo suono*, the third tone of a pure double stop. The app itself does not show the name; the web pages do.
 
 ## Evidence on Hand
 README.md describes the product. No testimonials, user numbers or press exist; do not invent any.

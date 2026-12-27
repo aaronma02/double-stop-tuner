@@ -15,12 +15,6 @@ typography:
     fontWeight: 800
     lineHeight: 0.9
     letterSpacing: "-0.04em"
-  wordmark:
-    fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "23px"
-    fontWeight: 800
-    lineHeight: 1
-    letterSpacing: "0.02em"
   readout:
     fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "16px"
@@ -99,11 +93,11 @@ Key characteristics:
 - Heavy Archivo for anything read at a distance; small, letter-spaced uppercase labels for everything else.
 - 2px midnight rules and square corners in place of shadows and rounding.
 - Each pitch line is overprinted in two inks, slightly out of register.
-- Light by default (Paper white). Players can switch to another preset or mix their own inks in Settings, including dark themes; the metronome's stage mode stays an OLED-black edition whatever the theme.
+- Light by default (Paper white). Players can switch to another preset or mix their own inks in Settings, and Invert colors shows any theme on black; the metronome's stage mode stays an OLED-black edition whatever the theme.
 
 ## Colors
 
-**Themes.** Paper white (white, near-black ink, light grey panels) is the default. Riso, below, is the reference the rules are written in. A theme is six inks: background (paper), text and lines (ink), secondary text (muted ink), panels (the field), note 1 and note 2. Everything else is derived, so any theme keeps the rules below. Text on a field uses whichever of ink or paper reads better on it; the halftone and key tints are note 1 at low alpha; scrims darken on dark backgrounds; trace overprints use multiply on light paper and screen on dark. Presets: Paper white, Riso, Mint, Lemon, Sunset, Lilac, Night, Forest, OLED. The editor warns when text, secondary text or a note ink has too little contrast on the background, or the two notes or the panels and background look alike.
+**Themes.** Paper white (white, near-black ink, light grey panels) is the default. Riso, below, is the reference the rules are written in. A theme is six inks: background (paper), text and lines (ink), secondary text (muted ink), panels (the field), note 1 and note 2. Everything else is derived, so any theme keeps the rules below. Text on a field uses whichever of ink or paper reads better on it; the halftone and key tints are note 1 at low alpha; scrims darken on dark backgrounds; trace overprints use multiply on light paper and screen on dark. Presets: Paper white, Riso, Mint, Lemon, Sunset, Lilac, all light. Invert colors shows any of them, or a custom theme, the other way round: black ground, the paper colour as ink, the same field, and note inks lifted until they read. The editor warns when text, secondary text or a note ink has too little contrast on the background, or the two notes or the panels and background look alike.
 
 
 - **Paper** (#f3efe6) is the ground everywhere, with an SVG fractal-noise grain layered over it at low alpha.
@@ -114,7 +108,7 @@ Key characteristics:
 
 **The Two Fields Rule.** Pink is a field, not an accent. It fills whole panels at full strength: on the tuner the masthead and the interval panel, on the metronome the masthead and the tempo panel (sheets and drop panels carry it as their title band). The small uses all mean "now" or "on": the beat and subdivision sounding now (accent row, orbs, ring arc, the pendulum weight on the downbeat), the mixer's solo key, the marker on a tool whose panel has something switched on, and the downbeat screen flash.
 
-**The Stage Edition.** Stage mode reverses the page: OLED black (#000) ground, cream (#f3efe6) for ink and rules, pink for the tempo figure and the Play key. Blue and red lift to #4fb0ff and #ff6b73 so poly voices still read on black. It is the only dark surface, and it exists for one setting: playing on a dark stage.
+**The Stage Edition.** Stage mode reverses the page: OLED black (#000) ground, cream (#f3efe6) for ink and rules, pink for the tempo figure and the Play key. Blue and red lift to #4fb0ff and #ff6b73 so poly voices still read on black. Whatever the theme, it is dark, and it exists for one setting: playing on a dark stage.
 
 **The Voice Ink Rule.** Blue and red only ever mark a voice: note 1 and note 2 on the tuner, poly voices 2 and 3 on the metronome (voice 4 is pink). Nothing else may use them, except the beat colours (`--bc`: red accent, blue normal beat, grey soft, on by default) and the pressed reference key, which is printed in blue, and, in themes whose panels are grey (Paper white), the metronome's sounding beat and downbeat flash (`--now`), because grey there reads as switched off.
 
@@ -128,12 +122,13 @@ One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runt
 - **Interval name:** uppercase 22px/800 (30px on desktop).
 - **Labels:** 11px uppercase at 800, letter-spaced 0.1em.
 - **Small print:** 12–13px sentence case at 650 in the muted ink, tracked 0.01em. Use it sparingly: no instructions for the obvious (playing a note, opening a row, tapping a chip). Notes stay only where a feature is not self-evident (accents, latency, the microphone check) or where a control is unavailable and needs a reason.
-- **Wordmark:** "Terzo" set uppercase at 23px/800.
 - **Tempo face:** the metronome BPM at 72–120px/800 on phones, up to 168px on desktop, and 96–220px in pink on stage, tracked -0.04em with tabular numerals.
 - **Steps between:** 10px for the smallest labels in the rhythm strip, 17px for control values, 24px for stage key labels, 26px for the time-signature slash and the modulation equals sign, 44–64px for the note name and tempo face on short screens.
 
 ## Layout
 
+- **Top bar (the masthead):** one 56px row, the same height with every key in the same place on both tools: tuner and metronome tabs, then the tuner's play key, 1/2 and note keys (or the metronome's Stage mode), then settings and record at the right end. Under 700px the words become icons. There is no wordmark; a message appears over the graphs only when there is one.
+- **What gives way to the graphs:** the interval panel can be turned off in Settings, and the pad is closed until its key in the bar opens it. The graphs take the room.
 - **Phone portrait:** stacked rows of masthead, two readouts side by side, two graphs (these take all the spare height), interval panel, then the pad (6×2 keys plus a row with octave and Sustain).
 - **900px and wider:** columns of 1fr 1fr 420px. The readouts span the first two columns, with the interval panel beside them. The graphs run full width, and the pad sits in one row of 12 keys plus a 400px row for octave and Sustain.
 - **Short landscape (height ≤ 560px):** readouts and graphs on the left; interval panel and pad stacked in a right column of 40% width, at least 280px.
@@ -164,7 +159,7 @@ Every corner is square (0px): keys, panels, inputs, buttons, sheets and drop pan
 - **Beat signals:** four framed keys (Sound, Flash, Light, Vibrate), icon over label, under General at the top of the metronome's settings; midnight when on, their options below. A key the device cannot use is left out. Sound off is named on the main screen.
 - **Long bar:** a 44px framed bar under the beat display. Flash fills it on each click and fades; Pendulum swings a block across it, at an end on every beat. A tap switches between them.
 - **Tutorial text:** the cards' paragraphs are set in the device's book serif (ui-serif, Charter, Georgia) at 17px, against Archivo headings and buttons.
-- **Calm main screen:** the metronome shows only the beat, tempo, meter, subdivision and polyrhythm, Tap and Play, with a framed Stage mode key at the right of the tab row and Record in the masthead. Anything else goes behind the masthead's settings key. An extra that is on out of sight (swing, a muted sound) is named in an underlined line under the tempo, so nothing changes the beat unseen.
+- **Calm main screen:** the metronome shows only the beat, tempo, meter, subdivision and polyrhythm, sound, Tap and Play, with a framed Stage mode key and Record in the masthead. Anything else goes behind the masthead's settings key. An extra that is on out of sight (swing, a muted sound) is named in an underlined line under the tempo, so nothing changes the beat unseen.
 - **Beat display:** a framed panel, as Bars, Ring or Pendulum (chosen in Settings). Bars are at most 56px wide, so they stay light. *Bars:* one column per beat, made of three stacked boxes with 4px gaps, filled up to the level (accent three, normal two, soft one, silent none and dashed), the empty ones outlined so the next level shows (an accent on any beat sounds at the downbeat pitch); a row of square orbs under each lights the subdivision sounding now. *Ring:* the bar as a circle of arcs, thickness showing the accent, ticks for subdivisions, poly voices as squares on dotted inner circles and a hand sweeping on the audio clock. *Pendulum:* a classic metronome drawn in line, its arm swinging once per beat, over a short accent row. Every beat mark is tappable to cycle its accent.
 - **Tempo panel:** the pink field. A large tempo face that scrubs when dragged sideways and turns into a number field when tapped, shrinking so four digits still fit between the keys, flanked by 72px minus and plus keys that repeat when held. Under it: the tempo strip, a ruler with one tick a BPM and a number every ten, scrolled under a fixed marker and settling on a whole tempo.
 - **Beat display on phones:** it shares the free height with the tempo panel. The ring and pendulum drop their height caps and fill the box; on short phones the pendulum drops its mini beat row (accents stay editable in Bars and Ring).
@@ -175,8 +170,8 @@ Every corner is square (0px): keys, panels, inputs, buttons, sheets and drop pan
 - **Key bindings:** each action is a row with its key as a square chip; tap the chip and press a key (it reads "Press…" while waiting). With MIDI on, a second chip learns a note.
 - **Stage mode:** the Stage Edition, full screen: Lock and Exit keys, the beat display, a giant pink tempo with 96px nudges, a framed Tap and a pink Play. Lock lays a shield over everything; a 0.9s press-and-hold, which fills the key pink, releases it.
 - **Screen flash:** the whole screen flashes pink on the downbeat and ink (cream on stage) on other beats, fading over 160ms. It never takes a touch.
-- **Settings sheet:** a cream page dropping from the top (the gear lives in the masthead), with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight). The theme editor opens inside it (Change / Done): compact preset cards, each with a five-ink swatch strip, and a contrast warning line; the six colour wells and Reset to Riso fold away under "Your own colours".
-- **Record key:** a dot at the right end of the masthead. While recording it becomes a midnight square with a blinking pink stop glyph, and the masthead counts up to the set length (10, 20 or 30 s).
+- **Settings sheet:** a cream page dropping from the top (the gear lives in the masthead), with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight). Rows carry a title only, no explanation under it. The theme editor opens inside it (Change / Done): compact preset cards, each with a five-ink swatch strip, and a contrast warning line; the six colour wells and Reset to Riso fold away under "Your own colours".
+- **Record key:** a dot at the right end of the masthead. While recording it becomes a midnight square with a blinking pink stop glyph, and the time counts up in the place of the note keys button, so nothing moves.
 - **Playback bar:** replaces the pad after a recording: a 56px midnight play/pause key with a pink glyph, a scrubber with elapsed and total time, a framed Save (.wav) and a midnight Done. The readouts, interval panel and ribbons show the recording at the playhead. On the metronome it sits under the transport, and does not start by itself while the beat is going.
 
 ## Do's and Don'ts
