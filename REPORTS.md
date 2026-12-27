@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-27 · mjayl0508 · 50b472f
+**Changed:** In Settings > Theme, "Your own colors" is no longer a fold-out: it is a seventh box, Custom, beside the six presets. Tapping it shows the color pickers. Custom starts from the theme in use, and its colors are now kept when a preset is chosen, so tapping Custom brings them back. "Reset to Paper white" resets Custom and stays on it. Two warnings now say "color". Code: `themeUI`, `own` and `setOwn` in `index.html`; new saved key `tritone-custom`.
+**Why:** mjayl0508 wanted it easier to find.
+**Tested:** Headless Chromium at 390 wide: choosing, changing, reloading, inverting, resetting, the keyboard, and colors or a Night theme saved by older versions. At 320, 360, 820, 844 and 1280 wide nothing is cut off. No page errors. Not tried on a real phone.
+**Open / watch out:** Also merges aaronma02's work up to 40f3f7c into this branch; only `REPORTS.md` conflicted, and both sides' entries are kept.
+
 ## 2026-12-27 · mjayl0508 · 9ce5f89
 **Changed:** `privacy.html` now looks like `terzo.html` and `support.html`, and stays white in dark mode. The app icon at its top is replaced by the site's header and footer. The policy's words, links and "Last updated" date are the same. Code: `privacy.html`, the `.pol` rules at the end of `site/terzo.css`, one line in `README.md`.
 **Why:** mjayl0508 asked for it, after the support page.
