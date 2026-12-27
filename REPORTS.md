@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-27 · mjayl0508 · 9ce5f89
+**Changed:** `privacy.html` now looks like `terzo.html` and `support.html`, and stays white in dark mode. The app icon at its top is replaced by the site's header and footer. The policy's words, links and "Last updated" date are the same. Code: `privacy.html`, the `.pol` rules at the end of `site/terzo.css`, one line in `README.md`.
+**Why:** mjayl0508 asked for it, after the support page.
+**Tested:** Headless Chromium at 1280, 820, 390 and 320 wide, in light or dark mode: no sideways scrolling. A script compared every heading and paragraph with the old page. `terzo.html` and `support.html` measure exactly the same as before. Not tested on a phone.
+**Open / watch out:** `site/terzo.css` now styles three pages, so check all of them after changing it. `about.html` keeps the old look; no other page links to it.
+
 ## 2026-12-27 · mjayl0508 · fa4ea30
 **Changed:** `support.html` now looks like `terzo.html`: same header, type, width and grey panels, and always white. In dark mode it used to turn navy and pink. TERZO and "About Terzo" on it now go to `terzo.html` instead of `about.html`. The help text and the message form are the same. Code: `support.html`, a support section at the end of `site/terzo.css`, one line in `README.md`.
 **Why:** mjayl0508 asked for the support page to match the rest of the website.
