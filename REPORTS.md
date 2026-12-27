@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-27 · aaronma02 · 817dabd
+**Changed:** The iPhone app's build number is 4. Build 4 is uploaded to App Store Connect and is in the TestFlight group Friends, status Testing. Its web files are the ones from e578335.
+**Why:** aaronma02 asked for testers to get the current version; they had build 2.
+**Tested:** The files inside the build are identical to the live site. In the iPhone simulator (iOS 27.3): the tuner, dark mode, the theme boxes and the polyrhythm presets open and look right. Not tried on a real phone, and the sounds have not been listened to.
+**Open / watch out:** The next upload must be build 5 or higher. Build 4 is not submitted to App Store review; use it for the screen recording Apple asked for. This replaces what the entry below says about needing a build 4.
+
 ## 2026-12-27 · aaronma02 · e578335
 **Changed:** (1) Settings has Light mode / Dark mode buttons (Appearance) instead of the Invert colors switch. Dark is the same inverted look as before. Presets, Custom and its reset all stay in the mode you are in. Code: `facing` and `#dark` in `index.html`. (2) Eleven polyrhythm presets, from Hot cup of tea (2:3) to Total chaos (7:11:13:16). Tapping one plays one bar, or switches at beat 1 if the metronome is running. Off puts back the meter, subdivision and voices from before. Code: `POLYS`, `polyNow`, `hearBar` in `metronome.js`. (3) The third voice's dots have an outline, and three voices no longer run into the bar below on a very small sideways phone.
 **Why:** aaronma02 asked for the modes and the presets. The third voice was almost invisible on Paper white.
