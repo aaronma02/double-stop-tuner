@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · aaronma02 · bf1c885
+**Changed:** The tuner now opens with the note keys showing and interval analysis off. The keys button still hides the keys. On a phone held sideways, the flat/sharp arrow is smaller and its row is always tall enough, and the numbers are smaller on narrow phones. Code: `S.ival`, `S.keys` and the short landscape rules in `index.html`.
+**Why:** aaronma02 asked for the new starting settings. With the interval panel off, the sideways arrow covered part of the Metronome tab.
+**Tested:** Headless Chrome at 14 sizes, plus the arrow and numbers at 9 sizes with the panel and keys on and off. New and returning players, saved choices and both tutorials, with no page errors. Not tried on a real phone.
+**Open / watch out:** The two settings were saved as `ana` and `pad` for a few hours with the opposite starting values. Those are ignored, so everyone gets the new start once. The tuner tutorial leaves out its interval card while the panel is off.
+
 ## 2026-12-26 · aaronma02 · 56ede72
 **Changed:** The first-open question is only "What do you play?", centered, with no line under it. The card takes the focus instead of the Violin button, which looked already chosen. Code: `.first` in `index.html`.
 **Why:** aaronma02 asked for it.
