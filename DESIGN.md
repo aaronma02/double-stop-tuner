@@ -127,8 +127,8 @@ One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runt
 
 ## Layout
 
-- **Top bar (the masthead):** one 56px row, the same height with every key in the same place on both tools: tuner and metronome tabs, then the tuner's play key, 1/2 and note keys (or the metronome's Stage mode), then settings and record at the right end. Under 700px the words become icons. There is no wordmark; a message appears over the graphs only when there is one.
-- **What gives way to the graphs:** the interval panel is off until it is turned on in Settings, and the pad's key in the bar hides the pad. The graphs take the room.
+- **Top bar (the masthead):** one 56px row, the same height with every key in the same place on both tools: tuner and metronome tabs, then the tuner's play key, and 1/2 (or the metronome's Stage mode), then settings and record at the right end. Under 700px the words become icons. There is no wordmark; a message appears over the graphs only when there is one.
+- **What gives way to the graphs:** the interval panel is off until it is turned on in Settings, and the graphs take the room. The pad always stays.
 - **Phone portrait:** stacked rows of masthead, two readouts side by side, two graphs (these take all the spare height), interval panel, then the pad (6×2 keys plus a row with octave and Sustain).
 - **900px and wider:** columns of 1fr 1fr 420px. The readouts span the first two columns, with the interval panel beside them. The graphs run full width, and the pad sits in one row of 12 keys plus a 400px row for octave and Sustain.
 - **Short landscape (height ≤ 560px):** readouts and graphs on the left; interval panel and pad stacked in a right column of 40% width, at least 280px.
@@ -171,7 +171,7 @@ Every corner is square (0px): keys, panels, inputs, buttons, sheets and drop pan
 - **Stage mode:** the Stage Edition, full screen: Lock and Exit keys, the beat display, a giant pink tempo with 96px nudges, a framed Tap and a pink Play. Lock lays a shield over everything; a 0.9s press-and-hold, which fills the key pink, releases it.
 - **Screen flash:** the whole screen flashes pink on the downbeat and ink (cream on stage) on other beats, fading over 160ms. It never takes a touch.
 - **Settings sheet:** a cream page dropping from the top (the gear lives in the masthead), with a sticky pink title band, 2px rules between rows, square and segmented controls (the selected option filled midnight). Rows carry a title only, no explanation under it. The theme editor opens inside it (Change / Done): compact preset cards, each with a five-ink swatch strip, and a contrast warning line; the six colour wells and Reset to Riso fold away under "Your own colours".
-- **Record key:** a dot at the right end of the masthead. While recording it becomes a midnight square with a blinking pink stop glyph, and the time counts up in the place of the note keys button, so nothing moves.
+- **Record key:** a dot at the right end of the masthead. While recording it becomes a midnight square with a blinking pink stop glyph, and the time counts up in the empty part of the bar, so nothing moves.
 - **Playback bar:** replaces the pad after a recording: a 56px midnight play/pause key with a pink glyph, a scrubber with elapsed and total time, a framed Save (.wav) and a midnight Done. The readouts, interval panel and ribbons show the recording at the playhead. On the metronome it sits under the transport, and does not start by itself while the beat is going.
 
 ## Do's and Don'ts

@@ -179,7 +179,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .rbar .rplay{width:48px;height:48px}.rbar .rbtn{flex:1}
 }
 
-/* in the bar: tuner or metronome, and on the tuner, one note or two and the note keys */
+/* in the bar: tuner or metronome, and on the tuner, one note or two */
 .tablist{display:flex;border:var(--rule)}
 .tab{height:40px;padding:0 12px;display:flex;align-items:center;gap:6px;font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .tab svg{display:none;width:22px;height:22px}
@@ -187,25 +187,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tab[aria-selected=true]{background:var(--ink);color:var(--paper)}
 .mode{margin-left:auto;display:flex;align-items:center;gap:8px}
 .mode .ml{font-size:11px;text-transform:uppercase;letter-spacing:.1em}
-.padb{height:44px;padding:0 10px;display:flex;align-items:center;justify-content:center;gap:6px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
-.padb svg{width:22px;height:22px}
-.padb[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-/* a held note goes on sounding with the keys put away: the button shows it */
-.nopad .padb.pl{background:var(--lo);border-color:var(--lo);color:var(--onlo)}
-/* recording: the time takes the place of the keys button, so nothing else moves */
-.recording .padb{display:none}
-.recT{display:none;min-width:var(--pw,40px);font-weight:800;font-size:15px;text-align:center;font-variant-numeric:tabular-nums}
-.recording .recT{display:block}
-.tab-metro .recT{margin-left:auto}
+/* recording: the time stands in the empty part of the bar, so nothing moves */
+.recT{display:none;margin-left:auto;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
+.recording .recT{display:block}.recording .mode{margin-left:4px}
 .tab-metro:not(.recording) #gear{margin-left:auto}
 .mode .seg button{height:40px;min-width:44px;padding:0 12px;font-size:15px}
 .single #h1,.single .gw+.gw,.single #ival{display:none}
 .single .heads,.single .graphs{grid-template-columns:minmax(0,1fr)}
-/* the interval panel and the note keys are the player's choice; what is left takes their room */
-.noana #ival,.nopad .pad{display:none}
+/* the interval panel is the player's choice; the graphs take its room */
+.noana #ival{display:none}
 @media (min-width:900px){.single .heads,.noana .heads{grid-column:1/-1}}
-@media (max-height:560px) and (min-width:500px){.single .heads,.noana .heads{grid-column:1}.single .pad,.single .rbar,.noana .pad,.noana .rbar{grid-row:2/4}
- .nopad:not(.replay) .graphs{grid-column:1/-1}.nopad.single:not(.replay) .heads,.nopad.noana:not(.replay) .heads{grid-column:1/-1}}
+@media (max-height:560px) and (min-width:500px){.single .heads,.noana .heads{grid-column:1}.single .pad,.single .rbar,.noana .pad,.noana .rbar{grid-row:2/4}}
 @media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .head{padding:6px 10px 2px;gap:6px}.app .nn{font-size:46px}.app .nums{flex:none}.app .nums b{font-size:14px}.app .nums span{font-size:10px}}
 @media (max-height:560px) and (min-width:500px) and (max-width:599px){.app{grid-template-columns:minmax(0,1fr) 240px}.gw .ax{left:4px;right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}}
 /* the metronome from the tuner tab: play or stop, with its tempo; it blinks on each beat */
@@ -218,7 +210,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stgb:active{background:var(--ink);color:var(--paper)}
 .tab-metro .stgb{display:flex}
 .metro{display:none}
-.tab-metro .heads,.tab-metro .graphs,.tab-metro .ival,.tab-metro .pad,.tab-metro .mode,.tab-metro .qmet,.tab-metro .padb{display:none!important}
+.tab-metro .heads,.tab-metro .graphs,.tab-metro .ival,.tab-metro .pad,.tab-metro .mode,.tab-metro .qmet{display:none!important}
 .tab-metro{grid-template-rows:auto minmax(0,1fr)!important}
 .tab-metro .metro{display:block;grid-column:1/-1;grid-row:2;min-height:0}
 /* a recording made on the metronome plays back under it */
@@ -234,10 +226,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (max-height:560px) and (min-width:600px){.tab-metro.replay .mvis{grid-row:1/3}}
 @media (max-width:839px){.mode .ml{display:none}}
 /* phones: pictures for the words, so the whole bar fits on one line */
-@media (max-width:699px){.top{gap:4px;padding-left:8px;padding-right:8px}.tab,.padb{width:40px;padding:0;justify-content:center}.tab svg{display:block}.tab span,.padb span{display:none}
+@media (max-width:699px){.top{gap:4px;padding-left:8px;padding-right:8px}.tab{width:40px;padding:0;justify-content:center}.tab svg{display:block}.tab span{display:none}
  .mode .seg button{min-width:34px;padding:0 6px}.top .ib{width:40px}.qmet{padding:0 6px;gap:3px;font-size:14px}}
 @media (max-width:389px){.recording .stgb{padding:0 6px}.recording .stgb svg{display:none}.qmet b{display:none}.qmet{width:40px;padding:0;justify-content:center}}
-@media (max-width:359px){.gw .ax{padding-left:4px;padding-right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}.top{gap:3px;padding-left:6px;padding-right:6px}.tab,.padb,.qmet,.top .ib{width:36px}.mode .seg button{min-width:30px}.recT{font-size:13px}}
+@media (max-width:359px){.gw .ax{padding-left:4px;padding-right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}.top{gap:3px;padding-left:6px;padding-right:6px}.tab,.qmet,.top .ib{width:36px}.mode .seg button{min-width:30px}.recT{font-size:13px}}
 
 /* metronome: one glanceable screen (tools, beat, tempo, rhythm strip, transport);
    quick sheets and drawers hold the rest. The tempo stays the pink field. */
@@ -702,9 +694,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   </div>
   <button class="qmet" id="qMet" aria-pressed="false" aria-label="Metronome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg><b id="qMetN"></b></button>
   <button class="stgb" id="mStageBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Stage mode</button>
-  <div class="mode"><span class="ml" id="modeL">Notes</span><div class="seg" role="group" aria-labelledby="modeL"><button id="m1" aria-pressed="false" aria-label="Single note">1</button><button id="m2" aria-pressed="true" aria-label="Two notes (double stop)">2</button></div></div>
-  <button class="padb" id="padB" aria-pressed="false" aria-controls="pad" aria-label="Note keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 5h18v14H3zM9 13v6M15 13v6"/><path d="M7.2 5h3.6v8H7.2zM13.2 5h3.6v8h-3.6z" fill="currentColor" stroke="none"/></svg><span>Keys</span></button>
   <b class="recT" id="recT" aria-hidden="true"></b>
+  <div class="mode"><span class="ml" id="modeL">Notes</span><div class="seg" role="group" aria-labelledby="modeL"><button id="m1" aria-pressed="false" aria-label="Single note">1</button><button id="m2" aria-pressed="true" aria-label="Two notes (double stop)">2</button></div></div>
   <button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h4M12 17h8"/><circle cx="15" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></button>
   <button class="ib rec" id="rec" aria-pressed="false" aria-label="Record"><svg viewBox="0 0 24 24" id="recI" aria-hidden="true"><circle cx="12" cy="12" r="6.5"/></svg></button>
  </header>
@@ -1040,9 +1031,9 @@ const RANGE={fmin:38,fmax:2100};
 
 const $=i=>document.getElementById(i);
 /* tun1 and tun: the tuning for one note and for two, each kept separately */
-const S={aref:441,oct:4,tun1:'eq',tun:'pyth',inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph',ival:false,keys:true};/* ival and keys were saved as ana and pad for a few hours, with the opposite starting values: those are ignored */
+const S={aref:441,oct:4,tun1:'eq',tun:'pyth',inst:'violin',mode:'double',tab:'tuner',recLen:20,tol:5,lay1:'graph',lay2:'graph',ival:false};/* ival was saved as ana for a few hours, starting on: that is ignored */
 try{Object.assign(S,JSON.parse(localStorage.getItem('dst')||'{}'))}catch(e){}
-const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun1:S.tun1,tun:S.tun,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2,ival:S.ival,keys:S.keys}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('dst',JSON.stringify({aref:S.aref,oct:S.oct,tun1:S.tun1,tun:S.tun,inst:S.inst,mode:S.mode,tab:S.tab,recLen:S.recLen,tol:S.tol,lay1:S.lay1,lay2:S.lay2,ival:S.ival}))}catch(e){}};
 const etF=m=>S.aref*2**((m-69)/12);
 const toMidi=f=>69+12*Math.log2(f/S.aref);
 
@@ -1411,7 +1402,7 @@ $('pad').innerHTML='<div class="keys">'+NN.map((n,p)=>`<button class="key n${BK.
  +'<div class="prow"><div class="oct"><button class="ib" id="ocDn" aria-label="Octave down">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg>'+'</button><div class="v"><b id="ocN"></b><span>octave</span></div><button class="ib" id="ocUp" aria-label="Octave up">'+'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg>'+'</button></div>'
  +'<button class="sus" id="sus" aria-pressed="false"><i aria-hidden="true"></i>Sustain</button></div>';
 $('pad').querySelectorAll('.n').forEach(b=>padEl[+b.dataset.pc]=b);
-function markPads(){$('padB').classList.toggle('pl',tones.size>0);const on=new Set([...tones.keys()].map(pc));for(let p=0;p<12;p++)padEl[p].classList.toggle('pl',on.has(p))}
+function markPads(){const on=new Set([...tones.keys()].map(pc));for(let p=0;p<12;p++)padEl[p].classList.toggle('pl',on.has(p))}
 const showOct=()=>{$('ocN').textContent=S.oct;$('ocDn').disabled=S.oct<=1;$('ocUp').disabled=S.oct>=7};
 if(!(S.oct>=1&&S.oct<=7))S.oct=4;showOct();
 $('ocDn').onclick=()=>{S.oct=Math.max(1,S.oct-1);showOct();save()};
@@ -1454,7 +1445,7 @@ const fmtT=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%6
 const REC_I='<circle cx="12" cy="12" r="6.5"/>',REC_STOP='<rect x="6.5" y="6.5" width="11" height="11"/>';
 let rec=null,take=null,recMod=false;
 const rp={src:null,at:0,base:0,playing:false,drag:false};
-function setRec(on){$('rec').setAttribute('aria-pressed',on);$('rec').setAttribute('aria-label',on?'Stop recording':'Record');$('recI').innerHTML=on?REC_STOP:REC_I;$('recT').textContent=fmtT(0);if(on&&$('padB').offsetWidth)document.querySelector('.app').style.setProperty('--pw',$('padB').offsetWidth+'px');document.querySelector('.app').classList.toggle('recording',on)}
+function setRec(on){$('rec').setAttribute('aria-pressed',on);$('rec').setAttribute('aria-label',on?'Stop recording':'Record');$('recI').innerHTML=on?REC_STOP:REC_I;$('recT').textContent=fmtT(0);document.querySelector('.app').classList.toggle('recording',on)}
 async function recStart(){
  if(take)exitReplay();
  if(!running){metroRec=S.tab==='metro';if(!(await startListen())){metroRec=false;return}}
@@ -1533,10 +1524,9 @@ function showLay(){
  const a=document.querySelector('.app');for(const L of['graph','needle','slider','overlay'])a.classList.toggle('lay-'+L,lay()===L)}
 $('tol').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tol=+b.dataset.v;save();showLay();render()};
 for(const k in LAYS)$(k).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.dataset.v;save();showLay();render()};
-/* the interval panel (in Settings) and the note keys (a button in the bar) make room for the graphs when they are off */
-function showParts(){const a=document.querySelector('.app').classList;a.toggle('noana',!S.ival);a.toggle('nopad',!S.keys);$('anaSw').setAttribute('aria-checked',!!S.ival);$('padB').setAttribute('aria-pressed',!!S.keys)}
+/* the interval panel (in Settings) makes room for the graphs when it is off */
+function showParts(){document.querySelector('.app').classList.toggle('noana',!S.ival);$('anaSw').setAttribute('aria-checked',!!S.ival)}
 $('anaSw').onclick=()=>{S.ival=!S.ival;save();showParts()};
-$('padB').onclick=()=>{S.keys=!S.keys;save();showParts()};
 showParts();
 const showRl=()=>{if(![10,20,30].includes(S.recLen))S.recLen=20;$('rlen').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.v===S.recLen))};
 $('rlen').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.recLen=+b.dataset.v;save();showRl()};
@@ -1632,7 +1622,7 @@ const TOURS={
   {q:'.mode',h:'One note or two',p:'Choose 1 for single notes, or 2 for double stops.'},
   {q:'.graphs',h:'Follow the center line',p:'The center line is in tune. Left of it is flat, right is sharp. The newest sound is at the top.'},
   {q:'#ival',h:'Check the interval',p:'Play two notes to see which interval they make and how far it is from pure. You can turn this off in Settings.'},
-  {q:'#padB',h:'Hear a note',p:'This button shows or hides the note keys. Tap a key to hear it, or turn on Sustain to keep it going while you tune.'},
+  {q:'.pad',h:'Hear a note',p:'Tap a key to hear it, or turn on Sustain to keep it going while you tune.'},
   {q:'#rec',h:'Record yourself',p:'Record a few seconds, then play it back with the graphs.'}],
  metro:[
   {q:'#mVis',h:'The beat',p:'Each column is a beat. Tap one to make it louder, softer or silent.'},
