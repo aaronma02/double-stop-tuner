@@ -631,11 +631,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* the one question a new player is asked */
 .first{position:fixed;inset:0;z-index:15;display:grid;place-items:center;padding:20px;background:var(--scrim)}
 .first>div{width:min(420px,100%);max-height:100%;overflow:auto;background:var(--grain),var(--paper);border:var(--rule);padding:22px 20px}
-.first h2{margin:0 0 6px;font:800 26px/1.15 Archivo,sans-serif}.first p{margin:0 0 16px;font-weight:650;font-size:15px}
+.first>div:focus{outline:none}
+.first h2{margin:0 0 16px;font:800 26px/1.15 Archivo,sans-serif;text-align:center}
 .first button{display:block;width:100%;height:60px;border:var(--rule);font-weight:800;font-size:20px}
 .first button+button{margin-top:8px}
 .first button:active{background:var(--ink);color:var(--paper)}
-@media (max-height:480px){.first p{margin-bottom:10px}.first>div>div{display:flex;gap:8px}.first button+button{margin-top:0}}
+@media (max-height:480px){.first>div>div{display:flex;gap:8px}.first button+button{margin-top:0}}
 /* tutorial: a spotlight on the real control, and a card beside it */
 .tour{position:fixed;inset:0;z-index:15;overflow:hidden}.tour[hidden]{display:none}
 .trh{position:absolute;outline:3px solid #fff;box-shadow:0 0 0 200vmax var(--scrim);transition:left .22s,top .22s,width .22s,height .22s;pointer-events:none}
@@ -779,8 +780,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  <div class="trc" id="trC"><div aria-live="polite"><h2 id="trT"></h2><p id="trP"></p></div>
   <div class="trf"><span id="trS"></span><div><button class="tbtn" id="trX">Close</button><button class="tbtn" id="trN">Next</button></div></div></div>
 </div>
-<div class="first" id="first" role="dialog" aria-modal="true" aria-labelledby="fiT" aria-describedby="fiP" hidden>
- <div><h2 id="fiT">What do you play?</h2><p id="fiP">Terzo tunes to your open strings. Next, allow the microphone so it can hear you.</p>
+<div class="first" id="first" role="dialog" aria-modal="true" aria-labelledby="fiT" hidden>
+ <div tabindex="-1"><h2 id="fiT">What do you play?</h2>
   <div><button data-v="violin">Violin</button><button data-v="viola">Viola</button><button data-v="cello">Cello</button></div></div>
 </div>
 
@@ -1677,7 +1678,7 @@ addEventListener('keydown',e=>{if(!touring)return;e.stopPropagation();/* the met
   f[(f.indexOf(document.activeElement)+(e.shiftKey?-1:1)+f.length)%f.length].focus()}},true);
 addEventListener('resize',trPlace);
 /* only for someone new: anyone with saved settings has used the app before */
-try{if(!localStorage.getItem('tritone-tour')&&!localStorage.getItem('dst')&&S.tab==='tuner'){shut(true);$('first').hidden=false;$('first').querySelector('button').focus()}}catch(e){}
+try{if(!localStorage.getItem('tritone-tour')&&!localStorage.getItem('dst')&&S.tab==='tuner'){shut(true);$('first').hidden=false;$('first').firstElementChild.focus()}}catch(e){}
 showTun();showMode();showTab();
 document.fonts?.ready.then(trPlace);
 requestAnimationFrame(loop);
