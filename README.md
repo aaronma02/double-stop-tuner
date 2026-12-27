@@ -11,7 +11,7 @@ Terzo is a polyphonic tuner and a metronome for string players. The tuner tunes 
 - Record and replay: the record button in the top bar keeps the last 10, 20 or 30 seconds of your playing (or stop it sooner). Playback scrolls the pitch ribbons, note readouts and interval panel in step with the sound, with pause, a scrubber, and Save as a .wav file.
 - Feedback: a box in Settings sends a message to a private Google Form without leaving the app. It asks for no name or email.
 - First open: one question, violin, viola or cello, before the microphone question. The tutorials are only in Settings: five cards for the tuner, and five for the metronome in its own settings.
-- Settings: adjustable A4 (400–480 Hz), tuning, recording length, interval analysis (off to start with), and the theme: six light presets or Custom (your own six colors), with an Invert colors switch that shows any of them on black, applied across the tuner and the metronome, with a warning when a combination is hard to read
+- Settings: adjustable A4 (400–480 Hz), tuning, recording length, interval analysis (off to start with), and the theme: six light presets or Custom (your own six colors), each in light or dark mode, applied across the tuner and the metronome, with a warning when a combination is hard to read
 
 ## Metronome
 
@@ -31,7 +31,7 @@ The Metronome tab schedules every click on the audio hardware clock (Web Audio's
 - **Keys, pedals and MIDI:** Space start/stop, arrows ±1/±5, T tap, F a fill, S stage mode. Every key can be reassigned (page-turner pedals send keys), and MIDI notes or controllers can be learned for each action.
 - **Meter:** any N/M up to 32 beats, presets for odd and compound meters, additive groupings (7/8 as 2+2+3, 3+2+2 or your own), and a per-beat accent row: Accent, Silent, Ghost, Normal.
 - **Subdivision and feel:** 2 to 8 per beat, split again by 2 or 3 for nested tuplets, swing from 50% to 75%, and a push or lay-back offset for each subdivision position.
-- **Polyrhythm:** up to three extra voices spread evenly across the bar (3:4, 5:4, 3:4:5…), each with its own sound, pitch, level and pan.
+- **Polyrhythm:** up to three extra voices spread evenly across the bar (3:4, 5:4, 3:4:5…), each with its own sound, pitch, level and pan. Eleven ready-made ones to tap and hear, from Hot cup of tea (2:3) to Total chaos (7:11:13:16); Off puts the meter back.
 - **Sound and mixer:** woodblock, claves, rimshot, cowbell, sine beep, drum machine, marimba, brushed snare, spoken counting ("1 2 3", "1 e & a", "1 trip let") and imported .wav or .mp3 samples. Level, pan, mute and solo for downbeat, beats, subdivisions and each poly voice.
 - **Screen:** it can be kept on while playing.
 - **Latency:** an offset from −200 to +200 ms with tap-to-calibrate, plus a speaker loopback measurement for the microphone.

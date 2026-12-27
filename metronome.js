@@ -34,6 +34,21 @@ const DEF={
  keys:{toggle:'Space',tap:'KeyT',up1:'ArrowRight',down1:'ArrowLeft',up5:'ArrowUp',down5:'ArrowDown',fill:'KeyF',stage:'KeyS'},
  midi:{on:false,map:{}}
 };
+/* polyrhythms to try: name, beats in the bar, then each voice: hits per bar, sound, pitch (0 high to 2 low), semitones.
+   Major chord and Barbershop are chords slowed down until they are rhythms (4:5:6 and 4:5:6:7), so they play those notes */
+const POLYS=[
+ ['Hot cup of tea',2,[3,'marimba',0]],
+ ['Pass the butter',3,[4,'clave',1]],
+ ['High five',4,[5,'cow',1]],
+ ['Lucky seven',4,[7,'rim',0]],
+ ['Major chord',4,[5,'marimba',1,4],[6,'marimba',0]],
+ ['Barbershop',4,[5,'marimba',1,4],[6,'marimba',0],[7,'marimba',0,3]],
+ ['Fibonacci',2,[3,'drum',0],[5,'marimba',1],[8,'drum',2]],
+ ['Clockwork',4,[12,'rim',2],[3,'cow',2]],
+ ['Prime time',3,[5,'cow',2],[7,'clave',1],[11,'drum',2]],
+ ['Slow drift',8,[9,'beep',2]],
+ ['Total chaos',7,[11,'drum',2],[13,'clave',2],[16,'brush',1]]];
+const ratio=a=>[...a].sort((x,y)=>x-y).join(':');
 const M=structuredClone(DEF);
 (function load(){try{const o=JSON.parse(localStorage.getItem('tritone-metro')||'{}');
  for(const k in o){if(!(k in DEF))continue;
@@ -220,6 +235,7 @@ async function removeUser(id){
 
 /* ---------- transport ---------- */
 let T=null;            /* the running transport */
+let hearN=0;           /* counts previews, so only the newest one plays */
 let stageOn=false;     /* stage mode keeps the screen awake whatever the setting */
 let wk=null;
 function timerOn(){
@@ -242,7 +258,7 @@ async function start(opt={}){
  window.TritoneTuner.hush();/* a recording playing back would fight the beat */
  await setupAudio();
  if(ctx.state!=='running'){try{await ctx.resume()}catch(e){}}
- if(T)hardStop();
+ hearN++;hardStop();/* a preview still sounding stops too */
  /* playback mode keeps clicking with the ring switch on silent, but it blocks the microphone, so only when no mic is open */
  if(navigator.audioSession&&!micOn&&!window.TritoneMic.live())try{navigator.audioSession.type='playback'}catch(e){}
  const t0=ctx.currentTime+.08;
@@ -482,7 +498,7 @@ ${layer('rhythm','Subdivision / Polyrhythm','msheet',`
   <p class="mnote" id="rSwingNote">Swing needs 2, 4, 6 or 8 per beat.</p>
   ${fold('Micro-timing','push or lay back, ms',`<div class="mfeel" id="mFeel"></div>`)}
  </div>
- ${group('Polyrhythm',`<div id="mPolyEd"></div>`,'rPoly')}`)}
+ ${group('Polyrhythm',`<div class="msnds" id="mPolyPre" role="group" aria-label="Polyrhythms to try"><button data-i="-1">Off</button>${POLYS.map(([n,b,...v],i)=>`<button data-i="${i}">${n}<small>${ratio([b,...v.map(x=>x[0])])}</small></button>`).join('')}</div><div id="mPolyEd"></div>`,'rPoly')}`)}
 ${layer('sound','Sound','msheet',`
  <div class="msnds" id="mSnds" role="group" aria-label="Main sound"></div>
  <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
@@ -547,6 +563,7 @@ function openLayer(n,go){
 }
 function closeLayer(quick){
  if(!openL)return;const el=$('L-'+openL);openL=null;
+ if(!T){hearN++;hardStop()}/* a preview does not outlast its panel */
  el.classList.remove('open');$('mScrim').classList.remove('open');
  const done=()=>{if(!el.classList.contains('open'))el.hidden=true;if(!openL)$('mScrim').hidden=true};
  if(quick||matchMedia('(prefers-reduced-motion: reduce)').matches)done();else setTimeout(done,220);
@@ -708,6 +725,22 @@ $('mPolyEd').addEventListener('change',e=>{const r=e.target.closest('.mpoly');if
 $('mPolyEd').addEventListener('click',e=>{const b=e.target.closest('button[data-k]');if(!b)return;const r=b.closest('.mpoly'),v=M.poly[+r.dataset.i];
  v.n=clamp(v.n+(b.dataset.k==='up'?1:-1),1,16);r.querySelector('input[data-k=n]').value=v.n;save();refresh();buildCells()});
 
+/* which one is on: its number, -1 when no voice is on, -2 for one of the player's own */
+function polyNow(){const on=M.poly.filter(v=>v.on).map(v=>v.n);if(!on.length)return-1;
+ const i=M.sub*M.subIn>1?-1:POLYS.findIndex(([,b,...v])=>b===M.num&&v.map(x=>x[0]).join()===on.join());return i<0?-2:i}
+/* a preset changes the meter, the subdivision and the voices; Off gives back what was there before the first one */
+const PV=['p1','p2','p3'];let before=null;
+$('mPolyPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,was=polyNow();
+ if(i>=0){
+  if(was<0){const{num,den,groups,acc,sub,subIn,feel,poly}=M;before=structuredClone({M:{num,den,groups,acc,sub,subIn,feel,poly},mix:PV.map(c=>({snd:M.mix[c].snd,pitch:M.mix[c].pitch||0}))})}
+  const[,n,...vs]=POLYS[i];Object.assign(M,{num:n,den:4,groups:null,acc:null,sub:1,subIn:1,feel:[]});
+  M.poly.forEach((v,j)=>{const x=vs[j];v.on=!!x;if(x){v.n=x[0];v.pitch=x[2];Object.assign(M.mix[PV[j]],{snd:x[1],pitch:x[3]||0})}});
+ }else{
+  if(was>=0&&before){Object.assign(M,before.M);PV.forEach((c,j)=>Object.assign(M.mix[c],before.mix[j]))}
+  before=null;for(const v of M.poly)v.on=false}
+ save();refresh();buildCells();buildPolyEd();buildMix();$('mGrpIn').value='';readGroups();
+ if(T){if(!T.calib)start()}else i<0?hardStop():hearBar()});
+
 /* ---------- sound & mixer ---------- */
 function soundOptions(withPack){
  return(withPack?'<option value="pack">Main sound</option>':'')+SOUNDS.map(([v,n])=>`<option value="${v}">${n}</option>`).join('')+
@@ -737,11 +770,16 @@ $('mMix').addEventListener('change',e=>{const r=e.target.closest('.mxr');if(!r||
 $('mMix').addEventListener('click',e=>{
  const n=e.target.closest('.mxn');if(n){const d=$(n.getAttribute('aria-controls')),o=d.hidden;d.hidden=!o;n.setAttribute('aria-expanded',o);return}
  const b=e.target.closest('.mms');if(!b)return;const x=M.mix[b.closest('.mxr').dataset.c];x[b.dataset.k]=!x[b.dataset.k];b.setAttribute('aria-pressed',x[b.dataset.k]);applyMix();save();refresh()});
-/* choosing a sound or a pitch plays it: a downbeat and a beat, unless the metronome is already going */
-let hearN=0;
-async function hear(){const n=++hearN;if(T)return;await setupAudio();if(navigator.audioSession&&!micOn&&!window.TritoneMic.live())try{navigator.audioSession.type='playback'}catch(e){}
+/* choosing a sound, a pitch or a polyrhythm plays it, unless the metronome is already going */
+async function preview(fn){const n=++hearN;if(T)return;await setupAudio();if(navigator.audioSession&&!micOn&&!window.TritoneMic.live())try{navigator.audioSession.type='playback'}catch(e){}
  if(ctx.state!=='running')await ctx.resume().catch(()=>{});if(T||n!==hearN)return;
- const t=ctx.currentTime+.03;play('down',0,t,1,'1');play('beat',1,t+.4,LV[2],'2')}
+ hardStop();fn(ctx.currentTime+.03)}
+const hear=()=>preview(t=>{play('down',0,t,1,'1');play('beat',1,t+.4,LV[2],'2')});
+/* one bar, up to where the voices meet again; a very slow bar is cut after 6 seconds */
+const hearBar=()=>preview(t=>{const bar=M.num*pulseDur(M.bpm);
+ const line=(n,hit)=>{for(let m=0;m<=n;m++){const s=m/n*bar;if(s<=6)hit(m%n,t+s)}};
+ line(M.num,(m,s)=>play(m?'beat':'down',m?1:0,s,LV[M.acc[m]],String(m+1)));
+ M.poly.forEach((v,i)=>{if(v.on)line(v.n,(m,s)=>play(PV[i],v.pitch,s,m?.78:1,String(m+1)))})});
 $('mSnds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;M.snd=b.dataset.v;$('mSnds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));save();refresh();hear()});
 sliderBind('mPit',()=>M.pitch,v=>M.pitch=v,v=>v?(v>0?'+':'−')+Math.abs(v)+(Math.abs(v)===1?' semitone':' semitones'):'Normal');
 $('mPit').addEventListener('change',hear);
@@ -875,8 +913,9 @@ function refresh(){
  segSet('mSub',M.sub);segSet('mSubIn',M.subIn);
  $('mSwing').value=M.swing;$('mSwingV').textContent=fmt(M.swing)+'%';
  $('rSubMore').hidden=k<2;$('rSwing').hidden=k%2!==0;$('rSwingNote').hidden=k%2===0;
- const on=M.poly.filter(v=>v.on).map(v=>v.n);
- $('qSub').textContent=[k>1&&subName(M.sub)+(M.subIn>1?' ×'+M.subIn:''),on.length&&[...on,M.num].sort((a,b)=>a-b).join(':')].filter(Boolean).join(' · ')||'Off';
+ const on=M.poly.filter(v=>v.on).map(v=>v.n),pn=polyNow();
+ for(const b of $('mPolyPre').children)b.setAttribute('aria-pressed',+b.dataset.i===pn);
+ $('qSub').textContent=[k>1&&subName(M.sub)+(M.subIn>1?' ×'+M.subIn:''),on.length&&ratio([...on,M.num])].filter(Boolean).join(' · ')||'Off';
  buildFeel();
  $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');$('mPitRow').hidden=['down','beat','sub'].every(c=>sndOf(c)==='voice');
  for(const id in SIG)$(id).setAttribute('aria-pressed',!!SIG[id][0]());

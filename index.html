@@ -10,7 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="Terzo">
 <script>
 /* colour themes: six inks the player picks; every other colour is derived from them. Every preset is light, and
-   inv shows any theme the other way round (invert), so there is one switch for dark instead of a second set of themes.
+   inv shows any theme the other way round (invert): that is dark mode, so there is no second set of themes.
    Runs before the first paint so a saved theme never flashes the default. */
 (()=>{
 const P={
@@ -43,7 +43,7 @@ function apply(t){
  const m=document.querySelector('meta[name=theme-color]');if(m)m.content=t.field}
 let cur=P.white;
 try{const s=JSON.parse(localStorage.getItem('tritone-theme')||'null');if(s&&KEYS.every(k=>/^#[0-9a-f]{6}$/i.test(s[k]))){
- /* the three dark themes there used to be: the nearest light one, inverted */
+ /* the three dark themes there used to be: the nearest light one, in dark mode */
  const was={Night:'riso',Forest:'mint',OLED:'lemon'}[s.name];cur=was?{...P[was],inv:true}:s}}catch(e){}
 apply(shown(cur));
 window.TritoneTheme={P,KEYS,con,lum,shown,get cur(){return cur},get dark(){return lum(shown(cur).paper)<.18},
@@ -291,7 +291,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mdots{position:relative;height:16px;margin-right:14px;border-bottom:2px dotted var(--ink)}
 .mdots i{position:absolute;top:0;width:14px;height:14px;background:var(--lo)}
 .mprow[data-v="1"] .mdots i{background:var(--hi)}
-.mprow[data-v="2"] .mdots i{background:var(--pink)}
+.mprow[data-v="2"] .mdots i{background:var(--pink);box-shadow:inset 0 0 0 1.5px var(--ink)}/* a grey panel colour is too pale alone */
 .mdots i.now{outline:3px solid var(--ink);outline-offset:1px}
 .vring{flex:1;width:100%;height:100%;max-height:340px;min-height:0;overflow:visible}
 .rarc,.rhit{fill:none}
@@ -357,6 +357,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .msnds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
 .msnds button{min-height:52px;padding:4px 6px;border:var(--rule);font-weight:800;font-size:14px;line-height:1.15;overflow-wrap:anywhere}
 @media (max-width:359px){.msnds button{font-size:12.5px;padding:4px 3px}}
+.msnds small{display:block;margin-top:3px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#mPolyPre{margin-bottom:8px}
 .msnds button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 /* extras that are on (swing, a muted sound): the main screen names them */
 .mon{align-self:center;max-width:100%;min-height:32px;padding:0 10px;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
@@ -539,7 +541,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .mq{min-height:40px}.mstat{min-height:0;margin-bottom:4px}.mstat:empty{display:none}.mtrans{padding-top:8px}
  .mplay,.mtapb{height:56px}.mpolys{margin-top:6px}.vbars>.mcells{min-height:52px}
 }
-@media (max-height:600px) and (max-width:599px){.mview{grid-template-rows:minmax(110px,1fr) auto auto auto;gap:6px}.mnudge{height:44px}.mbeat{height:30px;margin-top:6px}.mtempo{padding:6px 10px 2px}.vbars>.mcells{min-height:44px}.mcells:has(:nth-child(13)) .orbs{display:none}}
+@media (max-height:600px) and (max-width:599px){.mview{grid-template-rows:minmax(110px,1fr) auto auto auto;gap:6px}.mnudge{height:44px}.mbeat{height:30px;margin-top:6px}.mtempo{padding:6px 10px 2px}.vbars>.mcells{min-height:44px}.mcells:has(:nth-child(13)) .orbs{display:none}.mview:has(.mprow:nth-child(3)){grid-template-rows:minmax(176px,1fr) auto auto auto}}
 /* stage: OLED black, oversized, lockable */
 .mstage{position:fixed;inset:0;z-index:20;--paper:#000;--ink:#f3efe6;--mute:#b9b6c9;--lo:#4fb0ff;--hi:#ff6b73;--rule:2px solid #f3efe6;--tint:rgba(255,72,176,.3);background:#000;color:#f3efe6;color-scheme:dark;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .dark.greyfield .mstage{--pink:#dcdcdc;--onf:#111111}
@@ -650,7 +652,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tp[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:-6px}
 .tsw{display:flex;width:100%;height:10px;border:1px solid var(--ink)}
 .tsw i{flex:1}
-.tcols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
+.tcols:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 12px}
 .tc{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer}
 .tc input{width:44px;height:44px;flex:none;padding:0;border:var(--rule);border-radius:0;background:none;cursor:pointer}
 .tc input::-webkit-color-swatch-wrapper{padding:3px}.tc input::-webkit-color-swatch{border:0;border-radius:0}.tc input::-moz-color-swatch{border:0;border-radius:0}
@@ -743,6 +745,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button class="sw" id="anaSw" role="switch" aria-checked="false" aria-label="Interval analysis"></button></div>
  <div class="row"><div><div class="lbl">Recording</div></div>
   <div class="seg rlseg" role="group" aria-label="Recording length" id="rlen"><button data-v="10" aria-pressed="false">10 s</button><button data-v="20" aria-pressed="true">20 s</button><button data-v="30" aria-pressed="false">30 s</button></div></div>
+ <div class="row stk"><div><div class="lbl">Appearance</div></div>
+  <div class="seg wseg" role="group" aria-label="Appearance" id="dark"><button data-v="0">Light mode</button><button data-v="1">Dark mode</button></div></div>
  <div class="row"><div><div class="lbl">Theme</div></div>
   <button class="tbtn" id="thEdit" aria-expanded="false" aria-controls="theme">Change</button></div>
  <div class="theme" id="theme" hidden>
@@ -753,8 +757,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
    <button class="tbtn" id="thReset">Reset to Paper white</button>
   </div>
  </div>
- <div class="row"><div><div class="lbl">Invert colors</div></div>
-  <button class="sw" id="invSw" role="switch" aria-checked="false" aria-label="Invert colors"></button></div>
  <div class="row"><div><div class="lbl">Tutorial</div></div>
   <button class="tbtn" id="trShow">Show</button></div>
  <div class="row" id="fbRow" hidden><div><div class="lbl">Feedback</div></div>
@@ -1534,12 +1536,14 @@ const THK=[['paper','Background'],['ink','Text and lines'],['mute','Secondary te
 $('thCols').innerHTML=THK.map(([k,n])=>`<label class="tc"><input type="color" id="tc-${k}" data-k="${k}"><span>${n}</span></label>`).join('');
 /* the player's own colours are one more box after the presets. They are kept when a preset is chosen, so Custom brings them back */
 let own=null;try{const o=TH.cur.name==='Custom'?TH.cur:JSON.parse(localStorage.getItem('tritone-custom')||'null');if(o&&TH.KEYS.every(k=>/^#[0-9a-f]{6}$/i.test(o[k])))own=o}catch(e){}
+const facing=t=>({...t,inv:TH.lum(t.paper)<.18!==TH.dark});/* any theme, in the mode the app is in now */
 const setOwn=t=>{own={...t,name:'Custom'};TH.set(own);try{localStorage.setItem('tritone-custom',JSON.stringify(own))}catch(e){}themeUI()};
-/* the pickers show the colours on screen; changing one while inverted keeps what is on screen as your own theme */
+/* the pickers show the colours on screen; changing one keeps what is on screen as your own theme.
+   Light or dark is what is on screen, so a theme of your own with a dark background counts as dark */
 function themeUI(){const base=TH.cur,t=TH.shown(base);
- $('invSw').setAttribute('aria-checked',!!base.inv);
+ for(const b of $('dark').children)b.setAttribute('aria-pressed',!!+b.dataset.v===TH.dark);
  const mine=base.name==='Custom',f=document.activeElement?.dataset.k;
- $('thPre').innerHTML=[...Object.entries(TH.P),['own',{...(own||base),name:'Custom'}]].map(([k,p])=>`<button class="tp" data-k="${k}" aria-pressed="${base.name===p.name}"><span class="tsw">${['paper','field','ink','lo','hi'].map(c=>`<i style="background:${TH.shown({...p,inv:base.inv})[c]}"></i>`).join('')}</span>${p.name}</button>`).join('');
+ $('thPre').innerHTML=[...Object.entries(TH.P),['own',{...(own||base),name:'Custom'}]].map(([k,p])=>`<button class="tp" data-k="${k}" aria-pressed="${base.name===p.name}"><span class="tsw">${['paper','field','ink','lo','hi'].map(c=>`<i style="background:${TH.shown(facing(p))[c]}"></i>`).join('')}</span>${p.name}</button>`).join('');
  if(f)$('thPre').querySelector(`[data-k="${f}"]`)?.focus({preventScroll:true});/* the boxes are drawn again: keep the keyboard where it was */
  $('thOwn').hidden=!mine;
  for(const[k]of THK)$('tc-'+k).value=t[k];
@@ -1552,11 +1556,11 @@ function themeUI(){const base=TH.cur,t=TH.shown(base);
  if(dist(t.field,t.paper)<60)w.push('Panels blend into the background.');
  $('thWarn').textContent=w.join(' ')}
 $('thEdit').onclick=()=>{const o=$('theme').hidden;$('theme').hidden=!o;$('thEdit').setAttribute('aria-expanded',o);$('thEdit').textContent=o?'Done':'Change';if(o)themeUI()};
-$('thPre').onclick=e=>{const b=e.target.closest('.tp');if(!b)return;const k=b.dataset.k,inv=TH.cur.inv;
- if(k==='own')setOwn({...(own||TH.cur),inv});else{TH.set({...TH.P[k],inv});themeUI()}};
+$('thPre').onclick=e=>{const b=e.target.closest('.tp');if(!b)return;const k=b.dataset.k;
+ if(k==='own')setOwn(facing(own||TH.cur));else{TH.set(facing(TH.P[k]));themeUI()}};
 $('thCols').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;setOwn({...TH.shown(TH.cur),inv:false,[k]:e.target.value})});
-$('thReset').onclick=()=>setOwn({...TH.P.white});
-$('invSw').onclick=()=>{TH.set({...TH.cur,inv:!TH.cur.inv});themeUI()};
+$('thReset').onclick=()=>setOwn(facing(TH.P.white));
+$('dark').onclick=e=>{const b=e.target.closest('button');if(b&&!!+b.dataset.v!==TH.dark){TH.set({...TH.cur,inv:!TH.cur.inv});themeUI()}};
 themeUI();
 
 /* ---------- main loop ---------- */
