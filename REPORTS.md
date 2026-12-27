@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-26 · aaronma02 · 56ede72
+**Changed:** The first-open question is only "What do you play?", centered, with no line under it. The card takes the focus instead of the Violin button, which looked already chosen. Code: `.first` in `index.html`.
+**Why:** aaronma02 asked for it.
+**Tested:** Headless Chrome at 390x844, 320x568 and 844x390: centered, and choosing viola is saved and closes the card. Not tried on a real phone.
+**Open / watch out:** The microphone question now comes with no warning right after the choice.
+
 ## 2026-12-26 · aaronma02 · a71f49b
 **Changed:** (1) One top bar, the same on both tabs; the Terzo name and the "A4 · tuning" line are gone, and messages show over the graphs. (2) The interval panel has an "Interval analysis" switch in Settings (on by default), and the note keys are hidden until the keys button in the bar opens them. (3) Themes: six light presets plus "Invert colors"; Night, Forest and OLED are gone, and saved ones become Riso, Mint and Lemon inverted. (4) Metronome: a Sound button on the main screen, sounds as buttons that play when tapped, and a pitch slider for all of them. All sounds but the voice count were rebuilt, lower and more distinct. (5) First open asks only violin, viola or cello. The tutorials open only from Settings, one for the tuner and one for the metronome. (6) No explanation lines under the titles in Settings. (7) The `terzo.html` demo plays at A 441, like the app.
 **Why:** Feedback from aaronma02's testers: crowded, graphs too small, the bar jumped between tabs, sounds too high and alike, tutorial too long.
