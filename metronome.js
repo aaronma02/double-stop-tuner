@@ -39,13 +39,13 @@ const DEF={
 const POLYS=[
  ['Hot cup of tea',2,[3,'knock',0]],
  ['Pass the butter',3,[4,'rim',1]],
- ['High five',4,[5,'knock',1]],
+ ['High five',4,[5,'cow',1]],
  ['Lucky seven',4,[7,'rim',0]],
  ['Major chord',4,[5,'knock',1],[6,'rim',0]],
  ['Barbershop',4,[5,'knock',1],[6,'rim',0],[7,'clap',1]],
  ['Fibonacci',2,[3,'drum',0],[5,'rim',1],[8,'shaker',2]],
- ['Clockwork',4,[12,'rim',2],[3,'knock',2]],
- ['Prime time',3,[5,'knock',2],[7,'rim',1],[11,'shaker',2]],
+ ['Clockwork',4,[12,'rim',2],[3,'cow',2]],
+ ['Prime time',3,[5,'cow',2],[7,'rim',1],[11,'shaker',2]],
  ['Slow drift',8,[9,'rim',2]],
  ['Total chaos',7,[11,'shaker',2],[13,'rim',2],[16,'clap',1]]];
 const ratio=a=>[...a].sort((x,y)=>x-y).join(':');
@@ -60,7 +60,7 @@ const M=structuredClone(DEF);
  for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
  for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}
  /* sounds there used to be: the nearest one left */
- const dry=x=>({beep:'wood',marimba:'wood',clave:'rim',click:'rim',cow:'knock',brush:'shaker'})[x]||x;M.snd=dry(M.snd);for(const c of CH)M.mix[c].snd=dry(M.mix[c].snd);
+ const dry=x=>({beep:'wood',marimba:'wood',clave:'rim',click:'rim',brush:'shaker'})[x]||x;M.snd=dry(M.snd);for(const c of CH)M.mix[c].snd=dry(M.mix[c].snd);
  /* a volume still at the old, quieter default moves to the new one; one the player chose stays */
  if(M.master===.9)M.master=1;
  for(const[c,v]of[['down',.9],['beat',.75],['sub',.5],['p1',.7],['p2',.7],['p3',.7]])if(M.mix[c].v===v)M.mix[c].v=DEF.mix[c].v;
@@ -110,7 +110,7 @@ let ctx=null,played=null,master=null,chans={},ready=null;
 const bufs={};                /* bufs[sound] = [hi, mid, lo] */
 const voice={};               /* voice[word] = AudioBuffer */
 const user=new Map();         /* id -> {name, buf} */
-const SOUNDS=[['wood','Woodblock'],['knock','Knock'],['rim','Drumsticks'],['clap','Clap'],['shaker','Shaker'],['drum','Kick and snare'],['voice','Voice count']];
+const SOUNDS=[['wood','Woodblock'],['cow','Cowbell'],['knock','Knock'],['rim','Drumsticks'],['clap','Clap'],['shaker','Shaker'],['drum','Kick and snare'],['voice','Voice count']];
 const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.get(id)||{}).name||'Sample'])[1];
 
 /* each synthetic sound, drawn three times: 0 bright (downbeat), 1 middle (beats), 2 dark (subdivisions).
@@ -118,6 +118,8 @@ const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.
    fast to be one. So they do not clash with the music, and the tuner can take them out of what it hears (deClick in
    index.html takes bursts up to 130 ms). Keep it that way: nothing that rings on. 'tick' is only for measuring the
    delay (calibration) */
+/* the cowbell's overtones, uneven as in real metal: times 560 Hz, level, seconds to fade 60 dB */
+const BELL=[[1,.8,.12],[1.52,.95,.11],[2.17,.7,.1],[2.71,.75,.09],[3.36,.6,.08],[4.13,.6,.07],[5.02,.5,.06],[6.31,.42,.05],[7.87,.35,.04],[9.6,.25,.03]];
 function synth(oc,id,v){
  const t=0,out=oc.createGain();out.connect(oc.destination);
  const filt=(node,type,f,q=.7)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b};
@@ -125,7 +127,7 @@ function synth(oc,id,v){
  const env=(node,peak,a,hold,d)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(peak*1e-3,t+a+hold+d);g.gain.linearRampToValueAtTime(0,t+a+hold+d+.01);node.connect(g);g.connect(out)};
  const osc=(f,type='sine')=>{const o=oc.createOscillator();o.type=type;o.frequency.value=f;o.start(t);return o};
  /* the same noise every time, so a sound never changes from one visit to the next */
- const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.3,oc.sampleRate),d=b.getChannelData(0);let x=id.charCodeAt(0)*7919+v*104729+1;for(let i=0;i<d.length;i++){x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);x=(x^x>>>14)+i+1|0;d[i]=x/2147483648}const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
+ const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.3,oc.sampleRate),d=b.getChannelData(0);let x=(id==='cow'?98/* the clank chosen by ear */:id.charCodeAt(0))*7919+v*104729+1;for(let i=0;i<d.length;i++){x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);x=(x^x>>>14)+i+1|0;d[i]=x/2147483648}const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
  /* noise may be clipped flat: that makes it louder and it only becomes other noise. A tone never may: that adds overtones */
  const flat=node=>{const g=oc.createGain(),c=oc.createWaveShaper();g.gain.value=8;c.curve=new Float32Array([-1,0,1]);node.connect(g);g.connect(c);return c};
  /* noise in a broad band round f, made dense and loud, with the hiss that adds taken off again */
@@ -135,6 +137,13 @@ function synth(oc,id,v){
   case'tick':{const f=[2600,2000,1600][v];env(osc(f),.15,.001,.017,.004);env(osc(f),.9,.03,.02,.06);env(flat(filt(filt(noise(),'highpass',1500),'lowpass',10000)),.85,.0003,.018,.025);break}
   /* hollow and dry: the body and the edge of the block */
   case'wood':{const f=[1150,880,670][v];env(band(f,2.2,f*2),1,.0008,.028,.06);env(band(f*2.4,1.6,f*4),.5,.0005,.012,.03);break}
+  /* a clank: each overtone is a band of noise with only a little clean tone in it, or it would play a note. The three
+     are one bell hit differently, not three pitches: full, softer, and damped by a hand */
+  case'cow':{const high=[1,.65,.85][v],len=[1,.85,.5][v];
+   BELL.forEach(([r,p,d],i)=>{const e=i/(BELL.length-1),f=560*r,g=p*(v===2&&r<1.3?.4:1)*(1-e+e*high);
+    env(osc(f),g*.22,.0005,.004,d*len*.5);
+    const k=oc.createGain();k.gain.value=8.8;filt(filt(noise(),'bandpass',f,16),'bandpass',f,9.6).connect(k);env(k,g,.0005,.012*len,d*len)});
+   env(band(3200,.6,8000),[.7,.45,.6][v],.0003,.002,.012);env(drop(900,300,.012),.4,.0004,.002,.012);break}
   /* knuckles on a table */
   case'knock':{const f=[600,460,350][v];env(band(f,1.3,f*2),1,.001,.028,.035);env(drop(f*1.6,f*.45,.03),.4,.001,.004,.035);env(band(1500,.8,2500),.5,.0005,.02,.03);break}
   /* two sticks: a dry crack */
@@ -162,10 +171,10 @@ function lift(b,pow=.7){
 /* PEAK is also where the limiter in setupAudio starts to round, so one sound alone is never bent */
 const PEAK=.9;
 function norm(b,peak=PEAK){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
-const LIFT={tick:0,wood:.65,knock:.55,rim:.65,clap:.55,shaker:.45,drum:.55};
+const LIFT={tick:0,wood:.65,cow:.65,knock:.55,rim:.65,clap:.55,shaker:.45,drum:.55};
 /* the sounds made of noise have thin peaks that keep the rest down. Rounding those off makes them as loud as the ringing
-   ones; it is only safe for noise, never for a tone */
-const FULL={wood:3,knock:3,rim:3,clap:3,shaker:3,drum:3};
+   ones; it is only safe for noise, never for a clean tone */
+const FULL={wood:3,cow:2.6,knock:3,rim:3,clap:3,shaker:3,drum:3};
 function fill(b,k){norm(b,1);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]*k);return norm(b)}
 async function render(id){
  const sr=ctx.sampleRate,out=[];
