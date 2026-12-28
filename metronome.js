@@ -21,7 +21,7 @@ const mixDef=(snd,v)=>({v,p:0,m:false,s:false,snd});
 const DEF={
  bpm:100,num:4,den:4,groups:null,acc:null,
  sub:1,subIn:1,swing:50,feel:[],
- snd:'wood',pitch:0,count:'bar',master:1,
+ snd:'wood',own:'',pitch:0,count:'bar',master:1,
  mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('knock',.85),p2:mixDef('rim',.85),p3:mixDef('shaker',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
@@ -238,19 +238,20 @@ async function loadNames(){try{for(const x of await req((await store('readonly')
  named=true;buildSoundSelects();renderUserList();refresh()}
 async function loadUser(){try{const all=await req((await store('readonly')).getAll());
  for(const r of all){try{user.set(r.id,{name:r.name,buf:prep(await decode(r.data.slice(0)))})}catch(e){}}}catch(e){}}
+const sndMsg=t=>$('mSndMsg').textContent=t;/* by the boxes: the panel covers the usual message line */
 async function importFile(f){
- await setupAudio();
- if(f.size>8e6){status('That file is too big. Use a sound under 8 MB.');return}
+ sndMsg('');await setupAudio();
+ if(f.size>8e6){sndMsg('That file is too big. Use a sound under 8 MB.');return}
  const data=await f.arrayBuffer();let buf;
- try{buf=prep(await decode(data.slice(0)))}catch(e){status('That file could not be read as audio. Try a .wav or .mp3.');return}
+ try{buf=prep(await decode(data.slice(0)))}catch(e){sndMsg('That file could not be read as audio. Try a .wav or .mp3.');return}
  const id='u'+Date.now().toString(36),name=f.name.replace(/\.[^.]+$/,'').slice(0,24)||'Sample';
- user.set(id,{name,buf});
- try{await req((await store('readwrite')).put({id,name,data}))}catch(e){status('Imported for this visit only: this browser would not store it.')}
- buildSoundSelects();renderUserList()}
+ user.set(id,{name,buf});M.snd=M.own=id;save();/* a new sound is the one you want to hear */
+ try{await req((await store('readwrite')).put({id,name,data}))}catch(e){sndMsg('Imported for this visit only: this browser would not store it.')}
+ buildSoundSelects();renderUserList();refresh();hear()}
 async function removeUser(id){
  user.delete(id);for(const c of CH)if(M.mix[c].snd===id)M.mix[c].snd=c.startsWith('p')?'knock':'pack';if(M.snd===id)M.snd='wood';save();
  try{await req((await store('readwrite')).delete(id))}catch(e){}
- buildSoundSelects();renderUserList()}
+ buildSoundSelects();renderUserList();refresh()}
 
 /* ---------- transport ---------- */
 let T=null;            /* the running transport */
@@ -522,7 +523,7 @@ ${layer('rhythm','Subdivision / Polyrhythm','msheet',`
  </div>
  ${group('Polyrhythm',`<div class="msnds" id="mPolyPre" role="group" aria-label="Polyrhythms to try"><button data-i="-1">Off</button>${POLYS.map(([n,b,...v],i)=>`<button data-i="${i}">${n}<small>${ratio([b,...v.map(x=>x[0])])}</small></button>`).join('')}</div><div id="mPolyEd"></div>`,'rPoly')}`)}
 ${layer('sound','Sound','msheet',`
- <div class="msnds" id="mSnds" role="group" aria-label="Main sound"></div>
+ <div class="msnds" id="mSnds" role="group" aria-label="Main sound"></div><p class="mnote" id="mSndMsg" role="status"></p>
  <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
  <div id="mPitRow">${slider('mPit','Pitch',-12,12,1)}<span class="mticks"><i>Lower</i><i>Higher</i></span></div>
  ${slider('mMaster','Volume',0,1,0.01)}
@@ -769,7 +770,8 @@ function soundOptions(withPack){
   [...user].map(([id,u])=>`<option value="${id}">${esc(u.name)}</option>`).join('')}
 function buildSoundSelects(){
  const all=[...SOUNDS,...[...user].map(([id,u])=>[id,u.name])];if(named&&!all.some(x=>x[0]===M.snd))M.snd='wood';
- $('mSnds').innerHTML=all.map(([v,n])=>`<button data-v="${v}" aria-pressed="${v===M.snd}">${esc(n)}</button>`).join('');
+ if(user.has(M.snd))M.own=M.snd;
+ $('mSnds').innerHTML=[...SOUNDS,['own','Custom']].map(([v,n])=>`<button data-v="${v}">${n}</button>`).join('');markSnd();
  buildMix();polySnds()}
 const panTxt=p=>Math.abs(p)<.03?'C':(p<0?'L':'R')+Math.round(Math.abs(p)*100);
 const pitTxt=p=>(p>0?'+':p<0?'−':'')+Math.abs(p)+' st';
@@ -802,14 +804,21 @@ const hearBar=()=>preview(t=>{const bar=M.num*pulseDur(M.bpm);
  const line=(n,hit)=>{for(let m=0;m<=n;m++){const s=m/n*bar;if(s<=6)hit(m%n,t+s)}};
  line(M.num,(m,s)=>play(m?'beat':'down',m?1:0,s,LV[M.acc[m]],String(m+1)));
  M.poly.forEach((v,i)=>{if(v.on)line(v.n,(m,s)=>play(PV[i],v.pitch,s,m?.78:1,String(m+1)))})});
-$('mSnds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;M.snd=b.dataset.v;$('mSnds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));save();refresh();hear()});
+/* Custom is one box for all imported sounds: it plays the last one used, and asks for a file when there is none */
+const isOwn=()=>!SOUNDS.some(s=>s[0]===M.snd);
+function markSnd(){$('mSnds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(isOwn()?'own':M.snd)));
+ $('mUser').querySelectorAll('[data-use]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.use===M.snd))}
+function useSnd(id){sndMsg('');M.snd=id;if(user.has(id))M.own=id;markSnd();save();refresh();hear()}
+$('mSnds').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;let v=b.dataset.v;
+ if(v==='own'){v=user.has(M.own)?M.own:[...user.keys()].pop();if(!v)return $('mFile').click()}
+ useSnd(v)});
 sliderBind('mPit',()=>M.pitch,v=>M.pitch=v,v=>v?(v>0?'+':'−')+Math.abs(v)+(Math.abs(v)===1?' semitone':' semitones'):'Normal');
 $('mPit').addEventListener('change',hear);
 segBind('mCount',v=>{M.count=v;save()});
 sliderBind('mMaster',()=>M.master,v=>{M.master=v;applyMix()},v=>Math.round(v*100)+'%');
 $('mFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)});
-function renderUserList(){$('mUser').innerHTML=[...user].map(([id,u])=>`<li><span>${esc(u.name)}</span><button class="mbtn ghost" data-del="${id}">Remove</button></li>`).join('')||'<li class="mnote">None yet.</li>'}
-$('mUser').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(b)removeUser(b.dataset.del)});
+function renderUserList(){$('mUser').innerHTML=[...user].map(([id,u])=>`<li><button class="muse" data-use="${id}" aria-pressed="${id===M.snd}">${esc(u.name)}</button><button class="mbtn ghost" data-del="${id}" aria-label="Remove ${esc(u.name)}">Remove</button></li>`).join('')||'<li class="mnote">None yet.</li>'}
+$('mUser').addEventListener('click',e=>{const u=e.target.closest('[data-use]');if(u)return useSnd(u.dataset.use);const b=e.target.closest('[data-del]');if(b)removeUser(b.dataset.del)});
 
 /* ---------- settings: latency, flash, vibration, screen, keys ---------- */
 function showLat(){$('mLat').value=M.lat;$('mLatV').textContent=(M.lat>0?'+':'')+M.lat+' ms';$('mMicLatV').textContent=M.micLat==null?'not measured':M.micLat+' ms'}
