@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-28 · mjayl0508 · 105576d
+**Changed:** Cowbell is back, remade: a metal clank with almost no pitch. Eight sounds now. High five, Clockwork and Prime time use it again. Code: `BELL` and `cow` in `metronome.js`. Website, README and App Store text say eight sounds.
+**Why:** mjayl0508 wanted a more realistic cowbell without so much pitch, and chose this one by ear from samples.
+**Tested:** Headless Chromium: identical to the chosen sample and on both pages. It rings less than half as much as the first cowbell and is about as loud. The tuner read a double stop correctly with it at 100 and 208 BPM and in sixteenths, quiet and loud, and never showed it as a note. No page errors. Not tried on a real phone.
+**Open / watch out:** The noise in it is fixed by a number in `noise` (98), so the sound stays the one that was chosen; changing that changes the sound. The entry below says seven sounds and that a saved Cowbell becomes Knock; neither is true any more.
+
 ## 2026-12-28 · mjayl0508 · f761cf8
 **Changed:** Four metronome sounds are gone: Claves, Cowbell, Soft click and Brushed snare. Seven are left: Woodblock, Knock, Drumsticks, Clap, Shaker, Kick and snare, Voice count. A saved one becomes the nearest left, and the polyrhythm presets use the ones left. Fast clicks go down to 20 ms (was 28). Code: `SOUNDS`, `synth`, `POLYS`, `cutAt` in `metronome.js`. In `index.html`, `holds`, `own` and the `bell` part of `deClick` are gone with the cowbell; `busy` in `deClick` is new. Website, README and App Store text say seven sounds.
 **Why:** mjayl0508 asked to remove Claves, Cowbell and sounds too much like another. By measurement Soft click was nearly the same as Drumsticks, and Brushed snare was close to Clap and Shaker.
