@@ -22,7 +22,7 @@ const DEF={
  bpm:100,num:4,den:4,groups:null,acc:null,
  sub:1,subIn:1,swing:50,feel:[],
  snd:'wood',pitch:0,count:'bar',master:1,
- mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('cow',.85),p2:mixDef('clave',.85),p3:mixDef('marimba',.85)},
+ mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('knock',.85),p2:mixDef('click',.85),p3:mixDef('rim',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
  wake:false,
@@ -35,19 +35,19 @@ const DEF={
  midi:{on:false,map:{}}
 };
 /* polyrhythms to try: name, beats in the bar, then each voice: hits per bar, sound, pitch (0 high to 2 low), semitones.
-   Major chord and Barbershop are chords slowed down until they are rhythms (4:5:6 and 4:5:6:7), so they play those notes */
+   Major chord and Barbershop are chords slowed down until they are rhythms (4:5:6 and 4:5:6:7) */
 const POLYS=[
- ['Hot cup of tea',2,[3,'marimba',0]],
- ['Pass the butter',3,[4,'clave',1]],
- ['High five',4,[5,'cow',1]],
+ ['Hot cup of tea',2,[3,'knock',0]],
+ ['Pass the butter',3,[4,'click',1]],
+ ['High five',4,[5,'knock',1]],
  ['Lucky seven',4,[7,'rim',0]],
- ['Major chord',4,[5,'marimba',1,4],[6,'marimba',0]],
- ['Barbershop',4,[5,'marimba',1,4],[6,'marimba',0],[7,'marimba',0,3]],
- ['Fibonacci',2,[3,'drum',0],[5,'marimba',1],[8,'drum',2]],
- ['Clockwork',4,[12,'rim',2],[3,'cow',2]],
- ['Prime time',3,[5,'cow',2],[7,'clave',1],[11,'drum',2]],
- ['Slow drift',8,[9,'beep',2]],
- ['Total chaos',7,[11,'drum',2],[13,'clave',2],[16,'brush',1]]];
+ ['Major chord',4,[5,'knock',1],[6,'click',0]],
+ ['Barbershop',4,[5,'knock',1],[6,'click',0],[7,'rim',1]],
+ ['Fibonacci',2,[3,'drum',0],[5,'click',1],[8,'shaker',2]],
+ ['Clockwork',4,[12,'rim',2],[3,'knock',2]],
+ ['Prime time',3,[5,'knock',2],[7,'click',1],[11,'shaker',2]],
+ ['Slow drift',8,[9,'click',2]],
+ ['Total chaos',7,[11,'shaker',2],[13,'click',2],[16,'brush',1]]];
 const ratio=a=>[...a].sort((x,y)=>x-y).join(':');
 const M=structuredClone(DEF);
 (function load(){try{const o=JSON.parse(localStorage.getItem('tritone-metro')||'{}');
@@ -59,6 +59,8 @@ const M=structuredClone(DEF);
  /* drop shortcuts for actions that no longer exist (next/previous song) */
  for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
  for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}
+ /* the ringing sounds there used to be: the nearest dry one */
+ const dry=x=>({clave:'rim',cow:'knock',beep:'click',marimba:'wood'})[x]||x;M.snd=dry(M.snd);for(const c of CH)M.mix[c].snd=dry(M.mix[c].snd);
  /* a volume still at the old, quieter default moves to the new one; one the player chose stays */
  if(M.master===.9)M.master=1;
  for(const[c,v]of[['down',.9],['beat',.75],['sub',.5],['p1',.7],['p2',.7],['p3',.7]])if(M.mix[c].v===v)M.mix[c].v=DEF.mix[c].v;
@@ -104,46 +106,51 @@ const SUBN={1:'none',2:'eighths',3:'triplets',4:'sixteenths',5:'quintuplets',6:'
 const subName=k=>M.den===4&&SUBN[k]?SUBN[k]:k===1?'none':k+' per beat';
 
 /* ---------- audio ---------- */
-let ctx=null,master=null,chans={},ready=null;
+let ctx=null,played=null,master=null,chans={},ready=null;
 const bufs={};                /* bufs[sound] = [hi, mid, lo] */
 const voice={};               /* voice[word] = AudioBuffer */
 const user=new Map();         /* id -> {name, buf} */
-const SOUNDS=[['wood','Woodblock'],['clave','Claves'],['rim','Rimshot'],['cow','Cowbell'],['beep','Sine beep'],['drum','Drum machine'],['marimba','Marimba'],['brush','Brushed snare'],['voice','Voice count']];
+const SOUNDS=[['wood','Woodblock'],['click','Soft click'],['knock','Knock'],['rim','Drumsticks'],['clap','Clap'],['shaker','Shaker'],['brush','Brushed snare'],['drum','Kick and snare'],['voice','Voice count']];
 const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.get(id)||{}).name||'Sample'])[1];
 
-/* each synthetic sound, drawn in three pitches: 0 high (downbeat), 1 middle (beats), 2 low (subdivisions).
-   Each is built like the real thing, so they are told apart by their body and length and not only by pitch.
-   'tick' is not on the list: it is the short, sharp click played while the tuner listens (see play) */
+/* each synthetic sound, drawn three times: 0 bright (downbeat), 1 middle (beats), 2 dark (subdivisions).
+   None of them has a note in it. They are bursts of noise, shaped by filters too broad to ring, and thuds that fall
+   in pitch too fast to be one, so they do not clash with the music and the tuner does not read them as a string.
+   Keep it that way: no steady oscillator here. 'tick' is only for measuring the delay (calibration) */
 function synth(oc,id,v){
  const t=0,out=oc.createGain();out.connect(oc.destination);
  const filt=(node,type,f,q=.7)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b};
  /* up in a, held, then down 60 dB in d */
  const env=(node,peak,a,hold,d)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(peak*1e-3,t+a+hold+d);g.gain.linearRampToValueAtTime(0,t+a+hold+d+.01);node.connect(g);g.connect(out)};
  const osc=(f,type='sine')=>{const o=oc.createOscillator();o.type=type;o.frequency.value=f;o.start(t);return o};
- const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.6,oc.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
+ /* the same noise every time, so a sound never changes from one visit to the next */
+ const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.3,oc.sampleRate),d=b.getChannelData(0);let x=id.charCodeAt(0)*7919+v*104729+1;for(let i=0;i<d.length;i++){x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);x=(x^x>>>14)+i+1|0;d[i]=x/2147483648}const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
  /* noise may be clipped flat: that makes it louder and it only becomes other noise. A tone never may: that adds overtones */
  const flat=node=>{const g=oc.createGain(),c=oc.createWaveShaper();g.gain.value=8;c.curve=new Float32Array([-1,0,1]);node.connect(g);g.connect(c);return c};
+ /* noise in a broad band round f, made dense and loud, with the hiss that adds taken off again */
+ const band=(f,q,top)=>filt(flat(filt(noise(),'bandpass',f,q)),'lowpass',top);
  const drop=(f0,f1,s)=>{const o=osc(f0);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+s);return o};
  switch(id){
   case'tick':{const f=[2600,2000,1600][v];env(osc(f),.15,.001,.017,.004);env(osc(f),.9,.03,.02,.06);env(flat(filt(filt(noise(),'highpass',1500),'lowpass',10000)),.85,.0003,.018,.025);break}
-  /* hollow and dry: a knock that settles onto its pitch */
-  case'wood':{const f=[1050,820,650][v];env(drop(f*1.35,f,.012),1,.0008,.04,.13);env(osc(f*2.6),.45,.0008,.014,.05);env(flat(filt(noise(),'bandpass',f*3,.5)),.7,.0003,.01,.022);break}
-  /* two hard sticks: one clear ringing note */
-  case'clave':{const f=[2450,2050,1720][v];env(osc(f),1,.0006,.045,.2);env(flat(filt(noise(),'bandpass',5000,.5)),.55,.0003,.006,.014);break}
-  /* a dry crack with a little shell under it */
-  case'rim':{env(flat(filt(filt(noise(),'highpass',[2200,1700,1300][v]),'lowpass',7500)),.9,.0003,.014,.05);env(drop([900,720,580][v],[520,420,340][v],.02),.7,.0005,.01,.05);break}
-  /* two clashing metal tones, as in the classic drum machine */
-  case'cow':{const f=[880,740,620][v],g=oc.createGain();g.gain.value=.5;osc(f,'square').connect(g);osc(f*.675,'square').connect(g);const m=filt(filt(g,'bandpass',f*1.25,1.1),'lowpass',f*4.5);env(m,1,.0008,.03,.06);env(m,.8,.0008,.06,.32);break}
-  case'beep':env(osc([1319,988,740][v]),1,.002,.09,.02);break;
-  /* kick, snare, hi-hat */
-  case'drum':{
-   if(v===0){env(drop(420,58,.07),1,.0008,.05,.26);env(filt(noise(),'bandpass',1800),.35,.0003,0,.012)}/* a phone speaker plays nothing as low as a drum: the sweep down from 420 carries it */
-   else if(v===1){env(flat(filt(filt(noise(),'highpass',900),'lowpass',8000)),.6,.0006,.02,.16);env(drop(330,190,.03),.7,.0006,.01,.1)}
-   else env(flat(filt(noise(),'highpass',7000)),.8,.0004,.004,.05);break}
-  /* a wooden bar over a pipe: a round low note, its second octave gone almost at once, and the thud of the mallet */
-  case'marimba':{const f=[784,523.25,392][v];env(osc(f),1,.0015,.03,.62);env(osc(f*4),.42,.0008,.006,.11);env(osc(f*9.9),.16,.0005,.002,.03);env(flat(filt(noise(),'bandpass',1100,.5)),.45,.0005,.006,.02);break}
+  /* hollow and dry: the body and the edge of the block */
+  case'wood':{const f=[1150,880,670][v];env(band(f,2.2,f*2),1,.0008,.012,.06);env(band(f*2.4,1.6,f*4),.45,.0005,.004,.02);break}
+  /* a small dull tap */
+  case'click':{const f=[2300,1750,1300][v];env(band(f,.8,f*1.5),1,.0008,.012,.03);break}
+  /* knuckles on a table */
+  case'knock':{const f=[600,460,350][v];env(band(f,1.3,f*2),1,.001,.018,.06);env(drop(f*1.6,f*.45,.03),.4,.001,.004,.035);env(band(1500,.8,2500),.25,.0005,.002,.014);break}
+  /* two sticks: a dry crack */
+  case'rim':{const f=[2800,2200,1650][v];env(band(f,.9,f*1.8),1,.0004,.007,.03);env(band(f*.42,1.4,f),.55,.0005,.01,.035);break}
+  /* hands never land together: three quick bursts, then the room */
+  case'clap':{const f=[1600,1280,1000][v],n=filt(band(f,1,f*2),'highpass',450);for(const[a,p,h,d]of[[0,.7,.003,.006],[.01,.8,.003,.007],[.021,1,.008,.07]]){const g=oc.createGain();g.gain.setValueAtTime(0,0);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(p,a+.0008);g.gain.setValueAtTime(p,a+h);g.gain.exponentialRampToValueAtTime(p*1e-3,a+h+d);g.gain.linearRampToValueAtTime(0,a+h+d+.01);n.connect(g);g.connect(out)}break}
+  /* seeds: a short swish */
+  case'shaker':env(filt(band([5400,4500,3700][v],.8,8000),'highpass',1800),1,.012,.016,.045);break;
   /* a soft swish that swells instead of striking */
-  case'brush':env(filt(filt(noise(),'bandpass',[5200,4000,3000][v],.6),'highpass',1200),1,.028,.03,.17);break;
+  case'brush':env(filt(band([3600,2800,2100][v],.5,5500),'highpass',600),1,.016,.026,.08);break;
+  /* kick, snare, hi-hat. A phone speaker plays nothing as low as a drum: the sweep down from 420 carries it */
+  case'drum':
+   if(v===0){env(drop(420,60,.045),1,.0008,.025,.07);env(band(1400,.7,2500),.35,.0004,.004,.02)}
+   else if(v===1){env(filt(band(1900,.5,4500),'highpass',600),.9,.0006,.016,.08);env(drop(330,150,.02),.5,.0006,.004,.04)}
+   else env(filt(band(7000,.7,10000),'highpass',4500),1,.0004,.007,.035);break;
  }
 }
 /* a click has to carry over a violin from a phone speaker. Its peak is already at the top, so raise the quieter part
@@ -158,7 +165,7 @@ function lift(b,pow=.7){
 /* PEAK is also where the limiter in setupAudio starts to round, so one sound alone is never bent */
 const PEAK=.9;
 function norm(b,peak=PEAK){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
-const LIFT={tick:0,beep:0,wood:.6,clave:.5,rim:.55,cow:.55,drum:.6,marimba:.5,brush:.5};
+const LIFT={tick:0,wood:.65,click:.6,knock:.55,rim:.65,clap:.55,shaker:.45,brush:.4,drum:.55};
 async function render(id){
  const sr=ctx.sampleRate,out=[];
  for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.75),sr);synth(oc,id,v);const b=await oc.startRendering();out.push(LIFT[id]?lift(b,LIFT[id]):norm(b))}
@@ -172,6 +179,8 @@ function setupAudio(){
  /* clicks that land together add up past full scale: round them off instead of letting them crackle */
  const lim=ctx.createWaveShaper(),cv=new Float32Array(4097);for(let i=0;i<4097;i++){const x=(i/2048-1)*4,a=Math.abs(x);cv[i]=a<=PEAK?x:Math.sign(x)*(PEAK+(1-PEAK)*Math.tanh((a-PEAK)/(1-PEAK)))}
  const pre=ctx.createGain();pre.gain.value=.25*Math.SQRT2;/* the panners take 3 dB off a centred sound */lim.curve=cv;master.connect(pre);pre.connect(lim);lim.connect(ctx.destination);
+ /* what was just played, for the tuner to compare with what it hears */
+ played=ctx.createAnalyser();played.fftSize=32768;const none=ctx.createGain();none.gain.value=0;lim.connect(played);played.connect(none);none.connect(ctx.destination);
  for(const c of CH){const g=ctx.createGain(),pn=ctx.createStereoPanner?ctx.createStereoPanner():null;
   if(pn){g.connect(pn);pn.connect(master)}else g.connect(master);chans[c]={g,pn}}
  applyMix();
@@ -196,7 +205,7 @@ function applyMix(){
 const sndOf=c=>{const s=M.mix[c].snd;return s==='pack'?M.snd:s};
 function bufFor(c,v,word){
  const s=sndOf(c);
- if(s==='voice')return(word&&voice[word])||bufs.beep[v];
+ if(s==='voice')return(word&&voice[word])||bufs.click[v];
  if(user.has(s))return user.get(s).buf||bufs.wood[v];
  return(bufs[s]||bufs.wood)[v]}
 
@@ -336,13 +345,11 @@ function schedulePulse(){
 function play(ch,v,t,gain,word){
  if(ch&&!M.sound)return;/* silent on purpose: flash or vibrate only */
  /* ch null: calibration clicks, which skip the mixer so a muted channel cannot hide them */
- /* while the tuner listens, every sound becomes the same short tick: a ringing one would be read as a note,
-    and the longer it is the more it moves the cents. The noise at its front keeps it loud */
- const tap=ch&&window.TritoneMic.live();
- const b=ch&&!tap?bufFor(ch,v,word):bufs.tick[v];if(!b)return;
+ /* the sound is the same whether or not the tuner is listening: the tuner takes the clicks out itself (deClick in index.html) */
+ const b=ch?bufFor(ch,v,word):bufs.tick[v];if(!b)return;
  const s=ctx.createBufferSource();s.buffer=b;
- /* the spoken count keeps its own voice */const pt=ch&&!tap&&sndOf(ch)!=='voice'?M.pitch+(M.mix[ch].pitch||0):0;if(pt)s.playbackRate.value=2**(pt/12);
- const g=ctx.createGain();g.gain.value=gain;if(tap){const a=Math.max(t,ctx.currentTime);g.gain.setValueAtTime(gain,a+.018);g.gain.linearRampToValueAtTime(0,a+.028)}s.connect(g);g.connect(ch?chans[ch].g:master);
+ /* the spoken count keeps its own voice */const pt=ch&&sndOf(ch)!=='voice'?M.pitch+(M.mix[ch].pitch||0):0;if(pt)s.playbackRate.value=2**(pt/12);
+ const g=ctx.createGain();g.gain.value=gain;s.connect(g);g.connect(ch?chans[ch].g:master);
  s.start(Math.max(t,ctx.currentTime));srcs.add(s);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word});s.onended=()=>{srcs.delete(s);g.disconnect()}}
 
 /* ---------- interruptions, background, screen ---------- */
@@ -763,7 +770,7 @@ function buildMix(){
    <label class="mfader"><span class="mrl"><span class="mk">Pan</span><b>${panTxt(x.p)}</b></span><input type="range" min="-1" max="1" step="0.05" value="${x.p}" data-k="p" aria-label="Pan for ${CHN[c]}"></label>
    <label class="mfader"><span class="mrl"><span class="mk">Pitch</span><b>${pitTxt(x.pitch)}</b></span><input type="range" min="-12" max="12" step="1" value="${x.pitch}" data-k="pitch" aria-label="Pitch for ${CHN[c]}, in semitones"></label></div></div>`}).join('');
  $('mMixNote').textContent=vis.length<CH.length?'Polyrhythm voices show here when on.':'';
- $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(named&&sl.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'cow':'pack';sl.value=M.mix[c].snd}})}
+ $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(named&&sl.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'knock':'pack';sl.value=M.mix[c].snd}})}
 $('mMix').addEventListener('input',e=>{const r=e.target.closest('.mxr'),k=e.target.dataset.k;if(!r||!['v','p','pitch'].includes(k))return;const c=r.dataset.c,x=M.mix[c];
  x[k]=+e.target.value;e.target.closest('label').querySelector('b').textContent=k==='v'?Math.round(x.v*100)+'%':k==='p'?panTxt(x.p):pitTxt(x.pitch);r.querySelector('.mxs').textContent=mixSum(c);applyMix();save()});
 $('mMix').addEventListener('change',e=>{const r=e.target.closest('.mxr');if(!r||e.target.dataset.k!=='snd')return;M.mix[r.dataset.c].snd=e.target.value;r.querySelector('.mxs').textContent=mixSum(r.dataset.c);polySnds();save();refresh()});
@@ -980,5 +987,7 @@ requestAnimationFrame(frame);
 /* ---------- start-up ---------- */
 buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();readGroups();showLat();showView();renderKeys();
 $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();loadNames();
-window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){openLayer('settings')},get micOpen(){return!!micOn},_reset(){if(T)stop('');micStop();micStart.mod=0;ready=null;ctx=null;master=null;chans={}},get running(){return!!T},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
+window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){openLayer('settings')},get micOpen(){return!!micOn},_reset(){if(T)stop('');micStop();micStart.mod=0;ready=null;ctx=null;played=null;master=null;chans={}},get running(){return!!T},get played(){return played},
+ /* a sound is on that goes on longer than a click: words, or one the player imported */
+ get long(){return!!played&&CH.some(c=>(c[0]!=='p'||M.poly[+c[1]-1].on)&&(sndOf(c)==='voice'||user.has(sndOf(c))))},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
 })();
