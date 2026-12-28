@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-28 · mjayl0508 · f761cf8
+**Changed:** Four metronome sounds are gone: Claves, Cowbell, Soft click and Brushed snare. Seven are left: Woodblock, Knock, Drumsticks, Clap, Shaker, Kick and snare, Voice count. A saved one becomes the nearest left, and the polyrhythm presets use the ones left. Fast clicks go down to 20 ms (was 28). Code: `SOUNDS`, `synth`, `POLYS`, `cutAt` in `metronome.js`. In `index.html`, `holds`, `own` and the `bell` part of `deClick` are gone with the cowbell; `busy` in `deClick` is new. Website, README and App Store text say seven sounds.
+**Why:** mjayl0508 asked to remove Claves, Cowbell and sounds too much like another. By measurement Soft click was nearly the same as Drumsticks, and Brushed snare was close to Clap and Shaker.
+**Tested:** Headless Chromium: the list at three widths, every removed sound's replacement, both pages playing identical sounds, and the tuner reading a double stop with each sound, with sixteenths and with Prime time. No page errors. Not listened to by Claude, and not tried on a real phone.
+**Open / watch out:** This replaces what the entry below says about Claves, Cowbell and `tones`. A loud click can still make a reading jump or drop out for a moment now and then.
+
 ## 2026-12-28 · mjayl0508 · 83ba94f, 3a97544
 **Changed:** (1) New metronome sounds with no note in them: Woodblock (remade), Soft click, Knock, Drumsticks, Clap, Shaker, Brushed snare, Kick and snare. Claves and Cowbell stay but stop short, and the cowbell now has uneven overtones like real metal. Voice count is as it was. Sine beep and Marimba are gone; a saved one becomes Soft click or Woodblock. (2) The metronome sounds the same on the tuner page: the swap to `tick` in `play` is gone (`tick` is only for calibration now). (3) When clicks come faster than 4 a second, each is cut shorter, on both pages (`cutAt`). Code: `SOUNDS`, `synth`, `LIFT`, `FULL`, `POLYS`, `play` in `metronome.js`; in `index.html`, `deVoice`, `holds`, the `bell` part of `deClick`, and `own` in `analyze`. Website, README and App Store text say eleven sounds.
 **Why:** mjayl0508 found the sounds too tonal and annoying, did not want them to change on the tuner page, and wanted Claves and Cowbell kept and nothing quieter than before.
