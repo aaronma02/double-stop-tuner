@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-28 · mjayl0508 · 83ba94f
+**Changed:** (1) New metronome sounds with no note in them: Woodblock (remade), Soft click, Knock, Drumsticks, Clap, Shaker, Brushed snare, Kick and snare, Voice count. Claves, Cowbell, Sine beep and Marimba are gone; a saved one becomes the nearest new sound, and the polyrhythm presets use the new ones. (2) The metronome sounds the same on the tuner page: the swap to `tick` in `play` is gone (`tick` is only for calibration now). Code: `SOUNDS`, `synth`, `LIFT`, `POLYS`, `play` in `metronome.js`; new `deVoice` in `index.html`. The support page, README and App Store text name the new sounds.
+**Why:** mjayl0508 found the sounds too tonal and annoying, and did not want them to change on the tuner page.
+**Tested:** Headless Chromium. Every sound measured for ringing and loudness, and compared on both tabs: identical. A D4+A4 double stop with the metronome mixed into the microphone: no wrong or missing notes at 100 BPM, within 0.7 cents for every sound but Voice count. No page errors. Not listened to by Claude, and not tried on a real phone.
+**Open / watch out:** The new sounds are up to about 5 dB quieter than the old ones. Voice count is too long for `deClick`, so `deVoice` compares the microphone with what was played; with a very loud count the cents can jump a few at times, and at 200 BPM notes can drop out. Imported sounds go the same way and were not tested. Major chord and Barbershop no longer play their chord, only its rhythm. Keep steady tones out of `synth`: the tuner would read them as notes. TestFlight build 4 has the old sounds.
+
 ## 2026-12-27 · aaronma02 · 817dabd
 **Changed:** The iPhone app's build number is 4. Build 4 is uploaded to App Store Connect and is in the TestFlight group Friends, status Testing. Its web files are the ones from e578335.
 **Why:** aaronma02 asked for testers to get the current version; they had build 2.
