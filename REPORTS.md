@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-28 · mjayl0508 · 4618388
+**Changed:** The sound boxes have a ninth, Custom, for imported sounds. With none imported, tapping it asks for a file. An import is now selected and played at once. With several, Custom plays the last one used, and tapping a name under Your sounds picks another; imported sounds no longer add boxes of their own. A file that cannot be read now says so under the boxes (the message was hidden behind the panel). Code: `useSnd`, `markSnd`, `importFile`, `sndMsg` in `metronome.js`; new saved setting `own`.
+**Why:** mjayl0508 wanted the empty ninth place filled with a Custom box that is selected on import.
+**Tested:** Headless Chromium at 320, 390 and 1000 wide: first and second import, cancelling, a bad file, switching, reloading, removing. The tuner read a double stop correctly with two imported ringing sounds playing; one of them, loud, showed as a note for a moment (4 of 118 readings) when nobody played. Not tried on a real phone or in the iPhone app.
+**Open / watch out:** Test saving over http, not from a `file://` page: there Chromium sometimes starts with empty storage. Importing with the file picker inside the iPhone app needs a try.
+
 ## 2026-12-28 · mjayl0508 · 105576d
 **Changed:** Cowbell is back, remade: a metal clank with almost no pitch. Eight sounds now. High five, Clockwork and Prime time use it again. Code: `BELL` and `cow` in `metronome.js`. Website, README and App Store text say eight sounds.
 **Why:** mjayl0508 wanted a more realistic cowbell without so much pitch, and chose this one by ear from samples.
