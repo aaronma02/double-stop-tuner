@@ -885,7 +885,9 @@ const Eng=(()=>{
      note had 3 or more (a double stop's notes, 2+ of their own); noise had 0, and sub-harmonic ghosts,
      which borrow the real note's partials, had 0 or 1 of their own. */
   const localMed=f=>{const k=Math.round(f/df),w=Math.max(12,Math.round(k*0.12)),a=[];for(let q=Math.max(1,k-w);q<=Math.min(kTop,k+w);q++)if(Math.abs(q-k)>3)a.push(mag[q]);a.sort((x,y)=>x-y);return a[a.length>>1]||1e-12};
-  const sharp=(n,other)=>{const sh=new Set(other?other.m.map(x=>x.j):[]);let c=0,cu=0;for(const x of n.m){if(pk[x.j].a>10*localMed(pk[x.j].f)){c++;if(!sh.has(x.j))cu++}}return[c,cu]};
+  /* own: frequencies the metronome itself is playing (cowbell, claves). They are no sign of a string */
+  const mine=f=>o.own&&o.own.some(x=>Math.abs(f/x-1)<.02);
+  const sharp=(n,other)=>{const sh=new Set(other?other.m.map(x=>x.j):[]);let c=0,cu=0;for(const x of n.m){if(!mine(pk[x.j].f)&&pk[x.j].a>10*localMed(pk[x.j].f)){c++;if(!sh.has(x.j))cu++}}return[c,cu]};
   out.notes=notes.map((n,i)=>{const[lt,ltu]=sharp(n,notes.length===2?notes[1-i]:null);return{f:n.f,fr:n.fr,score:n.s,h:n.m.map(x=>x.h),lt,ltu}});
   if(out.notes.length===1&&o.mode!=='single'){const oc=octv(out.notes[0].f);if(oc){oc[0].lt=oc[0].ltu=out.notes[0].lt;out.notes=oc}}
   return out;
@@ -1565,15 +1567,23 @@ themeUI();
 
 /* ---------- main loop ---------- */
 /* the metronome's own click reaches the microphone, often far louder than the string. Its level jumps for a moment and
-   drops back, where a played note stays, so pull any short burst (up to 130 ms) down to the level around it. */
-function deClick(b,sr){
+   drops back, where a played note stays, so pull any short burst (up to 130 ms) down to the level around it.
+   bell: a cowbell's echo in the room goes on longer and has a note in it. So a longer burst goes too if it dies away as
+   fast as an echo (to a quarter within 130 ms), and the level around it is taken from the quieter moments. */
+function deClick(b,sr,bell){
  const n=Math.round(sr*.004),m=Math.floor(b.length/n),e=new Float32Array(m);
  for(let i=0;i<m;i++){let s=0;for(let j=i*n;j<(i+1)*n;j++)s+=b[j]*b[j];e[i]=Math.sqrt(s/n)}
- const mid=[...e].sort((x,y)=>x-y)[m>>1],top=mid*1.6+1e-5,most=Math.round(.13/.004),g=new Float32Array(m).fill(1);
+ const mid=[...e].sort((x,y)=>x-y)[bell?m>>2:m>>1],top=mid*1.6+1e-5,most=Math.round(.13/.004),g=new Float32Array(m).fill(1);
  for(let i=0;i<m;i++){if(e[i]<=top)continue;let j=i,q=0;for(let k=i;k<m&&q<4;k++)if(e[k]>top){j=k;q=0}else q++;/* a burst ends after 4 quiet blocks */
-  if(j-i<most)for(let k=i;k<=j;k++)if(e[k]>top)g[k]=mid/e[k];i=j}
+  let gone=j-i<most;if(!gone&&bell&&j-i<most*2.5){let pk=0,at=i;for(let k=i;k<=j;k++)if(e[k]>pk){pk=e[k];at=k}gone=at-i<most/2&&at+most<=j&&e[at+most]<pk/4}
+  if(gone)for(let k=i;k<=j;k++)if(e[k]>top)g[k]=mid/e[k];i=j}
  for(let i=0;i<m;i++){const a=g[i],z=g[Math.min(m-1,i+1)];for(let j=0;j<n;j++)b[i*n+j]*=a+(z-a)*j/n}
  return b}
+/* does what is left hold its level, as a note does? An echo dies away: its quieter moments are far below the rest */
+function holds(b,sr){
+ const n=Math.round(sr*.012),m=Math.floor(b.length/n),e=new Float32Array(m);let all=0;
+ for(let i=0;i<m;i++){let s=0;for(let j=i*n;j<(i+1)*n;j++)s+=b[j]*b[j];e[i]=Math.sqrt(s/n);all+=s/n/m}
+ return e.sort()[m>>2]>Math.sqrt(all)*.35}
 /* the spoken count and imported sounds last too long for deClick. The app knows what it played, so find how late the
    microphone hears it (the lag, averaged over many readings) and turn those moments down to the level of the rest.
    False when they leave too little to read. */
@@ -1602,12 +1612,13 @@ function loop(now){
  if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.2+0.8*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
  if(running&&an&&now-last>=50){
   last=now;
-  an.getFloatTimeDomainData(buf);let clear=true;if(window.TritoneMetro&&TritoneMetro.running)TritoneMetro.long?clear=deVoice(buf,ac.sampleRate):deClick(buf,ac.sampleRate);
-  const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,now,hint:tracks.filter(t=>t.hits>=5&&now-t.real<1000).map(t=>t.f)});
+  an.getFloatTimeDomainData(buf);let clear=true;if(window.TritoneMetro&&TritoneMetro.running)TritoneMetro.long?clear=deVoice(buf,ac.sampleRate):deClick(buf,ac.sampleRate,TritoneMetro.bell);
+  const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,now,own:window.TritoneMetro&&TritoneMetro.running?TritoneMetro.tones:null,hint:tracks.filter(t=>t.hits>=5&&now-t.real<1000).map(t=>t.f)});
   /* like Tunable, show nothing rather than a guess: a note needs 3 sharp partials, a second note 2 of its own;
      an octave's hidden upper note stands or falls with the lower one */
   let sure=r.notes.filter(n=>n.lt==null||(n.lt>=3&&(r.notes.length<2||n.ltu>=2)));
   if(sure.length===1&&sure[0].hidden)sure=[];
+  if(sure.length&&window.TritoneMetro&&TritoneMetro.running&&TritoneMetro.bell&&!TritoneMetro.long&&!holds(buf,ac.sampleRate))sure=[];
   /* a moment with only the metronome's voice in it keeps the last reading, briefly, instead of a guess */
   if(clear)clearAt=now;if(clear||now-clearAt>700)assign(track(clear?sure:[]));heard=!!slots[0];readLive(now);
   if(heard)for(let s=0;s<2;s++){const t=slots[s];
