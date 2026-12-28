@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-28 · mjayl0508 · 82286f0
+**Changed:** The tutorial's descriptions are in Archivo like the rest of the app, not the device's book serif, and the step count is a little bolder. Code: `.trc p` and `.trf span` in `index.html`; DESIGN.md says so too.
+**Why:** mjayl0508 asked to fix the tutorial's font.
+**Tested:** Headless Chromium, both tutorials, at 320, 390, 844 (sideways) and 1000 wide: every card stays on screen and no text is cut off. Not tried on a real phone.
+**Open / watch out:** Nothing open. The wording is unchanged.
+
 ## 2026-12-28 · mjayl0508 · 4618388
 **Changed:** The sound boxes have a ninth, Custom, for imported sounds. With none imported, tapping it asks for a file. An import is now selected and played at once. With several, Custom plays the last one used, and tapping a name under Your sounds picks another; imported sounds no longer add boxes of their own. A file that cannot be read now says so under the boxes (the message was hidden behind the panel). Code: `useSnd`, `markSnd`, `importFile`, `sndMsg` in `metronome.js`; new saved setting `own`.
 **Why:** mjayl0508 wanted the empty ninth place filled with a Custom box that is selected on import.
