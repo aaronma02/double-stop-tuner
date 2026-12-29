@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-29 · mjayl0508 · 3e02527
+**Changed:** After an update, a browser can no longer run its old saved `metronome.js` with the new page, which made the metronome's settings lose their styling. Flash options now open under the flash switches, not under Vibrate. Code: `metronome.js?v=…` in `index.html`, new `tools/stamp.sh`, the settings layer in `metronome.js`, DESIGN.md.
+**Why:** mjayl0508 saw something wrong in the metronome's settings right after the last push. The mixed files reproduce a broken panel, but it is not confirmed that this is what they saw.
+**Tested:** Headless Chromium: all settings checks again, and the panel at 320, 390, 844 and 1200 wide with light and vibration faked as available. Not tried on a real phone.
+**Open / watch out:** Run `tools/stamp.sh` after every edit to `metronome.js`, before committing (`--check` only tells you). The iPhone app ignores the part after `?`, from reading its file loader; not run in Xcode.
+
 ## 2026-12-29 · mjayl0508 · 119018f
 **Changed:** Both settings menus are now a plain list: each setting is one line with its current choice at the right, and tapping it opens the choices under it, one at a time. On/off settings are switches. Nothing was removed; some names are shorter (Keep screen on, Accent colors), and Timing is now Bluetooth delay. Code: the `#sheet` markup, `TritoneRows` and the `.li`/`.lp`/`.lg` CSS in `index.html`; the settings layer and `row()` in `metronome.js`; one help answer in `support.html`; DESIGN.md.
 **Why:** mjayl0508 found the settings cluttered and picked this layout from five mockups.
