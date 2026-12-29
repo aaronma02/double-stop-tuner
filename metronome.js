@@ -451,6 +451,7 @@ const layer=(id,title,kind,body)=>`<section class="mlayer ${kind}" id="L-${id}" 
 const fold=(title,hint,body,id='')=>`<details class="mdet"${id?` id="${id}"`:''}><summary><h3>${title}</h3><span class="mk">${hint}</span></summary><div class="mdb">${body}</div></details>`;
 const group=(title,body,id='')=>`<div class="mgrp"${id?` id="${id}"`:''}><h3>${title}</h3>${body}</div>`;
 const CHEV='<svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
+const sw=(id,name)=>`<button class="li" id="${id}"><span>${name}</span><i class="sw"></i></button>`;
 /* a line in Settings: its choices open under it (TritoneRows in index.html) */
 const row=(id,title,body,val='')=>`<div class="lf"><button class="li" id="r-${id}" aria-expanded="false" aria-controls="p-${id}"><span>${title}</span><b class="lv"${val?` id="${val}"`:''}></b>${CHEV}</button><div class="lp" id="p-${id}" hidden>${body}</div></div>`;
 const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['fill','Play a fill'],['stage','Stage mode']];
@@ -528,11 +529,12 @@ ${layer('sound','Sound','msheet',`
  ${fold('Mixer','level and sound of each part',`<div id="mMix"></div><p class="mnote" id="mMixNote"></p>`,'fMix')}
  ${fold('Your sounds','import your own',`<label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label><ul class="muser" id="mUser"></ul>`)}`)}
 ${layer('settings','Metronome settings','drop',`
- <div class="lg" role="group" aria-label="How the beat reaches you">${[['bSound','Play sound'],['bScreen','Flash screen'],['bLight','Camera light'],['bVib','Vibrate']].map(([id,n])=>`<button class="li" id="${id}"><span>${n}</span><i class="sw"></i></button>`).join('')}
+ <div class="lg" role="group" aria-label="How the beat reaches you">${sw('bSound','Play sound')}${sw('bScreen','Flash screen')}${sw('bLight','Camera light')}
   <p class="mnote" id="sigN" role="status"></p>
   <div class="msub" id="fOpts">${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
    ${slider('fAmt','Flash strength',0.1,1,0.05)}
    <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p></div>
+  ${sw('bVib','Vibrate')}
   <div class="msub" id="hOpts">${slider('hAmt','Vibration length',0.3,2,0.1)}
    <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>
   <button class="li" data-open="sound"><span>Sound</span><b class="lv" id="oSnd"></b>${CHEV}</button></div>
