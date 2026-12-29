@@ -947,6 +947,7 @@ function refresh(){
  const on=M.poly.filter(v=>v.on).map(v=>v.n),pn=polyNow();
  for(const b of $('mPolyPre').children)b.setAttribute('aria-pressed',+b.dataset.i===pn);
  $('qSub').textContent=[k>1&&subName(M.sub)+(M.subIn>1?' ×'+M.subIn:''),on.length&&ratio([...on,M.num])].filter(Boolean).join(' · ')||'Off';
+ $('qSub').classList.toggle('long',$('qSub').textContent.length>10);
  buildFeel();
  $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');$('mPitRow').hidden=['down','beat','sub'].every(c=>sndOf(c)==='voice');
  for(const id in SIG)$(id).setAttribute('aria-pressed',!!SIG[id][0]());
@@ -955,7 +956,7 @@ function refresh(){
  $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;
  /* the main screen names what is on out of sight, so nothing changes the beat unseen; a tap opens the place to change it */
  const swing=k%2===0&&M.swing!==50&&'Swing '+fmt(M.swing)+'%',mute=M.sound&&CH.some(c=>M.mix[c].m||M.mix[c].s)&&'Some sounds muted';
- $('oSnd').textContent=$('qSnd').textContent=sndName(M.snd);
+ $('oSnd').textContent=$('qSnd').textContent=sndName(M.snd);$('qSnd').classList.toggle('long',$('qSnd').textContent.length>10);
  $('mOn').textContent=[!M.sound&&'Sound off',mute,swing].filter(Boolean).join(' · ');$('mOn').hidden=!$('mOn').textContent;$('mOn').dataset.open=!M.sound?'settings':mute?'sound':'rhythm';$('mOn').dataset.go=mute&&M.sound?'fMix':'';
  showTempo()}
 

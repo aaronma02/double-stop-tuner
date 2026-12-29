@@ -66,6 +66,8 @@ html{touch-action:pan-x pan-y}
 html,body{height:100%}
 body{margin:0;background:var(--grain),var(--paper);color:var(--ink);font:500 16px/1.4 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 ::selection{background:var(--pink);color:var(--ink)}
+/* every word in the app is in capitals. Form controls do not inherit that by themselves; the feedback box keeps what you type */
+body{text-transform:uppercase}button,input,select,option,::placeholder{text-transform:inherit}textarea{text-transform:none}textarea::placeholder{text-transform:uppercase}
 button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;padding:0}
 button:disabled{opacity:.35;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
@@ -229,7 +231,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (max-width:699px){.top{gap:4px;padding-left:8px;padding-right:8px}.tab{width:40px;padding:0;justify-content:center}.tab svg{display:block}.tab span{display:none}
  .mode .seg button{min-width:34px;padding:0 6px}.top .ib{width:40px}.qmet{padding:0 6px;gap:3px;font-size:14px}}
 @media (max-width:389px){.recording .stgb{padding:0 6px}.recording .stgb svg{display:none}.qmet b{display:none}.qmet{width:40px;padding:0;justify-content:center}}
-@media (max-width:359px){.gw .ax{padding-left:4px;padding-right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}.top{gap:3px;padding-left:6px;padding-right:6px}.tab,.qmet,.top .ib{width:36px}.mode .seg button{min-width:30px}.recT{font-size:13px}}
+@media (max-width:359px){.gw .ax{left:4px;right:4px;font-size:10px;gap:2px;letter-spacing:-.03em}.top{gap:3px;padding-left:6px;padding-right:6px}.tab,.qmet,.top .ib{width:36px}.mode .seg button{min-width:30px}.recT{font-size:13px}}
 
 /* metronome: one glanceable screen (tools, beat, tempo, rhythm strip, transport);
    quick sheets and drawers hold the rest. The tempo stays the pink field. */
@@ -352,11 +354,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mq .mk{font-size:10px;letter-spacing:.06em;white-space:nowrap}
 .mq:active{background:var(--ink);color:var(--paper)}
 @media (max-width:599px){.mq b{font-size:16px}.mqx{display:none}}
+@media (max-width:379px){.mq b{font-size:14px;letter-spacing:-.02em}.gw .ax{left:5px;right:5px;font-size:11px;gap:2px;letter-spacing:-.03em}#L-settings .mline .mseg button{padding:0 2px;letter-spacing:-.01em}#L-settings .mgo{padding:0 8px;gap:6px}#L-settings .mgo span,#L-settings .mgo b{font-size:13px;letter-spacing:-.01em}}
+/* a long value (triplets with a polyrhythm) takes two smaller lines instead of being cut off */
+.mq b.long:not(#x){font-size:12px;line-height:1.1;white-space:normal}
 @media (min-width:600px) and (max-width:1100px){.mqx{display:none}}
 /* the sounds, all in view: tap one to hear it and use it */
 .msnds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.msnds button{min-height:52px;padding:4px 6px;border:var(--rule);font-weight:800;font-size:14px;line-height:1.15;overflow-wrap:anywhere}
-@media (max-width:359px){.msnds button{font-size:12.5px;padding:4px 3px}}
+.msnds button{min-height:52px;padding:4px 6px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:0;line-height:1.15;overflow-wrap:anywhere}.msnds button{padding:4px 2px}
+@media (max-width:379px){.msnds button{font-size:12px;letter-spacing:-.02em}}@media (max-width:359px){.msnds button{font-size:11px;letter-spacing:-.01em}}
 .msnds small{display:block;margin-top:3px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 #mPolyPre{margin-bottom:8px}
 .msnds button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
@@ -383,7 +388,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .seg.mseg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 .mlb>.seg.mseg,.mgrp>.seg.mseg,.mlb>div>.seg.mseg{width:100%}
 .mline>.seg.mseg{width:auto;flex:1;min-width:200px}
-.seg.mseg button{min-width:44px;padding:0 8px;font-size:13px;letter-spacing:.02em;text-transform:none;line-height:1.1;white-space:normal}
+.seg.mseg button{min-width:44px;padding:0 8px;font-size:13px;letter-spacing:.02em;line-height:1.1;white-space:normal}
 .seg.mseg svg{width:22px;height:22px}
 .mbtn{height:44px;padding:0 14px;background:var(--ink);color:var(--paper);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;white-space:nowrap}
 .mbtn.ghost{background:transparent;color:var(--ink);border:var(--rule)}
@@ -507,7 +512,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .mcell{max-width:80px}
  .vring{max-height:520px}.vpend svg{max-height:440px}
 }
-@media (max-width:359px),(max-height:560px) and (min-width:600px) and (max-width:760px){.mq .mk{font-size:9.5px;letter-spacing:.01em}.mq b{font-size:14px}}
+@media (max-width:359px),(max-height:560px) and (min-width:600px) and (max-width:760px){.mq .mk{font-size:9.5px;letter-spacing:.01em}.mq b{font-size:12.5px}}
 /* phone held sideways: two columns, no scrolling */
 @media (max-height:560px) and (min-width:600px){
  .mview{grid-template-columns:minmax(0,1fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;padding-top:6px}
