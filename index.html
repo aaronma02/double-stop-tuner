@@ -364,6 +364,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .msnds small{display:block;margin-top:3px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
 #mPolyPre{margin-bottom:8px}
 .msnds button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#mSnds button:last-child{grid-column:1/-1}/* Custom, on a row of its own */
 /* extras that are on (swing, a muted sound): the main screen names them */
 .mon{align-self:center;max-width:100%;min-height:32px;padding:0 10px;font-size:13px;font-weight:800;text-decoration:underline;text-underline-offset:3px}
 /* transport */
@@ -891,9 +892,13 @@ const Eng=(()=>{
      note had 3 or more (a double stop's notes, 2+ of their own); noise had 0, and sub-harmonic ghosts,
      which borrow the real note's partials, had 0 or 1 of their own. */
   const localMed=f=>{const k=Math.round(f/df),w=Math.max(12,Math.round(k*0.12)),a=[];for(let q=Math.max(1,k-w);q<=Math.min(kTop,k+w);q++)if(Math.abs(q-k)>3)a.push(mag[q]);a.sort((x,y)=>x-y);return a[a.length>>1]||1e-12};
-  const sharp=(n,other)=>{const sh=new Set(other?other.m.map(x=>x.j):[]);let c=0,cu=0;for(const x of n.m){if(pk[x.j].a>10*localMed(pk[x.j].f)){c++;if(!sh.has(x.j))cu++}}return[c,cu]};
-  out.notes=notes.map((n,i)=>{const[lt,ltu]=sharp(n,notes.length===2?notes[1-i]:null);return{f:n.f,fr:n.fr,score:n.s,h:n.m.map(x=>x.h),lt,ltu}});
-  if(out.notes.length===1&&o.mode!=='single'){const oc=octv(out.notes[0].f);if(oc){oc[0].lt=oc[0].ltu=out.notes[0].lt;out.notes=oc}}
+  /* o.metro: the metronome's own tones, in Hz. In an echoing room they ring on like a note's partials, so a partial on one
+     of them says nothing either way. It is left out, and a high note, which has few partials, then needs fewer */
+  const mine=f=>!!o.metro&&o.metro.some(x=>Math.abs(f-x)<3+x*.012);
+  const need=f=>{let left=0,own=0;for(let h=1;h<=16&&h*f<fTop;h++)mine(h*f)?own++:left++;return own?Math.max(1,Math.min(3,left)):3};
+  const sharp=(n,other)=>{const sh=new Set(other?other.m.map(x=>x.j):[]);let c=0,cu=0;for(const x of n.m){if(!mine(pk[x.j].f)&&pk[x.j].a>10*localMed(pk[x.j].f)){c++;if(!sh.has(x.j))cu++}}return[c,cu]};
+  out.notes=notes.map((n,i)=>{const[lt,ltu]=sharp(n,notes.length===2?notes[1-i]:null);return{f:n.f,fr:n.fr,score:n.s,h:n.m.map(x=>x.h),lt,ltu,need:need(n.f)}});
+  if(out.notes.length===1&&o.mode!=='single'){const oc=octv(out.notes[0].f);if(oc){oc[0].lt=oc[0].ltu=out.notes[0].lt;oc[0].need=out.notes[0].need;out.notes=oc}}
   return out;
 
   /* ---- hidden upper notes (octave 2:1, twelfth 3:1, double octave 4:1) ----
@@ -1126,10 +1131,10 @@ let vt=0,heard=false;/* graph clock (ms): only advances while a note sounds, so 
 /* the right graph's own clock and history: it also stops while only one note sounds, so its line isn't broken up (Overlay keeps to hist) */
 let rt=0,right=[];
 const breakTraces=()=>{for(const H of hist)H.push({t:vt,gap:true});right.push({t:rt,gap:true});tracks=[];slots[0]=slots[1]=null;live=newCtx()};
-let ac=null,an=null,zero=null,micSrc=null,src=[],buf=null,mic=null,running=false;
+let ac=null,an=null,zero=null,micSrc=null,src=[],past=null,buf=null,mic=null,running=false;
 function ensureCtx(){
- if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=16384;
-  zero=ac.createGain();zero.gain.value=0;an.connect(zero);zero.connect(ac.destination);buf=new Float32Array(an.fftSize)}
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=32768;
+  zero=ac.createGain();zero.gain.value=0;an.connect(zero);zero.connect(ac.destination);past=new Float32Array(an.fftSize);buf=past.subarray(16384)/* a reading looks at the newer half; what came before lets deBell settle */}
  if(ac.state==='suspended')ac.resume();
 }
 function stopAll(){const had=mic;for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
@@ -1592,13 +1597,19 @@ function deClick(b,sr,busy){
   if(j-i<most)for(let k=i;k<=j;k++)if(e[k]>top)g[k]=busy?(mid/e[k])**2:mid/e[k];i=j}
  for(let i=0;i<m;i++){const a=g[i],z=g[Math.min(m-1,i+1)];for(let j=0;j<n;j++)b[i*n+j]*=a+(z-a)*j/n}
  return b}
+/* the accent bell rings through the whole bar, so it cannot be turned down like a click. But the app knows its tones to the
+   hertz and how fast each fades, and a room does not change either: two zeros on such a tone cancel it, ring and all, and
+   hardly touch anything 10 Hz away. What is left is the strike, a short burst for deClick */
+function deBell(b,sr,modes){for(const[f,fade]of modes){if(f>6000)continue;/* the readings do not look higher */
+ const w=2*Math.PI*f/sr,z=Math.exp(-6.908/fade/sr),p=Math.exp((-6.908/fade-45)/sr),c=Math.cos(w),a1=-2*z*c,a2=z*z,b1=2*p*c,b2=-p*p;let x1=0,x2=0,y1=0,y2=0;
+ for(let i=0;i<b.length;i++){const x=b[i],y=x+a1*x1+a2*x2+b1*y1+b2*y2;x2=x1;x1=x;y2=y1;y1=y;b[i]=y}}}
 /* the spoken count and imported sounds last too long for deClick. The app knows what it played, so find how late the
    microphone hears it (the lag, averaged over many readings) and turn those moments down to the level of the rest.
    False when they leave too little to read. */
 let lagS=null,played=null;
 function deVoice(b,sr){
  const an=TritoneMetro.played,n=Math.round(sr*.004),m=Math.floor(b.length/n),K=Math.min(m,Math.floor((an.fftSize-m*n)/n)-12);
- if(!played||played.length!==an.fftSize)played=new Float32Array(an.fftSize);an.getFloatTimeDomainData(played);
+ if(!played||played.length!==an.fftSize)played=new Float32Array(an.fftSize);an.getFloatTimeDomainData(played);deBell(played,sr,TritoneMetro.bell);/* as b was */
  const lev=(a,end,cnt)=>{const e=new Float32Array(cnt);for(let i=0;i<cnt;i++){let s=0,o=end-(cnt-i)*n;for(let j=0;j<n;j++)s+=a[o+j]*a[o+j];e[i]=Math.sqrt(s/n)}return e};
  const e=lev(b,b.length,m),p=lev(played,played.length,m+K+12),P=p.length;/* p[P-m-k+i] is what played k blocks before e[i] */
  if(!p.some(v=>v>.004))return true;
@@ -1620,11 +1631,13 @@ function loop(now){
  if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.2+0.8*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
  if(running&&an&&now-last>=50){
   last=now;
-  an.getFloatTimeDomainData(buf);let clear=true;if(window.TritoneMetro&&TritoneMetro.running)TritoneMetro.long?clear=deVoice(buf,ac.sampleRate):deClick(buf,ac.sampleRate,TritoneMetro.busy);
-  const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,now,hint:tracks.filter(t=>t.hits>=5&&now-t.real<1000).map(t=>t.f)});
+  an.getFloatTimeDomainData(past);let clear=true,metro=null;
+  if(window.TritoneMetro&&TritoneMetro.near){const sr=ac.sampleRate;metro=TritoneMetro.tones;deBell(past,sr,TritoneMetro.bell);
+   if(TritoneMetro.long)clear=deVoice(buf,sr);else deClick(buf,sr,TritoneMetro.busy)}
+  const r=Eng.analyze(buf,ac.sampleRate,{...RANGE,gate:0.0008,mode:S.mode,pairGain:S.mode==='double'?0.1:0.2,now,metro,hint:tracks.filter(t=>t.hits>=5&&now-t.real<1000).map(t=>t.f)});
   /* like Tunable, show nothing rather than a guess: a note needs 3 sharp partials, a second note 2 of its own;
      an octave's hidden upper note stands or falls with the lower one */
-  let sure=r.notes.filter(n=>n.lt==null||(n.lt>=3&&(r.notes.length<2||n.ltu>=2)));
+  let sure=r.notes.filter(n=>n.lt==null||(n.lt>=n.need&&(r.notes.length<2||n.ltu>=Math.min(2,n.need))));
   if(sure.length===1&&sure[0].hidden)sure=[];
   /* a moment with only the metronome's voice in it keeps the last reading, briefly, instead of a guess */
   if(clear)clearAt=now;if(clear||now-clearAt>700)assign(track(clear?sure:[]));heard=!!slots[0];readLive(now);
@@ -1632,7 +1645,7 @@ function loop(now){
    if(t){const{m,c}=liveRd[s];hist[s].push({t:vt,c,m});if(s)right.push({t:rt,c,m})}
    else hist[s].push({t:vt,gap:true})}
   /* a reading belongs to the middle of its analysis window, less the one step the tracker waits to confirm a note */
-  if(rec)rec.frames.push({t:ac.currentTime-an.fftSize/2/ac.sampleRate-.05,n:slots.map(t=>t?{f:t.f,merged:!!t.merged}:null)});
+  if(rec)rec.frames.push({t:ac.currentTime-buf.length/2/ac.sampleRate-.05,n:slots.map(t=>t?{f:t.f,merged:!!t.merged}:null)});
   trim();render();
  }
  if(rec&&rec.t0!==null)$('recT').textContent=fmtT(rec.n/ac.sampleRate);
@@ -1723,6 +1736,6 @@ requestAnimationFrame(loop);
 </script>
 <!-- the number changes with the file, so a browser never runs an old saved copy with a new page: run tools/stamp.sh after editing metronome.js -->
 <script src="assets/voice.js"></script>
-<script src="metronome.js?v=b1e8e426"></script>
+<script src="metronome.js?v=e0e8b3a8"></script>
 </body>
 </html>

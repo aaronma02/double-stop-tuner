@@ -22,7 +22,7 @@ const DEF={
  bpm:100,num:4,den:4,groups:null,acc:null,
  sub:1,subIn:1,swing:50,feel:[],
  snd:'wood',own:'',pitch:0,count:'bar',master:1,
- mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('knock',.85),p2:mixDef('rim',.85),p3:mixDef('shaker',.85)},
+ mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('clave',.85),p2:mixDef('rim',.85),p3:mixDef('shaker',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
  wake:false,
@@ -37,17 +37,17 @@ const DEF={
 /* polyrhythms to try: name, beats in the bar, then each voice: hits per bar, sound, pitch (0 high to 2 low), semitones.
    Major chord and Barbershop are chords slowed down until they are rhythms (4:5:6 and 4:5:6:7) */
 const POLYS=[
- ['Hot cup of tea',2,[3,'knock',0]],
+ ['Hot cup of tea',2,[3,'clave',0]],
  ['Pass the butter',3,[4,'rim',1]],
  ['High five',4,[5,'cow',1]],
  ['Lucky seven',4,[7,'rim',0]],
- ['Major chord',4,[5,'knock',1],[6,'rim',0]],
- ['Barbershop',4,[5,'knock',1],[6,'rim',0],[7,'clap',1]],
+ ['Major chord',4,[5,'clave',1],[6,'rim',0]],
+ ['Barbershop',4,[5,'clave',1],[6,'rim',0],[7,'cow',1]],
  ['Fibonacci',2,[3,'drum',0],[5,'rim',1],[8,'shaker',2]],
- ['Clockwork',4,[12,'rim',2],[3,'cow',2]],
+ ['Clockwork',4,[12,'pendulum',2],[3,'cow',2]],
  ['Prime time',3,[5,'cow',2],[7,'rim',1],[11,'shaker',2]],
  ['Slow drift',8,[9,'rim',2]],
- ['Total chaos',7,[11,'shaker',2],[13,'rim',2],[16,'clap',1]]];
+ ['Total chaos',7,[11,'shaker',2],[13,'rim',2],[16,'clave',1]]];
 const ratio=a=>[...a].sort((x,y)=>x-y).join(':');
 const M=structuredClone(DEF);
 (function load(){try{const o=JSON.parse(localStorage.getItem('tritone-metro')||'{}');
@@ -59,8 +59,9 @@ const M=structuredClone(DEF);
  /* drop shortcuts for actions that no longer exist (next/previous song) */
  for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
  for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}
- /* sounds there used to be: the nearest one left */
- const dry=x=>({beep:'wood',marimba:'wood',clave:'rim',click:'rim',brush:'shaker'})[x]||x;M.snd=dry(M.snd);for(const c of CH)M.mix[c].snd=dry(M.mix[c].snd);
+ /* sounds there used to be: the nearest one there is now. A polyrhythm voice left on its old usual sound takes the new one */
+ const now=x=>({beep:'sine',marimba:'wood',click:'rim',brush:'shaker',knock:'pendulum',clap:'rim'})[x]||x;M.snd=now(M.snd);
+ for(const c of CH)M.mix[c].snd=c==='p1'&&M.mix[c].snd==='knock'?DEF.mix.p1.snd:now(M.mix[c].snd);
  /* a volume still at the old, quieter default moves to the new one; one the player chose stays */
  if(M.master===.9)M.master=1;
  for(const[c,v]of[['down',.9],['beat',.75],['sub',.5],['p1',.7],['p2',.7],['p3',.7]])if(M.mix[c].v===v)M.mix[c].v=DEF.mix[c].v;
@@ -110,59 +111,91 @@ let ctx=null,played=null,master=null,chans={},ready=null;
 const bufs={};                /* bufs[sound] = [hi, mid, lo] */
 const voice={};               /* voice[word] = AudioBuffer */
 const user=new Map();         /* id -> {name, buf} */
-const SOUNDS=[['wood','Woodblock'],['cow','Cowbell'],['knock','Knock'],['rim','Drumsticks'],['clap','Clap'],['shaker','Shaker'],['drum','Kick and snare'],['voice','Voice count']];
+const SOUNDS=[['pendulum','Pendulum tick'],['wood','Woodblock'],['clave','Claves'],['rim','Rimshot'],['cow','Cowbell'],['shaker','Shaker'],['hat','Hi-hat'],['drum','Kick and snare'],['bell','Accent bell'],['sine','Sine click'],['square','Square chirp'],['voice','Voice count']];
 const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.get(id)||{}).name||'Sample'])[1];
 
-/* each synthetic sound, drawn three times: 0 bright (downbeat), 1 middle (beats), 2 dark (subdivisions).
-   None of them has a note in it: bursts of noise, shaped by filters too broad to ring, and thuds that fall in pitch too
-   fast to be one. So they do not clash with the music, and the tuner can take them out of what it hears (deClick in
-   index.html takes bursts up to 130 ms). Keep it that way: nothing that rings on. 'tick' is only for measuring the
-   delay (calibration) */
-/* the cowbell's overtones, uneven as in real metal: times 560 Hz, level, seconds to fade 60 dB */
-const BELL=[[1,.8,.12],[1.52,.95,.11],[2.17,.7,.1],[2.71,.75,.09],[3.36,.6,.08],[4.13,.6,.07],[5.02,.5,.06],[6.31,.42,.05],[7.87,.35,.04],[9.6,.25,.03]];
-function synth(oc,id,v){
- const t=0,out=oc.createGain();out.connect(oc.destination);
- const filt=(node,type,f,q=.7)=>{const b=oc.createBiquadFilter();b.type=type;b.frequency.value=f;b.Q.value=q;node.connect(b);return b};
- /* up in a, held, then down 60 dB in d */
- const env=(node,peak,a,hold,d)=>{const g=oc.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(peak,t+a);g.gain.setValueAtTime(peak,t+a+hold);g.gain.exponentialRampToValueAtTime(peak*1e-3,t+a+hold+d);g.gain.linearRampToValueAtTime(0,t+a+hold+d+.01);node.connect(g);g.connect(out)};
- const osc=(f,type='sine')=>{const o=oc.createOscillator();o.type=type;o.frequency.value=f;o.start(t);return o};
- /* the same noise every time, so a sound never changes from one visit to the next */
- const noise=()=>{const b=oc.createBuffer(1,oc.sampleRate*.3,oc.sampleRate),d=b.getChannelData(0);let x=(id==='cow'?98/* the clank chosen by ear */:id.charCodeAt(0))*7919+v*104729+1;for(let i=0;i<d.length;i++){x=Math.imul(x^x>>>15,x|1);x^=x+Math.imul(x^x>>>7,x|61);x=(x^x>>>14)+i+1|0;d[i]=x/2147483648}const s=oc.createBufferSource();s.buffer=b;s.start(t);return s};
- /* noise may be clipped flat: that makes it louder and it only becomes other noise. A tone never may: that adds overtones */
- const flat=node=>{const g=oc.createGain(),c=oc.createWaveShaper();g.gain.value=8;c.curve=new Float32Array([-1,0,1]);node.connect(g);g.connect(c);return c};
- /* noise in a broad band round f, made dense and loud, with the hiss that adds taken off again */
- const band=(f,q,top)=>filt(flat(filt(noise(),'bandpass',f,q)),'lowpass',top);
- const drop=(f0,f1,s)=>{const o=osc(f0);o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+s);return o};
- switch(id){
-  case'tick':{const f=[2600,2000,1600][v];env(osc(f),.15,.001,.017,.004);env(osc(f),.9,.03,.02,.06);env(flat(filt(filt(noise(),'highpass',1500),'lowpass',10000)),.85,.0003,.018,.025);break}
-  /* hollow and dry: the body and the edge of the block */
-  case'wood':{const f=[1150,880,670][v];env(band(f,2.2,f*2),1,.0008,.028,.06);env(band(f*2.4,1.6,f*4),.5,.0005,.012,.03);break}
-  /* a clank: each overtone is a band of noise with only a little clean tone in it, or it would play a note. The three
-     are one bell hit differently, not three pitches: full, softer, and damped by a hand */
-  case'cow':{const high=[1,.65,.85][v],len=[1,.85,.5][v];
-   BELL.forEach(([r,p,d],i)=>{const e=i/(BELL.length-1),f=560*r,g=p*(v===2&&r<1.3?.4:1)*(1-e+e*high);
-    env(osc(f),g*.22,.0005,.004,d*len*.5);
-    const k=oc.createGain();k.gain.value=8.8;filt(filt(noise(),'bandpass',f,16),'bandpass',f,9.6).connect(k);env(k,g,.0005,.012*len,d*len)});
-   env(band(3200,.6,8000),[.7,.45,.6][v],.0003,.002,.012);env(drop(900,300,.012),.4,.0004,.002,.012);break}
-  /* knuckles on a table */
-  case'knock':{const f=[600,460,350][v];env(band(f,1.3,f*2),1,.001,.028,.035);env(drop(f*1.6,f*.45,.03),.4,.001,.004,.035);env(band(1500,.8,2500),.5,.0005,.02,.03);break}
-  /* two sticks: a dry crack */
-  case'rim':{const f=[2800,2200,1650][v];env(band(f,.9,f*1.8),1,.0004,.02,.035);env(band(f*.42,1.4,f),.55,.0005,.022,.035);break}
-  /* hands never land together: three quick bursts, then the room */
-  case'clap':{const f=[1600,1280,1000][v],n=filt(band(f,1,f*2),'highpass',450);for(const[a,p,h,d]of[[0,.9,.006,.004],[.011,.9,.006,.004],[.022,1,.022,.06]]){const g=oc.createGain();g.gain.setValueAtTime(0,0);g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(p,a+.0008);g.gain.setValueAtTime(p,a+h);g.gain.exponentialRampToValueAtTime(p*1e-3,a+h+d);g.gain.linearRampToValueAtTime(0,a+h+d+.01);n.connect(g);g.connect(out)}break}
-  /* seeds: a short swish */
-  case'shaker':env(filt(band([5400,4500,3700][v],.8,8000),'highpass',1800),1,.01,.03,.045);break;
-  /* kick, snare, hi-hat. A phone speaker plays nothing as low as a drum: the sweep down from 420 carries it */
-  case'drum':
-   if(v===0){env(drop(520,75,.06),1,.0008,.035,.06);env(band(1400,.7,2500),1,.0004,.024,.035)}
-   else if(v===1){env(filt(band(1900,.5,4500),'highpass',600),.9,.0006,.03,.07);env(drop(330,150,.02),.5,.0006,.004,.04)}
-   else env(filt(band(7000,.7,10000),'highpass',4500),1,.0004,.025,.04);break;
- }
-}
-/* a click has to carry over a violin from a phone speaker. Its peak is already at the top, so raise the quieter part
-   after it by pow. The gain follows the loudness slowly (over 25 ms), never the wave itself: bending the wave is louder
-   still, but it puts overtones on every tone, and players heard them at once. Too much of it flattens every sound into
-   the same block, so each sound gets only as much as it can take (LIFT) */
+/* Every sound is worked out here from numbers, the same each time: no recordings. Always at 44100, whatever the device
+   runs at, because the noise in them is part of how they sound. Each is drawn three times: 0 the accent, 1 a beat, 2 in
+   between; for Kick and snare that is the kick, the snare and the hi-hat. mjayl0508 chose them by ear from samples, so
+   changing a number changes a sound that was chosen. 'tick' is only for measuring the delay (calibration) */
+const SR=44100,TAU=Math.PI*2,FADE=6.908;/* e to the minus this is 60 dB down */
+const blank=sec=>new Float32Array(Math.ceil(sec*SR));
+const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2147483648-1};
+const noise=(sec,seed)=>{const r=rng(seed),d=blank(sec);for(let i=0;i<d.length;i++)d[i]=r();return d};
+const peak=d=>{let m=1e-9;for(const x of d)m=Math.max(m,Math.abs(x));return m};
+const scale=(d,k)=>{for(let i=0;i<d.length;i++)d[i]*=k;return d};
+const unit=d=>scale(d,1/peak(d));
+const add=(o,d,g=1,at=0)=>{const k=Math.round(at*SR),n=Math.min(d.length,o.length-k);for(let i=0;i<n;i++)o[i+k]+=d[i]*g;return o};
+const filt=(d,type,f,q=.7)=>{const w=TAU*f/SR,c=Math.cos(w),a=Math.sin(w)/2/q,k=1/(1+a),lp=type==='lp',bp=type==='bp';
+ const b0=(bp?a:lp?(1-c)/2:(1+c)/2)*k,b1=(bp?0:lp?1-c:-1-c)*k,b2=bp?-b0:b0,a1=-2*c*k,a2=(1-a)*k,o=new Float32Array(d.length);
+ let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<d.length;i++){const x=d[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;o[i]=y}return o};
+/* up in a seconds, held, then 60 dB down in fade */
+const env=(d,a,hold,fade)=>{const o=new Float32Array(d.length);for(let i=0;i<d.length;i++){const t=i/SR;o[i]=d[i]*(t<a?t/a:t<a+hold?1:Math.exp(-FADE/fade*(t-a-hold)))}return o};
+/* a struck body: every [Hz, level, seconds to fade 60 dB] rings by itself. A tone that rings long enough to be taken for part
+   of a note is noted for the tuner */
+let noted=[];const tones={};
+const body=(sec,parts,seed)=>{const o=blank(sec),r=rng(seed);for(const[f,g,fade]of parts){if(f*fade>30)noted.push(f);
+ const p=r()*.5,w=TAU*f/SR,q=Math.exp(-FADE/fade/SR),c=2*q*Math.cos(w),n=Math.min(o.length,Math.ceil(fade*SR*2));
+ let y=g*Math.sin(p),z=g/q*Math.sin(p-w);for(let i=0;i<n;i++){o[i]+=y*Math.min(1,i/SR/.0004);const x=c*y-q*q*z;z=y;y=x}}return o};
+/* the touch of the stick: noise between two frequencies, gone in a moment */
+const touchOf=(sec,seed,lo,hi,fade,hold=.0008)=>env(filt(filt(noise(sec,seed),'hp',lo),'lp',hi),.0002,hold,fade);
+const sine=(sec,f)=>{const o=blank(sec);for(let i=0;i<o.length;i++)o[i]=Math.sin(TAU*f*i/SR);return o};
+/* a tone falling from one pitch to another, tc seconds for most of the way */
+const fall=(sec,from,to,tc)=>{const o=blank(sec);let p=0;for(let i=0;i<o.length;i++){p+=TAU*(to+(from-to)*Math.exp(-i/SR/tc))/SR;o[i]=Math.sin(p)}return o};
+/* six square waves that clash: the metal in a hi-hat */
+const metal=(sec,f)=>{const o=blank(sec);[2,3,4.16,5.43,6.79,8.21].forEach((m,j)=>{for(let i=0;i<o.length;i++)o[i]+=Math.sin(TAU*(f*m)*i/SR+j)>0?.17:-.17});return o};
+/* a click has to carry over a violin from a phone speaker. The first spike is held down by dB, so everything after it can
+   be louder; that gain moves over milliseconds, so the wave keeps its shape. Then press rounds the peaks off, which is
+   louder still but bends the wave: fine for noise, wood and metal, while a clean tone would get overtones */
+const press=(d,k)=>{unit(d);for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]*k);return unit(d)};
+function full(d,dB,k){
+ const n=d.length,w=Math.round(.002*SR),max=peak(d)*10**(-dB/20),low=new Float32Array(n).fill(1),o=new Float32Array(n);
+ for(let i=0;i<n;i++){const g=max/Math.abs(d[i]);if(g<1)for(let j=Math.max(0,i-2*w);j<=Math.min(n-1,i+2*w);j++)if(low[j]>g)low[j]=g}
+ let s=0,c=0;for(let i=-w;i<n;i++){if(i+w<n){s+=low[i+w];c++}if(i>w){s-=low[i-w-1];c--}if(i>=0)o[i]=d[i]*s/c}
+ return k?press(o,k):o}
+/* the ringing part of the bell; the tuner takes these out of what it hears (deBell in index.html) */
+const BELL=[[784,.12,1.1],[1568,1,1.7],[1572.704,.5,1.5],[3136,.35,.9],[4327.68,.55,.8],[6381.76,.2,.4],[8467.2,.28,.3],[12857.6,.12,.12]];
+const DRAW={
+ tick(v){const o=blank(.13),n=filt(filt(noise(.13,116),'hp',1500),'lp',10000).map(x=>Math.max(-1,Math.min(1,x*8))),s=sine(.13,[2600,2000,1600][v]);
+  add(o,env(s,.001,.017,.004),.15);add(o,env(s,.03,.02,.06),.9);return add(o,env(n,.0003,.018,.025),.85)},
+ /* the tock of a wind-up metronome: a small wooden case, and the second touch of its catch */
+ pendulum(v){const k=[1.07,1,.84][v],o=blank(.22);
+  add(o,body(.22,[[372*k,.5,.075],[655*k,.95,.065],[1010*k,.75,.05],[1490*k,.6,.034],[2240*k,.5,.02],[3350*k,.34,.012]],7+v),.8);
+  add(o,touchOf(.05,31+v,1800,7000,.007),1.1);add(o,touchOf(.05,41+v,900,3800,.009),.35,.0065);return full(filt(o,'hp',180),9,6)},
+ wood(v){const f=[1290,960,800][v],o=blank(.25);
+  add(o,body(.25,[[f,1,.105],[f*1.47,.34,.055],[f*2.58,.42,.032],[f*4.1,.2,.016]],3+v));
+  add(o,touchOf(.04,11+v,1200,8000,.008),.8);add(o,env(filt(noise(.1,17+v),'bp',f*1.2,2),.0005,.004,.035),1.1);return full(o,9,2.5)},
+ clave(v){const f=[2710,2430,2240][v],o=blank(.25);
+  add(o,body(.25,[[f,1,.13],[f*1.012,.25,.09],[f*2.76,.22,.03],[f*.42,.18,.03]],5+v));add(o,touchOf(.03,21+v,2500,11000,.005),.7);return full(o,9,1)},
+ rim(v){const k=[1.06,1,.92][v],o=blank(.2);
+  add(o,body(.2,[[455*k,.6,.05],[815*k,.7,.045],[1665*k,1,.05],[2480*k,.6,.035],[3720*k,.35,.02]],9+v));add(o,touchOf(.1,51+v,1500,9500,.022,.003),1.5);
+  if(!v)add(o,env(filt(noise(.2,57),'bp',2600,.5),.0005,.004,.09),.6);return full(o,12,12)},
+ cow(v){const g=[1,.85,.6][v],l=[1,.75,.35][v],o=blank(.45),n=noise(.45,107);
+  add(o,body(.45,[[563,.9,.26*l],[847,1,.24*l],[1391,.4,.13*l],[2064,.5,.12*l],[2788,.42,.09*l],[3640,.35,.07*l],[4790,.25,.05*l],[6210,.18,.035*l]],8));
+  for(const[f,a]of[[563,.8],[847,1],[2064,.8],[3640,.6]])add(o,env(filt(n,'bp',f,7),.0004,.006,.09*l),a*3.2);
+  add(o,touchOf(.03,109+v,1800,9000,.008),1.1*g);return full(o,6,2.2)},
+ /* seeds: many tiny hits that bunch up, then scatter */
+ shaker(v){const sec=.2,o=blank(sec),r=rng(113+v),n=filt(filt(noise(sec,115+v),'hp',[4200,4800,5400][v]),'lp',13000),up=[.026,.03,.034][v],down=[.095,.07,.05][v];let e=0;
+  for(let i=0;i<o.length;i++){const t=i/SR,s=t<up?(t/up)**1.8:Math.exp(-6.9*(t-up)/down);if((r()+1)/2<.055*s+.002)e=Math.max(e,.4+.6*Math.abs(r()));e*=.9955;o[i]=n[i]*(.35*s+e*s)}return full(o,9,12)},
+ /* open for an accent, closed for the rest. Nothing under 5 kHz, where the tuner looks for notes */
+ hat(v){const sec=v?.16:.62,n=add(env(noise(sec,81+v),.0004,0,9),metal(sec,v?270:262),1.5),o=filt(filt(n,'hp',6800,.8),'hp',5200);
+  add(o,filt(filt(n,'bp',9200,1.2),'hp',5000),.5);const e=env(o,.0004,v?.004:.05,[.62,.075,.055][v]);return press(filt(v?full(e,9,6):full(e,0,2),'hp',5200),v?6:2)},
+ /* a phone speaker plays nothing as low as a drum: the beater carries the kick there. A closed hi-hat goes along with both */
+ drum(v){if(v===2)return DRAW.hat(2);const o=blank(v?.32:.42);
+  if(v){add(o,body(.32,[[186,1,.13],[331,.7,.09],[520,.3,.05]],6));add(o,env(filt(filt(noise(.32,103),'hp',1300),'lp',9500),.0006,.006,.2),.95);add(o,touchOf(.03,105,2000,9000,.008))}
+  else{add(o,env(fall(.42,210,52,.028),.004,.03,.34));add(o,env(fall(.42,800,140,.012),.0004,.008,.06),.9);add(o,unit(touchOf(.09,101,900,4500,.03,.006)),1.6)}
+  add(unit(o),unit(DRAW.hat(1)),.45);return v?env(full(o,9,10),0,.04,.12):full(o,9,7)},
+ sine(v){return env(sine(.09,[1500,1000,1000][v]),.0015,.012,v===2?.03:.05)},
+ square(v){const f=[1320,880,880][v],o=blank(.09);let p=0;for(let i=0;i<o.length;i++){const g=f*(1+.9*Math.exp(-i/SR/.004));p+=TAU*g/SR;for(let n=1;n<10&&n*g<16000;n+=2)o[i]+=Math.sin(n*p)/n}return env(o,.001,.014,v===2?.02:.035)},
+ /* a bell for the accent, a soft tick for the rest */
+ bell(v){if(v)return full(add(body(.12,[[1180,.7,.04],[1890,.6,.028],[3100,.3,.014]],4),touchOf(.04,71,1500,7000,.008),.8),6,4);
+  return add(body(1.9,BELL,13),touchOf(.03,61,3000,12000,.006),.5)}
+};
+/* the three buffers of a sound, made when first needed */
+const bufOf=id=>bufs[id]||(noted=tones[id]=[],bufs[id]=[0,1,2].map(v=>{const d=DRAW[id](v),n=d.length;scale(d,PEAK/peak(d));for(let i=0;i<200;i++)d[n-1-i]*=i/200;
+ const b=ctx.createBuffer(1,n,SR);b.getChannelData(0).set(d);return b}));
+/* the spoken words and imported sounds: their peak is already at the top, so raise the quieter part after it by pow. The
+   gain follows the loudness slowly (over 25 ms), never the wave itself, which would put overtones on it */
 function lift(b,pow=.7){
  norm(b,1);const d=b.getChannelData(0),n=d.length,w=Math.round(b.sampleRate*.0125),top=new Float32Array(n),q=[];
  for(let i=0,j=0;i<n;i++){for(;j<n&&j<=i+w;j++){const a=Math.abs(d[j]);while(q.length&&Math.abs(d[q[q.length-1]])<=a)q.pop();q.push(j)}while(q[0]<i-w)q.shift();top[i]=Math.min(4,Math.max(Math.abs(d[q[0]]),1e-4)**-pow)}
@@ -171,15 +204,6 @@ function lift(b,pow=.7){
 /* PEAK is also where the limiter in setupAudio starts to round, so one sound alone is never bent */
 const PEAK=.9;
 function norm(b,peak=PEAK){const d=b.getChannelData(0);let mx=0;for(let i=0;i<d.length;i++)mx=Math.max(mx,Math.abs(d[i]));if(mx>0){const k=peak/mx;for(let i=0;i<d.length;i++)d[i]*=k}return b}
-const LIFT={tick:0,wood:.65,cow:.65,knock:.55,rim:.65,clap:.55,shaker:.45,drum:.55};
-/* the sounds made of noise have thin peaks that keep the rest down. Rounding those off makes them as loud as the ringing
-   ones; it is only safe for noise, never for a clean tone */
-const FULL={wood:3,cow:2.6,knock:3,rim:3,clap:3,shaker:3,drum:3};
-function fill(b,k){norm(b,1);const d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]*k);return norm(b)}
-async function render(id){
- const sr=ctx.sampleRate,out=[];
- for(let v=0;v<3;v++){const oc=new OfflineAudioContext(1,Math.ceil(sr*.75),sr);synth(oc,id,v);const b=await oc.startRendering();LIFT[id]?lift(b,LIFT[id]):norm(b);out.push(FULL[id]?fill(b,FULL[id]):b)}
- bufs[id]=out}
 const b64=s=>{const bin=atob(s),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u.buffer};
 const decode=ab=>new Promise((res,rej)=>{const p=ctx.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)});
 function setupAudio(){
@@ -200,7 +224,9 @@ function setupAudio(){
   if(!window.TritoneMic.moving())return stop(cut);
   c0.resume().catch(()=>{});setTimeout(()=>{if(ctx===c0&&T&&c0.state!=='running')stop(cut)},2000)});
  ready=(async()=>{
-  await Promise.all(['tick',...SOUNDS.map(s=>s[0]).filter(i=>i!=='voice')].map(render));
+  for(const c of CH)if(DRAW[sndOf(c)])bufOf(sndOf(c));
+  /* the rest one at a time, so the page stays quick; one that is asked for sooner is made on the spot */
+  Object.keys(DRAW).forEach((id,i)=>setTimeout(()=>{if(ctx)bufOf(id)},200+i*60));
   const V=window.TRITONE_VOICE||{};
   await Promise.all(Object.keys(V).map(async w=>{try{voice[w]=lift(await decode(b64(V[w])))}catch(e){}}));
   await loadUser();
@@ -215,9 +241,9 @@ function applyMix(){
 const sndOf=c=>{const s=M.mix[c].snd;return s==='pack'?M.snd:s};
 function bufFor(c,v,word){
  const s=sndOf(c);
- if(s==='voice')return(word&&voice[word])||bufs.wood[v];
- if(user.has(s))return user.get(s).buf||bufs.wood[v];
- return(bufs[s]||bufs.wood)[v]}
+ if(s==='voice')return(word&&voice[word])||bufOf('wood')[v];
+ if(user.has(s))return user.get(s).buf||bufOf('wood')[v];
+ return bufOf(DRAW[s]?s:'wood')[v]}
 
 /* ---------- user samples (IndexedDB) ---------- */
 let dbp=null;
@@ -249,7 +275,7 @@ async function importFile(f){
  try{await req((await store('readwrite')).put({id,name,data}))}catch(e){sndMsg('Imported for this visit only: this browser would not store it.')}
  buildSoundSelects();renderUserList();refresh();hear()}
 async function removeUser(id){
- user.delete(id);for(const c of CH)if(M.mix[c].snd===id)M.mix[c].snd=c.startsWith('p')?'knock':'pack';if(M.snd===id)M.snd='wood';save();
+ user.delete(id);for(const c of CH)if(M.mix[c].snd===id)M.mix[c].snd=DEF.mix[c].snd;if(M.snd===id)M.snd='wood';save();
  try{await req((await store('readwrite')).delete(id))}catch(e){}
  buildSoundSelects();renderUserList();refresh()}
 
@@ -263,7 +289,7 @@ function timerOn(){
   catch(e){wk={postMessage:ms=>{clearInterval(wk.i);if(ms)wk.i=setInterval(tick,ms)}}}}
  wk.postMessage(25)}
 const timerOff=()=>wk&&wk.postMessage(0);
-const srcs=new Set();
+const srcs=new Map();let heardTo=0;/* what is sounding or about to, and when the last of it ends */
 
 /* the time a sound scheduled for audio time t is heard, in the same frame as heardNow() */
 function heardNow(){
@@ -291,7 +317,8 @@ async function start(opt={}){
 }
 function hardStop(){
  timerOff();const now=ctx?ctx.currentTime:0;
- for(const s of srcs){try{s.stop(now)}catch(e){}}srcs.clear();
+ /* what has not begun is dropped; what is ringing fades at once, so a bell does not end in a tick */
+ for(const[s,{g,at}]of srcs){try{if(at>now)s.stop(now);else{g.gain.cancelScheduledValues(now);g.gain.setTargetAtTime(0,now,.012);s.stop(now+.08)}}catch(e){}}srcs.clear();heardTo=Math.min(heardTo,now+.08);
  T=null}
 function stop(msg){
  const was=!!T,calib=T&&T.calib;hardStop();setPlaying(false);wake(false);
@@ -327,11 +354,7 @@ function schedulePulse(){
   const fill=T.fillBar;
   const lvl=fill?3:M.acc[p];
   const k=M.sub*M.subIn;
-  const gs=groupStarts(),gi=gs.filter(s=>s<=p).length-1,inGroup=p-gs[gi];
-  const word=String(M.count==='group'?inGroup+1:p+1);
-  /* an accent anywhere takes the high (downbeat) pitch, so it is heard as an accent and not just a little louder */
-  const ch=p===0?'down':'beat',vv=p===0||lvl===3?0:1;
-  if(lvl>0)play(ch,vv,t+(M.feel[0]||0)/1000,LV[lvl],word);
+  if(lvl>0)playBeat(p,t+(M.feel[0]||0)/1000,lvl);
   T.vis.push({t,pulse:p,num,pd,k,lvl,mute:lvl===0,fill});
   if(fill){ /* a fill: a bar of rising sixteenths over every beat accented */
    for(let j=1;j<4;j++){const tt=t+j/4*pd;play('sub',1,tt,.4+.6*((p*4+j)/(num*4)));T.vis.push({t:tt,sub:j,k:4,pulse:p})}
@@ -344,7 +367,7 @@ function schedulePulse(){
     T.vis.push({t:tt,sub:j,k,pulse:p,mute:lvl===0});}}
   M.poly.forEach((v,i)=>{if(!v.on)return;const n=v.n;
    for(let m=0;m<n;m++){const fr=m/n*num;if(fr<p||fr>=p+1)continue;
-    const tt=t+(fr-p)*pd;play('p'+(i+1),v.pitch,tt,m===0?1:.78,String(m+1));
+    const tt=t+(fr-p)*pd;playVoice(i,m,tt);
     T.vis.push({t:tt,poly:i,m})}});
  }
  /* each pulse time is the anchor plus a whole number of pulses, recomputed, never summed;
@@ -353,20 +376,34 @@ function schedulePulse(){
  T.pc++;T.next=T.anchor+(T.pc-T.an)*pd;
  if(++T.pulse>=num)T.pulse=0;
 }
+/* beat p of the bar in the main sound. An accent anywhere takes the first drawing, so it is heard as an accent and not just
+   a little louder. Kick and snare take turns, as on a kit, and so do a pendulum's tick and tock. The turns are counted
+   through the bar, or through each group when the meter has groups; a snare that is accented gets the kick as well */
+function playBeat(p,t,lvl){
+ const gs=groupStarts(),g=gs.filter(s=>s<=p).length-1,inGroup=p-gs[g],whole=gs.length===M.num,i=whole?p:inGroup,n=whole?M.num:M.groups[g];
+ const ch=p?'beat':'down',s=sndOf(ch),word=String(M.count==='group'?inGroup+1:p+1),high=!p||lvl===3;
+ if(s!=='drum')return play(ch,high?0:s==='pendulum'&&i%2&&M.sub*M.subIn===1?2:1,t,LV[lvl],word);
+ const kick=i%2===0&&(!i||i<n-1);
+ if(kick||high)play(ch,0,t,LV[lvl]*(high?1:.8));if(!kick)play(ch,1,t,LV[lvl])}
+/* hit m of polyrhythm voice i. A bell rings for the first hit whatever its pitch, or it would never be heard */
+function playVoice(i,m,t){const c='p'+(i+1);play(c,!m&&sndOf(c)==='bell'?0:M.poly[i].pitch,t,m?.78:1,String(m+1))}
 /* clicks that come fast are cut shorter, down to 20 ms, so each one stays separate and the tuner can hear a string
    between them. 0: slow enough to play in full */
 function cutAt(){const gap=60/M.bpm*M.num/(M.num*M.sub*M.subIn+M.poly.reduce((a,v)=>a+(v.on?v.n:0),0));return gap<.25?Math.max(.02,gap*.3):0}
+let openHat=null;const bells=new Map();/* pitch -> when a bell at that pitch has died away */
 function play(ch,v,t,gain,word){
  if(ch&&!M.sound)return;/* silent on purpose: flash or vibrate only */
  /* ch null: calibration clicks, which skip the mixer so a muted channel cannot hide them */
  /* the sound is the same whether or not the tuner is listening: the tuner takes the clicks out itself (deClick in index.html) */
- const b=ch?bufFor(ch,v,word):bufs.tick[v];if(!b)return;
- const s=ctx.createBufferSource();s.buffer=b;
- /* the spoken count keeps its own voice */const pt=ch&&sndOf(ch)!=='voice'?M.pitch+(M.mix[ch].pitch||0):0;if(pt)s.playbackRate.value=2**(pt/12);
- const g=ctx.createGain();g.gain.value=gain;
- const cut=ch&&sndOf(ch)!=='voice'&&!user.has(sndOf(ch))?cutAt():0;if(cut){const a=Math.max(t,ctx.currentTime);g.gain.setValueAtTime(gain,a+cut-.01);g.gain.linearRampToValueAtTime(0,a+cut)}
+ const b=ch?bufFor(ch,v,word):bufOf('tick')[v];if(!b)return;
+ const id=ch&&sndOf(ch),own=id&&(id==='voice'||user.has(id)),at=Math.max(t,ctx.currentTime),s=ctx.createBufferSource(),g=ctx.createGain();s.buffer=b;g.gain.value=gain;
+ /* the spoken count keeps its own voice */const pt=id&&id!=='voice'?M.pitch+(M.mix[ch].pitch||0):0,rate=2**(pt/12);if(pt)s.playbackRate.value=rate;
+ /* the bell rings on, and an open hi-hat until the next one shuts it */
+ const rings=!v&&(id==='bell'||id==='hat'),cut=id&&!own&&!rings?cutAt():0;if(cut){g.gain.setValueAtTime(gain,at+cut-.01);g.gain.linearRampToValueAtTime(0,at+cut)}
+ if(id==='hat'){if(openHat&&at>openHat.at+.03&&at<openHat.at+.7)openHat.g.gain.setTargetAtTime(0,at,.006);if(rings)openHat={g,at}}
+ else if(rings)bells.set(rate,at+1.9/rate+.4);
  s.connect(g);g.connect(ch?chans[ch].g:master);
- s.start(Math.max(t,ctx.currentTime));srcs.add(s);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word});s.onended=()=>{srcs.delete(s);g.disconnect()}}
+ s.start(at);srcs.set(s,{g,at});heardTo=Math.max(heardTo,at+b.duration/rate);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word,id});s.onended=()=>{srcs.delete(s);g.disconnect()}}
 
 /* ---------- interruptions, background, screen ---------- */
 if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)
@@ -789,7 +826,7 @@ function buildMix(){
    <label class="mfader"><span class="mrl"><span class="mk">Pan</span><b>${panTxt(x.p)}</b></span><input type="range" min="-1" max="1" step="0.05" value="${x.p}" data-k="p" aria-label="Pan for ${CHN[c]}"></label>
    <label class="mfader"><span class="mrl"><span class="mk">Pitch</span><b>${pitTxt(x.pitch)}</b></span><input type="range" min="-12" max="12" step="1" value="${x.pitch}" data-k="pitch" aria-label="Pitch for ${CHN[c]}, in semitones"></label></div></div>`}).join('');
  $('mMixNote').textContent=vis.length<CH.length?'Polyrhythm voices show here when on.':'';
- $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(named&&sl.value!==M.mix[c].snd){M.mix[c].snd=c[0]==='p'?'knock':'pack';sl.value=M.mix[c].snd}})}
+ $('mMix').querySelectorAll('select').forEach(sl=>{const c=sl.closest('.mxr').dataset.c;sl.value=M.mix[c].snd;if(named&&sl.value!==M.mix[c].snd){M.mix[c].snd=DEF.mix[c].snd;sl.value=M.mix[c].snd}})}
 $('mMix').addEventListener('input',e=>{const r=e.target.closest('.mxr'),k=e.target.dataset.k;if(!r||!['v','p','pitch'].includes(k))return;const c=r.dataset.c,x=M.mix[c];
  x[k]=+e.target.value;e.target.closest('label').querySelector('b').textContent=k==='v'?Math.round(x.v*100)+'%':k==='p'?panTxt(x.p):pitTxt(x.pitch);r.querySelector('.mxs').textContent=mixSum(c);applyMix();save()});
 $('mMix').addEventListener('change',e=>{const r=e.target.closest('.mxr');if(!r||e.target.dataset.k!=='snd')return;M.mix[r.dataset.c].snd=e.target.value;r.querySelector('.mxs').textContent=mixSum(r.dataset.c);polySnds();save();refresh()});
@@ -800,12 +837,12 @@ $('mMix').addEventListener('click',e=>{
 async function preview(fn){const n=++hearN;if(T)return;await setupAudio();if(navigator.audioSession&&!micOn&&!window.TritoneMic.live())try{navigator.audioSession.type='playback'}catch(e){}
  if(ctx.state!=='running')await ctx.resume().catch(()=>{});if(T||n!==hearN)return;
  hardStop();fn(ctx.currentTime+.03)}
-const hear=()=>preview(t=>{play('down',0,t,1,'1');play('beat',1,t+.4,LV[2],'2')});
+const hear=()=>preview(t=>{playBeat(0,t,3);playBeat(1,t+.4,2)});
 /* one bar, up to where the voices meet again; a very slow bar is cut after 6 seconds */
 const hearBar=()=>preview(t=>{const bar=M.num*pulseDur(M.bpm);
  const line=(n,hit)=>{for(let m=0;m<=n;m++){const s=m/n*bar;if(s<=6)hit(m%n,t+s)}};
- line(M.num,(m,s)=>play(m?'beat':'down',m?1:0,s,LV[M.acc[m]],String(m+1)));
- M.poly.forEach((v,i)=>{if(v.on)line(v.n,(m,s)=>play(PV[i],v.pitch,s,m?.78:1,String(m+1)))})});
+ line(M.num,(m,s)=>{if(M.acc[m])playBeat(m,s,M.acc[m])});
+ M.poly.forEach((v,i)=>{if(v.on)line(v.n,(m,s)=>playVoice(i,m,s))})});
 /* Custom is one box for all imported sounds: it plays the last one used, and asks for a file when there is none */
 const isOwn=()=>!SOUNDS.some(s=>s[0]===M.snd);
 function markSnd(){$('mSnds').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===(isOwn()?'own':M.snd)));
@@ -1015,8 +1052,14 @@ requestAnimationFrame(frame);
 buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();readGroups();showLat();showView();renderKeys();
 $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();loadNames();
 /* is a sound like this on, in a voice that is heard? */
-const used=f=>CH.some(c=>(c[0]!=='p'||M.poly[+c[1]-1].on)&&!M.mix[c].m&&(c!=='sub'||M.sub*M.subIn>1)&&f(sndOf(c)));
+const used=(f,only)=>CH.some(c=>(!only||c===only)&&(c[0]!=='p'||M.poly[+c[1]-1].on)&&!M.mix[c].m&&(c!=='sub'||M.sub*M.subIn>1)&&f(sndOf(c)));
 window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){rows.fold();openLayer('settings');$('L-settings').querySelector('.mlb').scrollTop=0},get micOpen(){return!!micOn},_reset(){if(T)stop('');micStop();micStart.mod=0;ready=null;ctx=null;played=null;master=null;chans={}},get running(){return!!T},get played(){return played},
  /* a sound is on that goes on longer than a click: words, or one the player imported */
- get long(){return!!played&&used(s=>s==='voice'||user.has(s))}, get busy(){return cutAt()>0},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
+ get long(){return!!played&&used(s=>s==='voice'||user.has(s))}, get busy(){return cutAt()>0},
+ /* sounding, or a moment ago: the room still echoes */
+ get near(){return!!T||!!ctx&&ctx.currentTime<heardTo+1},
+ /* the tones in the sounds that are on, in Hz */
+ get tones(){const o=[];for(const c of CH)if(used(()=>true,c))for(const f of tones[sndOf(c)]||[])o.push(f*2**((M.pitch+(M.mix[c].pitch||0))/12));return o},
+ /* what rings on in a bell that is sounding: [Hz, seconds to fade 60 dB] */
+ get bell(){const o=[];for(const[r,end]of bells)if(ctx&&ctx.currentTime<end)for(const[f,,fade]of BELL)o.push([f*r,fade/r]);else if(!ctx||ctx.currentTime>=end)bells.delete(r);return o},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
 })();
