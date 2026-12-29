@@ -16,7 +16,7 @@ typography:
     lineHeight: 0.9
     letterSpacing: "-0.04em"
   readout:
-    fontFamily: "Archivo, system-ui, sans-serif"
+    fontFamily: "Inter, Archivo, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 800
     lineHeight: 1
@@ -29,7 +29,7 @@ typography:
     letterSpacing: "-0.04em"
     fontFeature: "tnum"
   section-title:
-    fontFamily: "Archivo, system-ui, sans-serif"
+    fontFamily: "Inter, Archivo, system-ui, sans-serif"
     fontSize: "15px"
     fontWeight: 800
     lineHeight: 1.2
@@ -40,12 +40,12 @@ typography:
     fontWeight: 800
     lineHeight: 1.05
   body:
-    fontFamily: "Archivo, system-ui, sans-serif"
+    fontFamily: "Inter, Archivo, system-ui, sans-serif"
     fontSize: "16px"
     fontWeight: 650
     lineHeight: 1.4
   label:
-    fontFamily: "Archivo, system-ui, sans-serif"
+    fontFamily: "Inter, Archivo, system-ui, sans-serif"
     fontSize: "11px"
     fontWeight: 800
     lineHeight: 1.2
@@ -116,7 +116,7 @@ Red on paper measures 4.4:1, so it is used for large text only: note names and b
 
 ## Typography
 
-One family, Archivo (variable, self-hosted in `assets/fonts`, no network at runtime), in one heavy voice: 800 for anything that must read from a stand and for every uppercase label; 650 for the small print (notes, hints, setting descriptions), 700 for checkbox and key-binding labels. Nothing is set in a thin default weight, so the fine print reads as the same printed job as the headlines.
+Two families, both variable and self-hosted in `assets/fonts` (no network at runtime). Archivo is for what is read from a stand: note names, tempo, interval name, panel titles, note keys and other text of 18px and up. Inter is for all the smaller text: readouts, labels, buttons, settings, notes. New small text needs nothing (`body` is Inter); new large text sets Archivo. Weights are the same in both: 800 for anything that must read from a stand and for every uppercase label; 650 for the small print (notes, hints, setting descriptions), 700 for checkbox and key-binding labels. Nothing is set in a thin default weight, so the fine print reads as the same printed job as the headlines.
 - **Note name:** 56–96px at 800, tight tracking (-0.04em). The octave sits as a subscript in midnight ink.
 - **Readouts:** the note letter leads (58–108px on a phone or tablet); cents and Hz sit under it on one line at 16px/800 (20px from 600px wide) with tabular numerals, so digits don't jitter. The off-pitch arrow takes no space, so nothing moves when it appears.
 - **Interval name:** uppercase 22px/800 (30px on desktop).
@@ -159,7 +159,7 @@ Every corner is square (0px): keys, panels, inputs, buttons, sheets and drop pan
 - **Metronome on the tuner tab:** a framed play / stop key with the tempo, between the tab switch and the 1 / 2 switch. Midnight while playing, and it blinks in the beat colour on each beat. On phones under 360px wide only the glyph shows.
 - **Beat signals:** four framed keys (Sound, Flash, Light, Vibrate), icon over label, under General at the top of the metronome's settings; midnight when on, their options below. A key the device cannot use is left out. Sound off is named on the main screen.
 - **Long bar:** a 44px framed bar under the beat display. Flash fills it on each click and fades; Pendulum swings a block across it, at an end on every beat. A tap switches between them.
-- **Tutorial text:** the cards' paragraphs are Archivo 600 at 16px (15px on short screens), under 800 headings.
+- **Tutorial text:** the cards' paragraphs are Inter 600 at 16px (15px on short screens), under 800 headings.
 - **Calm main screen:** the metronome shows only the beat, tempo, meter, subdivision and polyrhythm, sound, Tap and Play, with a framed Stage mode key and Record in the masthead. Anything else goes behind the masthead's settings key. An extra that is on out of sight (swing, a muted sound) is named in an underlined line under the tempo, so nothing changes the beat unseen.
 - **Beat display:** a framed panel, as Bars, Ring or Pendulum (chosen in Settings). Bars are at most 56px wide, so they stay light. *Bars:* one column per beat, made of three stacked boxes with 4px gaps, filled up to the level (accent three, normal two, soft one, silent none and dashed), the empty ones outlined so the next level shows (an accent on any beat sounds at the downbeat pitch); a row of square orbs under each lights the subdivision sounding now. *Ring:* the bar as a circle of arcs, thickness showing the accent, ticks for subdivisions, poly voices as squares on dotted inner circles and a hand sweeping on the audio clock. *Pendulum:* a classic metronome drawn in line, its arm swinging once per beat, over a short accent row. Every beat mark is tappable to cycle its accent.
 - **Tempo panel:** the pink field. A large tempo face that scrubs when dragged sideways and turns into a number field when tapped, shrinking so four digits still fit between the keys, flanked by 72px minus and plus keys that repeat when held. Under it: the tempo strip, a ruler with one tick a BPM and a number every ten, scrolled under a fixed marker and settling on a whole tempo.

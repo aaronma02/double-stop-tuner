@@ -55,6 +55,8 @@ window.TritoneTheme={P,KEYS,con,lum,shown,get cur(){return cur},get dark(){retur
 html{touch-action:pan-x pan-y}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:"Archivo";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/archivo-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/inter-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C4,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Inter";font-style:normal;font-weight:100 900;font-display:swap;src:url("assets/fonts/inter-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 /* riso practice log: a limited ink set; these match the default theme, Paper white */
 :root{color-scheme:light;
  --paper:#ffffff;--ink:#111111;--mute:#555555;--pink:#dcdcdc;
@@ -64,11 +66,13 @@ html{touch-action:pan-x pan-y}
  --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .2 0 0 0 0 .18 0 0 0 0 .3 0 0 0 .14 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
-body{margin:0;background:var(--grain),var(--paper);color:var(--ink);font:500 16px/1.4 Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--grain),var(--paper);color:var(--ink);font:500 16px/1.4 Inter,Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 ::selection{background:var(--pink);color:var(--ink)}
 /* every word in the app is in capitals. Form controls do not inherit that by themselves; the feedback box keeps what you type */
 body{text-transform:uppercase}button,input,select,option,::placeholder{text-transform:inherit}textarea{text-transform:none}textarea::placeholder{text-transform:uppercase}
 button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;padding:0}
+/* two voices: Archivo for what is read from a stand (notes, tempo, titles, large keys), Inter for all the smaller text */
+.key,.oct .v b,.iv,#iName,.mtap,.mtapb b,.mslash,.meq,.sgtap,.sgplay,.first button{font-family:Archivo,sans-serif}.mtap span,.mtapb span{font-family:Inter,Archivo,sans-serif}
 button:disabled{opacity:.35;cursor:default}
 button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
@@ -100,7 +104,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .nums div{display:flex;align-items:baseline;gap:4px}
 /* the arrow never takes part in the layout, so nothing moves when it appears */
 .nums .ar{position:absolute;left:calc(100% + 12px);bottom:0;font:800 44px/1 Archivo,sans-serif;color:var(--col)}
-.nums b{font:800 16px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums b{font:800 16px/1 Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 .nums span{font-size:11px}
 .head.ok .nums .c b{color:var(--col)}
 /* two notes on a phone: the arrow sits beside the letter */
@@ -344,7 +348,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mstrip::-webkit-scrollbar{display:none}
 .mstrip::before,.mstrip::after{content:"";flex:0 0 50%}
 #mTicks{flex:none;position:relative;background:linear-gradient(90deg,var(--ink) 2px,transparent 0) -1px 0/100px 22px repeat-x,linear-gradient(90deg,var(--ink) 1px,transparent 0) 0 0/10px 10px repeat-x}
-#mTicks span{position:absolute;top:31px;transform:translateX(-50%);font:800 13px/1 Archivo,sans-serif;font-variant-numeric:tabular-nums}
+#mTicks span{position:absolute;top:31px;transform:translateX(-50%);font:800 13px/1 Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums}
 .mstat:empty{display:none}
 /* quick rhythm strip */
 .mquick{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr) minmax(0,3fr);border:var(--rule)}
@@ -404,11 +408,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stp2{display:flex;border:var(--rule)}
 .stp2 button{width:44px;height:44px;display:grid;place-items:center}
 .stp2 svg{width:16px;height:16px}
-.stp2 input{width:56px;height:44px;border:0;border-left:var(--rule);border-right:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);text-align:center;font:800 18px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.stp2 input{width:56px;height:44px;border:0;border-left:var(--rule);border-right:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);text-align:center;font:800 18px Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums}
 .msave{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
 .msave .mtext{flex:1 1 200px}
 .mtext{display:flex;flex-direction:column;gap:4px}
-.mtext input{height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);padding:0 10px;font:800 16px Archivo,sans-serif}
+.mtext input{height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);padding:0 10px;font:800 16px Inter,Archivo,sans-serif}
 .metro [aria-invalid=true]{border-color:var(--hi)}
 .mrange{display:flex;flex-direction:column;gap:0}
 .mrl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
@@ -480,7 +484,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mdet{border-top:var(--rule)}
 .mdet summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:52px;cursor:pointer}
 .mdet summary::-webkit-details-marker{display:none}
-.mdet summary h3{margin:0;flex:none;font:800 15px/1.2 Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.mdet summary h3{margin:0;flex:none;font:800 15px/1.2 Inter,Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase}
 .mdet summary .mk{flex:1;min-width:0;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mdet summary::after{content:"";flex:none;width:9px;height:9px;margin:0 6px 4px 0;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:rotate(45deg)}
 .mdet[open] summary::after{transform:rotate(-135deg);margin-bottom:-4px}
@@ -488,11 +492,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mdb{display:flex;flex-direction:column;gap:10px;padding:0 0 14px}
 .msub{display:flex;flex-direction:column;gap:8px;padding:0 0 6px 32px}
 .mbtns{display:flex;gap:8px;flex-wrap:wrap}.mbtns .mbtn{flex:1 1 140px}
-.mgrp h3{margin:0;font:800 15px/1.2 Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase}
+.mgrp h3{margin:0;font:800 15px/1.2 Inter,Archivo,sans-serif;letter-spacing:.04em;text-transform:uppercase}
 .mkeys{display:flex;flex-direction:column}
 .mkey{display:flex;align-items:center;gap:6px;min-height:48px;border-bottom:2px dotted var(--ink)}
 .mkey span{flex:1;font-weight:500;font-size:15px}
-.kchip{min-width:64px;height:40px;padding:0 10px;border:var(--rule);font:800 14px Archivo,sans-serif;font-variant-numeric:tabular-nums}
+.kchip{min-width:64px;height:40px;padding:0 10px;border:var(--rule);font:800 14px Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums}
 .kchip.wait{background:var(--ink);color:var(--paper)}
 @media (min-width:900px){
  .mlayer.drop{max-height:82dvh}
@@ -599,12 +603,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .stp{display:flex;align-items:center;gap:6px}
 .stp button{width:44px;height:44px;border:var(--rule);font-size:20px;font-weight:800;display:grid;place-items:center}
 .stp button svg{width:16px;height:16px}
-.stp input{width:84px;height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);text-align:center;font:800 16px Archivo,sans-serif;font-variant-numeric:tabular-nums;caret-color:var(--hi)}
+.stp input{width:84px;height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);text-align:center;font:800 16px Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums;caret-color:var(--hi)}
 .seg{display:flex;border:var(--rule);flex:none}
 .seg button{height:44px;padding:0 14px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:14px}
 .seg button+button{border-left:var(--rule)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
-.sel{height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:800 16px Archivo,sans-serif;padding:0 10px}
+.sel{height:44px;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:800 16px Inter,Archivo,sans-serif;padding:0 10px}
 @media(prefers-reduced-motion:reduce){.sheet{transition:none}.ib.rec[aria-pressed=true] svg{animation:none}}
 /* record and replay */
 .ib.rec svg{width:20px;height:20px;fill:currentColor}
@@ -624,7 +628,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (max-width:420px){.app .rbar{flex-wrap:wrap}.rbar .rmid{flex-basis:calc(100% - 66px)}.rbar .rbtn{flex:1}}
 /* feedback box in the settings sheet */
 .fb{display:flex;flex-direction:column;gap:10px;padding:0 0 16px}.fb[hidden]{display:none}
-.fb textarea{width:100%;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:650 16px/1.4 Archivo,sans-serif;padding:10px;resize:vertical;-webkit-user-select:text;user-select:text}
+.fb textarea{width:100%;border:var(--rule);border-radius:0;background:var(--paper);color:var(--ink);font:650 16px/1.4 Inter,Archivo,sans-serif;padding:10px;resize:vertical;-webkit-user-select:text;user-select:text}
 .fb textarea::placeholder{color:var(--mute);opacity:1}
 .fbf{display:flex;align-items:center;justify-content:space-between;gap:12px}
 /* an on/off switch */
@@ -1350,7 +1354,7 @@ function drawN(s){
  x.fillStyle=C.ink;
  for(let c=-50;c<=50;c+=5){const L=c%25?(c%10?.08:.12):.18,[a,b]=P(c,R),[e,f]=P(c,R*(1-L));x.globalAlpha=c?(c%10?.45:1):1;x.lineWidth=c?(c%10?1.5:2):3;x.strokeStyle=C.ink;x.beginPath();x.moveTo(a,b);x.lineTo(e,f);x.stroke()}
  x.globalAlpha=1;x.lineWidth=2;x.beginPath();x.arc(cx,cy,R,-Math.PI/2-SPAN,-Math.PI/2+SPAN);x.stroke();
- x.font='800 12px Archivo,sans-serif';x.textAlign='center';x.textBaseline='bottom';
+ x.font='800 12px Inter,Archivo,sans-serif';x.textAlign='center';x.textBaseline='bottom';
  for(const c of R<110?[-25,0,25]:[-50,-25,0,25,50]){const e=Math.abs(c)===50,[a,b]=P(c,R+(e?4:6));x.textAlign=e?(c<0?'right':'left'):'center';x.fillText(c>0?'+'+c:c<0?'−'+-c:'0',a+(e?(c<0?-4:4):0),b+(e?6:0))}x.textAlign='center';
  /* the needle: main ink plus a misregistered second ink */
  const[ex,ey]=P(nd[s],R*1.02),[bx,by]=P(nd[s],-R*.08);
@@ -1371,7 +1375,7 @@ function drawS(s){
  const big=Math.round(Math.max(22,Math.min(64,h*.16,w*.14))),th=Math.max(36,Math.min(84,h*.22));
  const block=22+th+18+big,ty=Math.max(22,(h-block)/2+22);
  /* scale labels */
- x.font='800 12px Archivo,sans-serif';x.textAlign='center';x.textBaseline='bottom';x.fillStyle=C.ink;
+ x.font='800 12px Inter,Archivo,sans-serif';x.textAlign='center';x.textBaseline='bottom';x.fillStyle=C.ink;
  for(const c of w<260?[-10,0,10]:[-50,-10,0,10,50])x.fillText(c>0?'+'+c:c<0?'−'+-c:'0',Math.max(l+10,Math.min(r-10,X(c))),ty-6);
  /* track: paper with a midnight frame, the in-tune zone in the note's ink */
  const z0=X(-S.tol),z1=X(S.tol);
@@ -1384,11 +1388,11 @@ function drawS(s){
  if(cu){x.globalCompositeOperation=window.TritoneTheme&&TritoneTheme.dark?'screen':'multiply';x.fillStyle=C.v2;x.fillRect(mx-mw/2+2,ty-8+1.5,mw,th+16);x.globalCompositeOperation='source-over'}
  x.fillStyle=cu?(ok?C.ink:C.v):C.mute;x.fillRect(mx-mw/2,ty-8,mw,th+16);
  /* under the track: flat / sharp, and the reading or IN TUNE */
- x.textBaseline='top';x.font='800 11px Archivo,sans-serif';x.fillStyle=C.mute;
+ x.textBaseline='top';x.font='800 11px Inter,Archivo,sans-serif';x.fillStyle=C.mute;
  x.textAlign='left';x.fillText('◀ FLAT',l,ty+th+12);x.textAlign='right';x.fillText('SHARP ▶',r,ty+th+12);
  x.textAlign='center';x.font=`800 ${big}px Archivo,sans-serif`;x.fillStyle=cu?(ok?C.v:C.ink):C.mute;
  x.fillText(cu?(ok?'IN TUNE':fmtC(cu.c)):'–',mid,ty+th+12);
- if(S.mode!=='single'&&cu){x.textBaseline='bottom';x.textAlign='left';x.font='800 13px Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),l,Math.max(16,ty-22))}
+ if(S.mode!=='single'&&cu){x.textBaseline='bottom';x.textAlign='left';x.font='800 13px Inter,Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),l,Math.max(16,ty-22))}
  x.textAlign='left';x.textBaseline='alphabetic'
 }
 const lay=()=>S.mode==='single'?S.lay1:S.lay2;
