@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-29 · mjayl0508 · 119018f
+**Changed:** Both settings menus are now a plain list: each setting is one line with its current choice at the right, and tapping it opens the choices under it, one at a time. On/off settings are switches. Nothing was removed; some names are shorter (Keep screen on, Accent colors), and Timing is now Bluetooth delay. Code: the `#sheet` markup, `TritoneRows` and the `.li`/`.lp`/`.lg` CSS in `index.html`; the settings layer and `row()` in `metronome.js`; one help answer in `support.html`; DESIGN.md.
+**Why:** mjayl0508 found the settings cluttered and picked this layout from five mockups.
+**Tested:** Headless Chromium at 390 wide: every tuner and metronome setting changed, shown on its line and saved, plus dark mode, a theme, custom colors and typing feedback (not sent). Layout checked from 320 to 1000 wide. Camera light and vibration do not exist in the test browser, so those two switches are untested. Not tried on a real phone.
+**Open / watch out:** A line's value is read from the pressed button in its panel; a panel without one needs an id on its value and has to set it itself (reference pitch, Bluetooth delay, keys). Control ids are the same as before.
+
 ## 2026-12-29 · mjayl0508 · 7d96bc9
 **Changed:** All the smaller text (cents and Hz, labels, buttons, settings, hints, tutorial) is in Inter. Notes, tempo, interval name, titles and note keys stay in Archivo. Code: two Inter files in `assets/fonts`, `body` font and one Archivo rule list in `index.html`; DESIGN.md and `assets/README.md`.
 **Why:** mjayl0508 picked it from mockups. This settles the font question in the entry below.
