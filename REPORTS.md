@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-29 · mjayl0508 · 7d96bc9
+**Changed:** All the smaller text (cents and Hz, labels, buttons, settings, hints, tutorial) is in Inter. Notes, tempo, interval name, titles and note keys stay in Archivo. Code: two Inter files in `assets/fonts`, `body` font and one Archivo rule list in `index.html`; DESIGN.md and `assets/README.md`.
+**Why:** mjayl0508 picked it from mockups. This settles the font question in the entry below.
+**Tested:** Headless Chromium, tuner, settings, every metronome panel, both tutorials and stage mode, from 320 to 1000 wide: no words split and nothing newly cut off; digits keep one width, so readouts don't jiggle. Not tried on a real phone.
+**Open / watch out:** New small text gets Inter by itself; new large text needs `font-family:Archivo`. The website pages still use only Archivo. The iPhone app picks the files up with the `assets` folder, but needs a new build.
+
 ## 2026-12-29 · mjayl0508 · ed01078
 **Changed:** Every word in the app is in capitals: units, sound names, hints, the tutorial, menus. Only what a player types in the feedback box keeps its case. Sound and polyrhythm names are slightly smaller so they fit, and a long subdivision or sound in the bottom row takes two lines instead of ending in "…". Code: `text-transform` on `body` and small-phone sizes in `index.html`; `.long` on `#qSub` and `#qSnd` in `metronome.js`; DESIGN.md.
 **Why:** mjayl0508 asked for all caps everywhere, so it is standard.
