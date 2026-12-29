@@ -439,11 +439,7 @@ const ICON={
  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
  lock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
  unlock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
- close:'<path d="M6 6l12 12M18 6L6 18"/>',
- speaker:'<path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 9.5v5M20 7v10"/>',
- screen:'<rect x="7" y="5" width="10" height="14"/><path d="M3 5v14M21 5v14" stroke-dasharray="2 4"/><path d="M10 12h4M12 10v4"/>',
- bolt:'<path d="M13.5 3L6 13.5h5.5L10.5 21 18 10.5h-5.5z"/>',
- vibrate:'<rect x="8.5" y="4" width="7" height="16"/><path d="M5 8v8M2 10.5v3M19 8v8M22 10.5v3"/>'};
+ close:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const ico=(n,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">${ICON[n]}</svg>`;
 const MINUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg>';
 const PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg>';
@@ -454,7 +450,9 @@ const slider=(id,label,min,max,step)=>`<label class="mrange"><span class="mrl"><
 const layer=(id,title,kind,body)=>`<section class="mlayer ${kind}" id="L-${id}" role="dialog" aria-modal="true" aria-labelledby="L-${id}-h" hidden><header class="mlh"><h2 id="L-${id}-h">${title}</h2><button class="ib mclose" data-close aria-label="Close ${esc(title)}">${ico('close')}</button></header><div class="mlb">${body}</div></section>`;
 const fold=(title,hint,body,id='')=>`<details class="mdet"${id?` id="${id}"`:''}><summary><h3>${title}</h3><span class="mk">${hint}</span></summary><div class="mdb">${body}</div></details>`;
 const group=(title,body,id='')=>`<div class="mgrp"${id?` id="${id}"`:''}><h3>${title}</h3>${body}</div>`;
-const go=(to,title,id)=>`<button class="mgo" data-open="${to}"><span>${title}</span><b id="${id}"></b></button>`;
+const CHEV='<svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg>';
+/* a line in Settings: its choices open under it (TritoneRows in index.html) */
+const row=(id,title,body,val='')=>`<div class="lf"><button class="li" id="r-${id}" aria-expanded="false" aria-controls="p-${id}"><span>${title}</span><b class="lv"${val?` id="${val}"`:''}></b>${CHEV}</button><div class="lp" id="p-${id}" hidden>${body}</div></div>`;
 const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['fill','Play a fill'],['stage','Stage mode']];
 const keyName=c=>!c?'none':c==='Space'?'Space':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Enter:'Enter'})[c]||c;
 
@@ -530,27 +528,28 @@ ${layer('sound','Sound','msheet',`
  ${fold('Mixer','level and sound of each part',`<div id="mMix"></div><p class="mnote" id="mMixNote"></p>`,'fMix')}
  ${fold('Your sounds','import your own',`<label class="mbtn ghost mfile">Import .wav or .mp3<input type="file" id="mFile" accept="audio/*,.wav,.mp3"></label><ul class="muser" id="mUser"></ul>`)}`)}
 ${layer('settings','Metronome settings','drop',`
- ${group('General',`<div class="mmodes" id="mModes" role="group" aria-label="How the beat reaches you">${[['bSound','speaker','Sound'],['bScreen','screen','Flash'],['bLight','bolt','Light'],['bVib','vibrate','Vibrate']].map(([id,i,n])=>`<button id="${id}">${ico(i)}<span>${n}</span></button>`).join('')}</div>
+ <div class="lg" role="group" aria-label="How the beat reaches you">${[['bSound','Play sound'],['bScreen','Flash screen'],['bLight','Camera light'],['bVib','Vibrate']].map(([id,n])=>`<button class="li" id="${id}"><span>${n}</span><i class="sw"></i></button>`).join('')}
   <p class="mnote" id="sigN" role="status"></p>
   <div class="msub" id="fOpts">${seg('fWhich',[['all','Every beat'],['down','Downbeat only']],M.flash.which,'Flash on')}
    ${slider('fAmt','Flash strength',0.1,1,0.05)}
    <p class="mnote">Fast flashing can trigger seizures in people with photosensitive epilepsy.</p></div>
   <div class="msub" id="hOpts">${slider('hAmt','Vibration length',0.3,2,0.1)}
-   <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>`)}
- ${group('Sound',go('sound','Sound, pitch, volume','oSnd'))}
- ${group('Beat display',`<div class="mline"><span class="mk">Beats</span>${seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style')}</div>
-  <div class="mline"><span class="mk">Long bar</span>${seg('mBarS',[['flash','Flash'],['pend','Pendulum']],M.bar,'Long bar style')}</div>
-  <label class="mchk"><input type="checkbox" id="mBarC"><span>Different colors for accents</span></label>`)}
- ${fold('Timing','Bluetooth delay',`${slider('mLat','Output delay',-200,200,1)}
-  <div class="mbtns"><button class="mbtn ghost" id="mCalT">Tap to calibrate</button><button class="mbtn ghost" id="mCalM">Measure mic</button></div>
-  <span class="mk" id="calN"></span>
-  <button class="mtap" id="mCalPad" hidden>Tap with the click<span>or press Space</span></button>
-  <div class="mline"><span class="mk">Microphone delay</span><b class="mval" id="mMicLatV"></b></div>`,'fTime')}
- ${group('Screen',`<label class="mchk"><input type="checkbox" id="mWake"><span>Keep the screen on while playing</span></label>`)}
- ${fold('Keys, pedals & MIDI','<span id="kSum"></span>',`
-  <div class="mkeys" id="mKeys"></div>
-  <label class="mchk"><input type="checkbox" id="midiOn"><span>Listen to MIDI controllers <span class="mk" id="midiN"></span></span></label>`,'fKeys')}
- <div class="row"><div><div class="lbl">Tutorial</div></div><button class="tbtn" id="mTour">Show</button></div>`)}
+   <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>
+  <button class="li" data-open="sound"><span>Sound</span><b class="lv" id="oSnd"></b>${CHEV}</button></div>
+ <div class="lg">
+  ${row('view','Beats',seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style'))}
+  ${row('barS','Long bar',seg('mBarS',[['flash','Flash'],['pend','Pendulum']],M.bar,'Long bar style'))}
+  <label class="li"><span>Accent colors</span><input type="checkbox" class="sw" role="switch" id="mBarC"></label>
+  <label class="li"><span>Keep screen on</span><input type="checkbox" class="sw" role="switch" id="mWake"></label></div>
+ <div class="lg">
+  ${row('time','Bluetooth delay',`<div class="mdb">${slider('mLat','Output delay',-200,200,1)}
+   <div class="mbtns"><button class="mbtn ghost" id="mCalT">Tap to calibrate</button><button class="mbtn ghost" id="mCalM">Measure mic</button></div>
+   <span class="mk" id="calN"></span>
+   <button class="mtap" id="mCalPad" hidden>Tap with the click<span>or press Space</span></button>
+   <div class="mline"><span class="mk">Microphone delay</span><b class="mval" id="mMicLatV"></b></div></div>`,'latV')}
+  ${row('keys','Keys, pedals, MIDI',`<div class="mdb"><div class="mkeys" id="mKeys"></div>
+   <label class="mchk"><input type="checkbox" id="midiOn"><span>Listen to MIDI controllers <span class="mk" id="midiN"></span></span></label></div>`,'kSum')}
+  <button class="li" id="mTour"><span>Tutorial</span>${CHEV}</button></div>`)}
 
 <div class="mflash" id="mFlash" aria-hidden="true"></div>
 <section class="mstage" id="mStage" role="dialog" aria-modal="true" aria-label="Stage mode" hidden>
@@ -571,6 +570,7 @@ const status=t=>{$('mStat').textContent=t||'';clearTimeout(stT);if(t)stT=setTime
 let rq=0;const refreshSoon=()=>{cancelAnimationFrame(rq);rq=requestAnimationFrame(refresh)};
 
 /* ---------- layers: quick sheets and drawers ---------- */
+const rows=TritoneRows($('L-settings'));
 let openL=null,lastFocus=null;
 function openLayer(n,go){
  if(stageOn)return;
@@ -821,7 +821,7 @@ function renderUserList(){$('mUser').innerHTML=[...user].map(([id,u])=>`<li><but
 $('mUser').addEventListener('click',e=>{const u=e.target.closest('[data-use]');if(u)return useSnd(u.dataset.use);const b=e.target.closest('[data-del]');if(b)removeUser(b.dataset.del)});
 
 /* ---------- settings: latency, flash, vibration, screen, keys ---------- */
-function showLat(){$('mLat').value=M.lat;$('mLatV').textContent=(M.lat>0?'+':'')+M.lat+' ms';$('mMicLatV').textContent=M.micLat==null?'not measured':M.micLat+' ms'}
+function showLat(){$('mLat').value=M.lat;$('mLatV').textContent=$('latV').textContent=(M.lat>0?'+':'')+M.lat+' ms';$('mMicLatV').textContent=M.micLat==null?'not measured':M.micLat+' ms'}
 $('mLat').addEventListener('input',e=>{M.lat=+e.target.value;save();showLat()});
 $('mCalT').onclick=calibrateTap;$('mCalM').onclick=calibrateMic;
 $('mCalPad').addEventListener('pointerdown',e=>{e.preventDefault();if(T&&T.calib)onTap(evTime(e))});
@@ -849,7 +849,7 @@ async function torchOn(on){
   const cap=tr.getCapabilities?tr.getCapabilities():{};if(!cap.torch){st.getTracks().forEach(t=>t.stop());$('sigN').textContent='This browser cannot use the light.';return false}
   torch=st;return true}catch(e){$('sigN').textContent='The light needs the camera, which is blocked or busy.';return false}}
 const torchPulse=()=>{if(app.torch)return tell({light:70});if(!torch)return;const tr=torch.getVideoTracks()[0];tr.applyConstraints({advanced:[{torch:true}]}).catch(()=>{});setTimeout(()=>tr.applyConstraints({advanced:[{torch:false}]}).catch(()=>{}),70)};
-/* how the beat reaches you, in any mix: the keys at the top of Settings */
+/* how the beat reaches you, in any mix: the switches at the top of Settings */
 const SIG={
  bSound:[()=>M.sound,on=>{M.sound=on}],
  bScreen:[()=>M.flash.on,on=>{M.flash.on=on}],
@@ -1014,7 +1014,7 @@ buildCells();buildPolyEd();buildSoundSelects();renderUserList();refresh();readGr
 $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;updMod();loadNames();
 /* is a sound like this on, in a voice that is heard? */
 const used=f=>CH.some(c=>(c[0]!=='p'||M.poly[+c[1]-1].on)&&!M.mix[c].m&&(c!=='sub'||M.sub*M.subIn>1)&&f(sndOf(c)));
-window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){openLayer('settings')},get micOpen(){return!!micOn},_reset(){if(T)stop('');micStop();micStart.mod=0;ready=null;ctx=null;played=null;master=null;chans={}},get running(){return!!T},get played(){return played},
+window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){rows.fold();openLayer('settings');$('L-settings').querySelector('.mlb').scrollTop=0},get micOpen(){return!!micOn},_reset(){if(T)stop('');micStop();micStart.mod=0;ready=null;ctx=null;played=null;master=null;chans={}},get running(){return!!T},get played(){return played},
  /* a sound is on that goes on longer than a click: words, or one the player imported */
  get long(){return!!played&&used(s=>s==='voice'||user.has(s))}, get busy(){return cutAt()>0},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
 })();
