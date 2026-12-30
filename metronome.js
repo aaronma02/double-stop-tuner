@@ -504,9 +504,8 @@ ${layer('meter','Meter & grouping','msheet',`
   <div class="msig"><div class="stp2"><button id="mNumDn" aria-label="Fewer beats">${MINUS}</button><input id="mNum" type="number" min="1" max="32" aria-label="Beats in the bar"><button id="mNumUp" aria-label="More beats">${PLUS}</button></div><span class="mslash">/</span>
   <select class="sel" id="mDen" aria-label="Beat value">${[1,2,4,8,16,32].map(d=>`<option>${d}</option>`).join('')}</select></div></div>
  <div class="mchips" id="mPresets">${['2/4','3/4','4/4','5/4','6/8','5/8','7/8','9/8','12/8','11/16','13/8'].map(s=>`<button data-sig="${s}">${s}</button>`).join('')}</div>
- <p class="mnote">Tap a beat on the main screen to make it an accent, silent, soft or normal.</p>
  ${group('Grouping',`<div class="mchips" id="mGroups"></div>
-  <label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off" aria-describedby="mGrpNote"></label><p class="mnote" id="mGrpNote" role="status"></p><button class="mbtn ghost" id="mAccReset">Reset accents</button>`)}
+  <label class="mtext"><span class="mk">Custom grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off" aria-describedby="mGrpNote"></label><p class="mnote" id="mGrpNote" role="status"></p><button class="mbtn ghost" id="mAccReset">Reset accents</button>`)}
  ${fold('Metric modulation','by note value',`<div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
   <label><span class="mk">New</span><select class="sel" id="modTo">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label></div>
   <div class="mline"><span class="mk">New tempo <b id="modRes"></b></span><button class="mbtn" id="modApply">Apply</button></div>`)}`)}
@@ -723,7 +722,7 @@ function readGroups(done){
  const ok=g.length>0&&g.every(x=>x>=1)&&sum(g)===M.num,bad=!ok&&t!==''&&(done||sum(g)>M.num);
  if(ok&&g.join('+')!==M.groups.join('+'))setGroups(g);
  bad?inp.setAttribute('aria-invalid','true'):inp.removeAttribute('aria-invalid');
- $('mGrpNote').textContent=ok?'Using '+g.join('+')+'.':bad?(g.includes(0)?'Each group needs at least 1 beat.':`That adds up to ${sum(g)}. It needs to be ${M.num}.`):`The groups need to add up to ${M.num}.`}
+ $('mGrpNote').textContent=ok?'Using '+g.join('+')+'.':bad?(g.includes(0)?'Each group needs at least 1 beat.':`That adds up to ${sum(g)}. It needs to be ${M.num}.`):''}
 $('mGrpIn').addEventListener('input',()=>readGroups(false));
 $('mGrpIn').addEventListener('change',()=>readGroups(true));
 $('mAccReset').onclick=()=>{M.acc=defAcc(M.num,M.groups);save();buildCells()};

@@ -113,8 +113,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (max-width:374px){.nums{gap:6px}.nums div{gap:2px}.nums b{font-size:14px}.nums span{font-size:10px}}
 @media (min-width:600px){.nums b{font-size:20px}.nums span{font-size:13px}}
 .head:not(.on) .nums b{color:var(--mute)}
-/* the last reading stays, and fades two seconds after the sound stops */
-.head:not(.on):has(sub) :is(.nn,.nums){opacity:.5;transition:opacity .5s 2s}
 
 /* graphs: halftone fields ruled in midnight */
 .graphs{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:6px 12px 10px;min-height:0}
@@ -129,8 +127,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .ival .k{font-size:12px;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ival .v{font:800 18px/1.15 Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
 #iName{font-size:22px;line-height:1.05;text-transform:uppercase;white-space:normal}
-.ival .v.ok{background:var(--paper);color:var(--ink);padding:0 4px;margin-left:-4px;width:fit-content}
-.ival.same>div:nth-child(2){grid-column:1/3}.ival.same>div:nth-child(3){display:none}
+.ival .v.ok{background:var(--paper);color:var(--okc);padding:0 4px;margin-left:-4px;justify-self:start}
 .ival.off .v{color:var(--ink)}
 .ival.off #iName{font-size:18px}
 .dot{display:inline-block;width:10px;height:10px;background:var(--ink);margin-left:8px;vertical-align:1px}
@@ -464,7 +461,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mfile:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .muser{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .muser li{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:800}
-#mSndMsg:empty{display:none}#mSndMsg{color:var(--ink);font-weight:700}
+#mSndMsg:empty,#mGrpNote:empty{display:none}#mSndMsg{color:var(--ink);font-weight:700}
 .muse{flex:1;min-width:0;min-height:44px;padding:4px 10px;border:var(--rule);text-align:left;font-weight:800;overflow-wrap:anywhere}.muse[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .mtap{min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:var(--rule);font-weight:800;font-size:20px;letter-spacing:.06em;text-transform:uppercase;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .mtap span{font-size:12px;font-weight:500;letter-spacing:0;color:var(--mute)}
@@ -743,11 +740,10 @@ input[type=range]::-moz-range-thumb{width:14px;height:26px;background:var(--ink)
   <div class="head" id="h1"><div class="nn"><span class="l">–</span></div><div class="nums"><div class="c"><b>–</b><span>cents</span></div><div><b>–</b><span>Hz</span></div><div class="ar" aria-hidden="true"></div></div></div>
  </section>
 
- <div class="sr" id="say" role="status"></div>
  <section class="graphs" aria-label="Pitch over the last few seconds">
   <div class="st" id="msg" role="status"></div>
-  <div class="gw"><canvas id="g0" role="img" aria-label="Pitch of the first note"></canvas><div class="ax"><span>−50</span><span class="tn" id="tnL"></span><span>+50</span></div></div>
-  <div class="gw"><canvas id="g1" role="img" aria-label="Pitch of the second note"></canvas><div class="ax"><span>−50</span><span class="tn" id="tnR"></span><span>+50</span></div></div>
+  <div class="gw"><canvas id="g0"></canvas><div class="ax"><span>−50</span><span class="tn" id="tnL"></span><span>+50</span></div></div>
+  <div class="gw"><canvas id="g1"></canvas><div class="ax"><span>−50</span><span class="tn" id="tnR"></span><span>+50</span></div></div>
  </section>
 
  <section class="ival off" id="ival">
@@ -774,7 +770,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:26px;background:var(--ink)
  <div class="lg">
   <div class="lf"><button class="li" id="r-pitch" aria-expanded="false" aria-controls="p-pitch"><span>Reference pitch</span><b class="lv" id="arefV"></b><svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
    <div class="lp" id="p-pitch" hidden><div class="stp"><button id="aDn" aria-label="Lower A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg></button><input id="aref" type="number" min="400" max="480" step="0.5" value="440" aria-label="A4 in hertz"><button id="aUp" aria-label="Raise A4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.8 5h2.4v6h5.8v2.4h-5.8V19h-2.4v-5.6H5V11h5.8z" fill="currentColor"/></svg></button></div></div></div>
-  <div class="lf"><button class="li" id="r-tun" aria-expanded="false" aria-controls="p-tun"><span id="tunL">Tuning</span><b class="lv"></b><svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
+  <div class="lf"><button class="li" id="r-tun" aria-expanded="false" aria-controls="p-tun"><span>Tuning</span><b class="lv"></b><svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
    <div class="lp" id="p-tun" hidden><div class="seg wseg" role="group" aria-label="Tuning"><button id="tEq" aria-pressed="true">Equal</button><button id="tPy" aria-pressed="false">Pythagorean</button></div></div></div>
   <div class="lf" id="instRow"><button class="li" id="r-inst" aria-expanded="false" aria-controls="p-inst"><span>Instrument</span><b class="lv"></b><svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
    <div class="lp" id="p-inst" hidden><div class="seg wseg" role="group" aria-label="Instrument" id="inst"><button data-v="violin">Violin</button><button data-v="viola">Viola</button><button data-v="cello">Cello</button></div></div></div>
@@ -816,7 +812,7 @@ input[type=range]::-moz-range-thumb{width:14px;height:26px;background:var(--ink)
 </div>
 <div class="first" id="first" role="dialog" aria-modal="true" aria-labelledby="fiT" hidden>
  <div tabindex="-1"><h2 id="fiT">What do you play?</h2>
-  <div><button data-v="violin">Violin</button><button data-v="viola">Viola</button><button data-v="cello">Cello</button><button data-v="">Other</button></div></div>
+  <div><button data-v="violin">Violin</button><button data-v="viola">Viola</button><button data-v="cello">Cello</button></div></div>
 </div>
 
 <script>
@@ -1170,7 +1166,6 @@ const readLive=t=>liveRd=readPair(slots,live,t);
 let msgT='';
 const msg=(t,err)=>{if(err&&S.tab==='metro'&&window.TritoneMetro)TritoneMetro.say(t);/* the metronome has its own line for messages */msgT=t;$('msg').textContent=t;
  if(t&&err==='mic'){const b=document.createElement('button');b.textContent='Try again';b.onclick=()=>{if(!running)startListen()};$('msg').append(b)}};
-const LISTEN='Listening';/* the microphone is on and nothing has been heard yet */
 /* a note about something that is over: it goes by itself */
 const blip=t=>{msg(t,1);setTimeout(()=>{if(msgT===t)msg('')},3500)};
 
@@ -1186,7 +1181,7 @@ function ensureCtx(){
  if(ac.state==='suspended')ac.resume();
 }
 function stopAll(){const had=mic;for(const n of src){try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}}src=[];
- if(mic){MIC.at=performance.now();mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false;if(msgT===LISTEN)msg('');
+ if(mic){MIC.at=performance.now();mic.getTracks().forEach(t=>t.stop());mic=null}micSrc=null;running=false;
  /* iOS keeps the page at about half volume after the microphone unless it is told, once the mic is off, that it only plays (WebKit bug 236219) */
  if(navigator.audioSession&&had)try{navigator.audioSession.type='playback'}catch(e){}}
 /* microphone: ask with the clean settings a tuner wants; if the browser rejects those settings (not the permission),
@@ -1239,7 +1234,7 @@ async function openListen(){
   catch(e){rebuildCtx();await ac.resume().catch(()=>{});micSrc=ac.createMediaStreamSource(mic)}
   if(!wantMic()){closeListen();return false}
   micSrc.connect(an);src.push(micSrc);
-  running=true;msg(ac.state==='running'?LISTEN:'Tap anywhere to start listening');breakTraces();
+  running=true;msg(ac.state==='running'?'':'Tap anywhere to start listening');breakTraces();
   if(beating&&!mt.running)mt._start({go:1});return true
  }catch(e){stopAll();msg('The microphone started but audio could not connect'+(e&&e.name?' ('+e.name+')':'')+'. Reload and try again.','mic');return false}}
 /* the metronome does not need the tuner's microphone: let it go, keep a recording that was running, and
@@ -1250,7 +1245,7 @@ function closeListen(){
  if(navigator.audioSession&&window.TritoneMetro&&TritoneMetro.running&&!TritoneMetro.micOpen)try{navigator.audioSession.type='playback'}catch(e){}}
 /* browsers only let sound start after a tap: the first tap wakes the audio, or retries a mic that failed */
 addEventListener('pointerdown',e=>{if(touring||take||rec||S.tab!=='tuner'||(e.target.closest&&e.target.closest('#tabM')))return;
- if(!running)startListen();else if(ac.state!=='running')ac.resume().then(()=>{if(msgT==='Tap anywhere to start listening')msg(LISTEN)})},true);
+ if(!running)startListen();else if(ac.state!=='running')ac.resume().then(()=>{if(msgT==='Tap anywhere to start listening')msg('')})},true);
 /* reference tones from the pad */
 const tones=new Map();let sustain=false;
 /* a locked phone or a hidden page: pause the audio unless something is meant to be heard or recorded, so the tuner
@@ -1301,20 +1296,12 @@ function assign(vis){
 }
 
 /* ---------- readouts ---------- */
-const fmtC=c=>{const t=Math.abs(c).toFixed(1);return(t==='0.0'?'':c>0?'+':'−')+t};
+const fmtC=c=>(c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(1);
 let beat=0,beatPh=0,cur=[null,null];
 /* what the centre line of each graph stands for. In a pure double stop one note is measured from the other, not from A */
 const nameOf=m=>NN[pc(m)];
-/* the reading in words, for a screen reader: once a note has settled, and again only when it has moved */
-let said='',saidAt=0,saidC=[],heldK='',heldT=0;
-function tellReading(now){
- const v=slots.map((t,s)=>t?{n:nameOf(liveRd[s].m)+oct(liveRd[s].m),c:Math.round(liveRd[s].c),ok:isOk(liveRd[s].c)}:null).filter(Boolean),k=v.map(x=>x.n+x.ok).join();
- if(k!==heldK){heldK=k;heldT=now}
- if(!v.length||now-heldT<700||now-saidAt<2500||k===said&&v.every((x,i)=>x.ok||Math.abs(x.c-saidC[i])<4))return;
- said=k;saidAt=now;saidC=v.map(x=>x.c);
- $('say').textContent=v.map(x=>x.n.replace('♯',' sharp ').replace('♭',' flat ')+', '+(x.ok?'in tune':Math.abs(x.c)+' cents '+(x.c<0?'flat':'sharp'))).join('. ')}
 function captions(sl,rd){
- const own=[(pyth()?'Pythagorean':'Equal')+(S.mode==='single'?' · A = '+S.aref:''),'A = '+S.aref],C=[$('tnL'),$('tnR')],put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+ const own=[pyth()?'Pythagorean':'Equal','A = '+S.aref],C=[$('tnL'),$('tnR')],put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
  if(!sl){C.forEach((e,s)=>put(e,own[s]));return}
  if(!sl[0]&&!sl[1])return;/* the graphs stand still in silence, and so do their captions */
  const j=[0,1].find(s=>sl[s]&&rd[s]&&rd[s].vs!=null),to=j==null?'':'Pure to '+nameOf(rd[j].vs);
@@ -1336,7 +1323,7 @@ function render(sl=slots,HH=hist,rd=liveRd){
   const[a,b]=v,c=1200*Math.log2(b.f/a.f),na=noteOf(a.f),nb=noteOf(b.f),n=Math.max(0,nb.m-na.m),oc=Math.floor(n/12),bs=((n%12)+12)%12;
   const gcd=(x,y)=>y?gcd(y,x%y):x,[p1,q1]=JUST[bs],g0=gcd(p1*2**oc,q1),p=p1*2**oc/g0,q=q1/g0;
   const name=n<=12?IV[n]:(CMP[n]||IV[bs]+' + '+oc+(oc>1?' octaves':' octave'));
-  const dj=c-1200*Math.log2(p/q);let same=false;
+  const dj=c-1200*Math.log2(p/q);
   $('ival').classList.remove('off');
   $('iName').textContent=name;
   $('iJustK').textContent='Pure '+p+':'+q;
@@ -1344,15 +1331,12 @@ function render(sl=slots,HH=hist,rd=liveRd){
   if(pyth()){/* Pythagorean interval: d fifths apart on the line, 3^d x 2^e */
    const d=[0,-5,2,-3,4,-1,6,1,-4,3,-2,5][bs],T=100*n+d*PF,e=Math.round(T/1200-d*Math.log2(3));
    const P=(d>=0?3**d:1)*2**Math.max(e,0),Q=(d<0?3**-d:1)*2**Math.max(-e,0),dp=c-T;
-   $('iEqK').textContent='Pythagorean '+P+':'+Q;$('iEq').textContent=fmtC(dp)+'¢';$('iEq').classList.toggle('ok',isOk(dp));
-   /* fifths and fourths: the same size either way, so one figure */
-   if(P===p&&Q===q){same=true;$('iJustK').textContent='Pure, Pythagorean '+p+':'+q}}
+   $('iEqK').textContent='Pythagorean '+P+':'+Q;$('iEq').textContent=fmtC(dp)+'¢';$('iEq').classList.toggle('ok',isOk(dp))}
   else{const de=c-n*100;$('iEqK').textContent='Equal';$('iEq').textContent=fmtC(de)+'¢';$('iEq').classList.toggle('ok',isOk(de))}
   if(p+q<=13){beat=b.merged?0:Math.abs(q*b.f-p*a.f);$('iBeat').textContent=b.merged?'none':beat<0.05?'none':beat.toFixed(1)+'/s';$('dot').hidden=beat>12||beat===0}
   else{beat=0;$('iBeat').textContent='faint';$('dot').hidden=true}
-  $('ival').classList.toggle('same',same);
  }else{
-  $('ival').classList.add('off');$('ival').classList.remove('same');$('iName').textContent='–';
+  $('ival').classList.add('off');$('iName').textContent='–';
   $('iJust').textContent=$('iEq').textContent=$('iBeat').textContent='–';$('iJust').classList.remove('ok');$('iEq').classList.remove('ok');beat=0;$('dot').hidden=true;
   $('iJustK').textContent='Pure';$('iEqK').textContent=pyth()?'Pythagorean':'Equal';
  }
@@ -1383,8 +1367,8 @@ function drawG(s,now,H=hist[s],both){
  for(let g=-40;g<=40;g+=10){if(!g)continue;x.globalAlpha=Math.abs(g)%20?.1:.22;x.fillRect(Math.round(X(g)),top,1,bot-top)}
  const live=list.map(([k])=>cur[k]).filter(Boolean),ok=live.length>0&&live.every(c=>isOk(c.c));
  gl[s]+=((ok?1:0)-gl[s])*Math.min(1,frameDt*(ok?3:8));
- /* the band darkens when the note is in, and is never wider than the tolerance */
- x.fillStyle=both?C.ink:C.v;x.globalAlpha=(both?.06:.1)+(both?.18:.32)*gl[s];x.fillRect(X(-S.tol),top,X(S.tol)-X(-S.tol),bot-top);x.globalAlpha=1;
+ if(gl[s]>.01){const e=S.tol+12*gl[s];x.fillStyle=both?C.ink:C.v;x.globalAlpha=.2*gl[s];x.fillRect(X(-e),top,X(e)-X(-e),bot-top)}
+ x.fillStyle=both?C.ink:C.v;x.globalAlpha=both?(ok?.16:.06):(ok?.28:.1);x.fillRect(X(-S.tol),top,X(S.tol)-X(-S.tol),bot-top);x.globalAlpha=1;
  x.fillStyle=C.ink;x.fillRect(Math.round(w/2)-1,top,2,bot-top);
  const tri=(cx,y,dn,f)=>{x.fillStyle=f;x.beginPath();x.moveTo(cx-7,y);x.lineTo(cx+7,y);x.lineTo(cx,y+(dn?9:-9));x.closePath();x.fill()};
  tri(w/2,top-9,true,C.ink);tri(w/2,bot+9,false,C.ink);
@@ -1440,9 +1424,9 @@ const sl=[0,0];
 function drawS(s){
  const[x,w,h]=ctxOf(s),C=inks(s),cu=cur[s],ok=cu&&isOk(cu.c);
  sl[s]+=((cu?Math.max(-50,Math.min(50,cu.c)):0)-sl[s])*Math.min(1,frameDt*14);
- const names=S.mode!=='single',big=Math.round(Math.max(22,Math.min(64,h*.16,w*.14))),th=Math.max(36,Math.min(84,h*.22)),
-  block=22+th+18+big,ty=Math.max(22,(h-block)/2+22),tight=names&&ty<44;/* no room for the note's name above the scale: it stands left of the track */
- const l=tight?46:16,r=w-16,mid=(l+r)/2,X=c=>mid+Math.sign(c)*Math.sqrt(Math.min(50,Math.abs(c))/50)*(r-l)/2;
+ const l=16,r=w-16,mid=w/2,X=c=>mid+Math.sign(c)*Math.sqrt(Math.min(50,Math.abs(c))/50)*(r-l)/2;
+ const big=Math.round(Math.max(22,Math.min(64,h*.16,w*.14))),th=Math.max(36,Math.min(84,h*.22));
+ const block=22+th+18+big,ty=Math.max(22,(h-block)/2+22);
  /* scale labels */
  x.font='800 12px Inter,Archivo,sans-serif';x.textAlign='center';x.textBaseline='bottom';x.fillStyle=C.ink;
  for(const c of w<260?[-10,0,10]:[-50,-10,0,10,50])x.fillText(c>0?'+'+c:c<0?'−'+-c:'0',Math.max(l+10,Math.min(r-10,X(c))),ty-6);
@@ -1457,11 +1441,11 @@ function drawS(s){
  if(cu){x.globalCompositeOperation=window.TritoneTheme&&TritoneTheme.dark?'screen':'multiply';x.fillStyle=C.v2;x.fillRect(mx-mw/2+2,ty-8+1.5,mw,th+16);x.globalCompositeOperation='source-over'}
  x.fillStyle=cu?(ok?C.ink:C.v):C.mute;x.fillRect(mx-mw/2,ty-8,mw,th+16);
  /* under the track: flat / sharp, and the reading or IN TUNE */
- x.textBaseline='top';x.font='800 12px Inter,Archivo,sans-serif';x.fillStyle=C.mute;
+ x.textBaseline='top';x.font='800 11px Inter,Archivo,sans-serif';x.fillStyle=C.mute;
  x.textAlign='left';x.fillText('◀ FLAT',l,ty+th+12);x.textAlign='right';x.fillText('SHARP ▶',r,ty+th+12);
  x.textAlign='center';x.font=`800 ${big}px Archivo,sans-serif`;x.fillStyle=cu?(ok?C.v:C.ink):C.mute;
  x.fillText(cu?(ok?'IN TUNE':fmtC(cu.c)):'–',mid,ty+th+12);
- if(names&&cu){x.textBaseline=tight?'middle':'bottom';x.textAlign='left';x.font='800 13px Inter,Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),tight?10:l,tight?ty+th/2:ty-22)}
+ if(S.mode!=='single'&&cu){x.textBaseline='bottom';x.textAlign='left';x.font='800 13px Inter,Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),l,Math.max(16,ty-22))}
  x.textAlign='left';x.textBaseline='alphabetic'
 }
 const lay=()=>S.mode==='single'?S.lay1:S.lay2;
@@ -1526,7 +1510,7 @@ const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$(
 function retune(){for(const[m,t]of tones)t.o.frequency.value=tgtF(m)}
 function showTun(){
  for(const k of['tun1','tun'])if(!['eq','pyth'].includes(S[k]))S[k]='eq';if(!Object.keys(OPEN).includes(S.inst))S.inst='violin';
- $('tunL').textContent='Tuning, '+(S.mode==='single'?'one note':'two notes');$('tEq').setAttribute('aria-pressed',!pyth());$('tPy').setAttribute('aria-pressed',pyth());
+ $('tEq').setAttribute('aria-pressed',!pyth());$('tPy').setAttribute('aria-pressed',pyth());
  $('instRow').hidden=!pyth();$('inst').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.inst));
  captions();$('arefV').textContent=S.aref+' Hz';
  retune();live=newCtx();if(take){buildRHist();take.last=-2}else{readLive(performance.now());render()}}
@@ -1544,7 +1528,7 @@ const REC_I='<circle cx="12" cy="12" r="6.5"/>',REC_STOP='<rect x="6.5" y="6.5" 
 let rec=null,take=null,kept=null,recMod=false;/* kept: the take a new recording will replace, once there is one */
 const giveBack=()=>{if(!kept)return;take=kept;kept=null;stopAll();enterReplay(false)};
 const rp={src:null,at:0,base:0,playing:false,drag:false};
-function setRec(on){$('rec').setAttribute('aria-pressed',on);$('rec').setAttribute('aria-label',on?'Stop recording':'Record');$('recI').innerHTML=on?REC_STOP:REC_I;$('recT').textContent='−'+fmtT(S.recLen);document.querySelector('.app').classList.toggle('recording',on)}
+function setRec(on){$('rec').setAttribute('aria-pressed',on);$('rec').setAttribute('aria-label',on?'Stop recording':'Record');$('recI').innerHTML=on?REC_STOP:REC_I;$('recT').textContent=fmtT(0);document.querySelector('.app').classList.toggle('recording',on)}
 async function recStart(){
  if(take){const old=take;exitReplay();kept=old}
  if(!running){metroRec=S.tab==='metro';if(!(await startListen())){metroRec=false;const why=msgT;giveBack();if(why)blip(why);return}}
@@ -1733,7 +1717,7 @@ function loop(now){
   let sure=r.notes.filter(n=>n.lt==null||(n.lt>=n.need&&(r.notes.length<2||n.ltu>=Math.min(2,n.need))));
   if(sure.length===1&&sure[0].hidden)sure=[];
   /* a moment with only the metronome's voice in it keeps the last reading, briefly, instead of a guess */
-  if(clear)clearAt=now;if(clear||now-clearAt>700)assign(track(clear?sure:[]));heard=!!slots[0];readLive(now);if(heard&&msgT===LISTEN)msg('');tellReading(now);
+  if(clear)clearAt=now;if(clear||now-clearAt>700)assign(track(clear?sure:[]));heard=!!slots[0];readLive(now);
   if(heard)for(let s=0;s<2;s++){const t=slots[s];
    if(t){const{m,c}=liveRd[s];hist[s].push({t:vt,c,m});if(s)right.push({t:rt,c,m})}
    else hist[s].push({t:vt,gap:true})}
@@ -1741,7 +1725,7 @@ function loop(now){
   if(rec)rec.frames.push({t:ac.currentTime-buf.length/2/ac.sampleRate-.05,n:slots.map(t=>t?{f:t.f,merged:!!t.merged}:null)});
   trim();render();
  }
- if(rec&&rec.t0!==null)$('recT').textContent='−'+fmtT(Math.ceil((rec.need-rec.n)/ac.sampleRate));/* what is left */
+ if(rec&&rec.t0!==null)$('recT').textContent=fmtT(rec.n/ac.sampleRate);
  if(S.tab==='tuner'){
   if(take){const p=rpPos();replayAt(p);drawAll(p*1000,take.rh)}
   else drawAll(vt,hist,rt,right)}
@@ -1831,6 +1815,6 @@ requestAnimationFrame(loop);
 <!-- the numbers change with the files, so a browser never runs an old saved copy with a new page: run tools/stamp.sh after editing metronome.js or assets/sounds.js -->
 <script src="assets/voice.js"></script>
 <script src="assets/sounds.js?v=96c7b465"></script>
-<script src="metronome.js?v=1022c8a9"></script>
+<script src="metronome.js?v=22e70792"></script>
 </body>
 </html>
