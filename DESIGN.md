@@ -1,17 +1,17 @@
 ---
 name: Terzo
-description: A polyphonic tuner and metronome printed like a riso practice log.
+description: A polyphonic tuner and metronome printed like a practice log: black on white paper.
 colors:
-  paper: "#f3efe6"
-  midnight-ink: "#1d1d4f"
-  muted-ink: "#4f4f7c"
-  fluoro-pink: "#ff48b0"
-  low-note-blue: "#006aa8"
-  high-note-red: "#d0303a"
+  paper: "#ffffff"
+  ink: "#111111"
+  muted-ink: "#555555"
+  field-grey: "#dcdcdc"
+  low-note-blue: "#1f4fd1"
+  high-note-red: "#c4262e"
 typography:
   note-name:
     fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "clamp(56px, min(16vw, 9dvh), 96px)"
+    fontSize: "clamp(58px, min(19vw, 10.5dvh), 108px)"
     fontWeight: 800
     lineHeight: 0.9
     letterSpacing: "-0.04em"
@@ -23,7 +23,7 @@ typography:
     fontFeature: "tnum"
   tempo:
     fontFamily: "Archivo, system-ui, sans-serif"
-    fontSize: "clamp(72px, 24vw, 128px)"
+    fontSize: "clamp(72px, 22vw, 120px)"
     fontWeight: 800
     lineHeight: 0.88
     letterSpacing: "-0.04em"
@@ -46,10 +46,10 @@ typography:
     lineHeight: 1.4
   label:
     fontFamily: "Inter, Archivo, system-ui, sans-serif"
-    fontSize: "11px"
+    fontSize: "12px"
     fontWeight: 800
     lineHeight: 1.2
-    letterSpacing: "0.1em"
+    letterSpacing: "0.06em"
 rounded:
   none: "0px"
 spacing:
@@ -59,12 +59,12 @@ spacing:
 components:
   key:
     backgroundColor: "{colors.paper}"
-    textColor: "{colors.midnight-ink}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.none}"
     height: "48px"
   key-accidental:
-    backgroundColor: "rgba(0,120,191,.14)"
-    textColor: "{colors.midnight-ink}"
+    backgroundColor: "rgba(31,79,209,.14)"
+    textColor: "{colors.ink}"
     rounded: "{rounded.none}"
     height: "48px"
   key-sounding:
@@ -72,12 +72,12 @@ components:
     textColor: "#ffffff"
     rounded: "{rounded.none}"
   start-stop:
-    backgroundColor: "{colors.midnight-ink}"
-    textColor: "{colors.fluoro-pink}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.field-grey}"
     size: "44px"
   field-panel:
-    backgroundColor: "{colors.fluoro-pink}"
-    textColor: "{colors.midnight-ink}"
+    backgroundColor: "{colors.field-grey}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.none}"
     padding: "10px 14px"
 ---
@@ -120,11 +120,11 @@ Two families, both variable and self-hosted in `assets/fonts` (no network at run
 - **Note name:** 56–96px at 800, tight tracking (-0.04em). The octave sits as a subscript in midnight ink.
 - **Readouts:** the note letter leads (58–108px on a phone or tablet); cents and Hz sit under it on one line at 16px/800 (20px from 600px wide) with tabular numerals, so digits don't jitter. The off-pitch arrow takes no space, so nothing moves when it appears.
 - **Interval name:** uppercase 22px/800 (30px on desktop).
-- **Labels:** 11px uppercase at 800, letter-spaced 0.1em.
+- **Labels:** 12px uppercase at 800, letter-spaced 0.06em; 11px only in the rhythm strip under 360px and beside the cents and Hz.
 - **Case:** every word in the app is in capitals, set once on `body` with `text-transform`, so write strings in the code in normal case. The one exception is inside the feedback box: its hint and what a player types.
 - **Small print:** 12–13px capitals at 650 in the muted ink, tracked 0.01em. Use it sparingly: no instructions for the obvious (playing a note, opening a row, tapping a chip). Notes stay only where a feature is not self-evident (accents, latency, the microphone check) or where a control is unavailable and needs a reason.
 - **Tempo face:** the metronome BPM at 72–120px/800 on phones, up to 168px on desktop, and 96–220px in pink on stage, tracked -0.04em with tabular numerals.
-- **Steps between:** 10px for the smallest labels in the rhythm strip, 17px for control values, 24px for stage key labels, 26px for the time-signature slash and the modulation equals sign, 44–64px for the note name and tempo face on short screens.
+- **Steps between:** 17px for control values, 24px for stage key labels, 26px for the time-signature slash and the modulation equals sign, 44–64px for the note name and tempo face on short screens.
 
 ## Layout
 
@@ -154,26 +154,26 @@ Every corner is square (0px): keys, panels, inputs, buttons, sheets and drop pan
 - **No start/stop:** the tuner listens whenever its tab is open (a first tap wakes the audio where the browser requires one); switching to the metronome turns the microphone off. The graphs move only while a note sounds.
 - **Graph:** a 2px midnight frame around a 5px blue halftone ground. It has faint cent rules every 10, an in-tune band the width of the tolerance (±10, ±5, ±2 or ±1 cents) in the note's ink, a 2px midnight centre line with triangle end marks, and the overprinted trace.
 - **Tuner layouts:** the graphs area takes one of four forms, chosen separately for one note (Graph, Needle, Slider) and two notes (Graphs, Overlay, Needles, Sliders). Overlay prints both traces on one sheet, each note's name at its own edge. Needle is a printed gauge, ±50 cents with ticks every 5, the tolerance as a wedge in the note's ink, a two-ink needle on a square pivot and the cents set large beneath (small gauges label only −25, 0, +25). Slider is one framed track with a single marker block in the note's ink: left when flat, right when sharp, on the centre rule when in tune. The scale is stretched near the centre (square root) so a cent or two still moves the marker visibly. The tolerance zone is a pale tint of the note's ink that fills solid when the note is inside it, and the large reading underneath turns to IN TUNE; with two notes the sliders stack low over high.
-- **Interval panel:** a pink field. The interval name comes first, then three columns (Pure, Equal or Pythagorean, Beats). A value within the tolerance is knocked out as a paper chip with blue text.
+- **Interval panel:** a pink field. The interval name comes first, then three columns (Pure, Equal or Pythagorean, Beats). A value within the tolerance is knocked out as a paper chip in plain ink. Where the pure and Pythagorean sizes are the same (fifths, fourths), one figure stands for both.
 - **Tab row:** Tuner and Metronome as a framed two-part switch (the current tab filled midnight), with the tuner's 1 / 2 note switch at the right. On the metronome a 2px rule closes the row, so scrolled content passes under a clean edge.
-- **Metronome on the tuner tab:** a framed play / stop key with the tempo, between the tab switch and the 1 / 2 switch. Midnight while playing, and it blinks in the beat colour on each beat. On phones under 360px wide only the glyph shows.
-- **Beat signals:** Play sound, Flash screen, Camera light and Vibrate are switches, the first lines of the metronome's settings. Light and Vibrate show only where the device has them. The flash options (shared by screen and light) open under those two switches, the vibration options under Vibrate, while they are on.
-- **Long bar:** a 44px framed bar under the beat display. Flash fills it on each click and fades; Pendulum swings a block across it, at an end on every beat. A tap switches between them.
+- **Metronome on the tuner tab:** a framed play / stop key with the tempo, between the tab switch and the 1 / 2 switch. Midnight while playing, and it blinks in the beat colour on each beat. On phones under 360px wide the glyph stands over the tempo; while recording, only the glyph shows on any phone.
+- **Beat signals:** Play sound, Flash screen, Camera light and Vibrate are switches, the first lines of the metronome's settings. Light and Vibrate show only where the device has them. The flash options (shared by screen and light) open under the switch that is on, the vibration options under Vibrate, while they are on.
+- **Bar under the beats:** a 44px framed bar under the beat display. Flash fills it on each click and fades; Pendulum swings a block across it, at an end on every beat. A tap switches between them and names the new one for a second. With a polyrhythm on, the beat is plain ink, because blue and red are the voices.
 - **Tutorial text:** the cards' paragraphs are Inter 600 at 16px (15px on short screens), under 800 headings.
 - **Calm main screen:** the metronome shows only the beat, tempo, meter, subdivision and polyrhythm, sound, Tap and Play, with a framed Stage mode key and Record in the masthead. Anything else goes behind the masthead's settings key. An extra that is on out of sight (swing, a muted sound) is named in an underlined line under the tempo, so nothing changes the beat unseen.
-- **Beat display:** a framed panel, as Bars, Ring or Pendulum (chosen in Settings). Bars are at most 56px wide, so they stay light. *Bars:* one column per beat, made of three stacked boxes with 4px gaps, filled up to the level (accent three, normal two, soft one, silent none and dashed), the empty ones outlined so the next level shows (an accent on any beat sounds at the downbeat pitch); a row of square orbs under each lights the subdivision sounding now. *Ring:* the bar as a circle of arcs, thickness showing the accent, ticks for subdivisions, poly voices as squares on dotted inner circles and a hand sweeping on the audio clock. *Pendulum:* a classic metronome drawn in line, its arm swinging once per beat, over a short accent row. Every beat mark is tappable to cycle its accent.
+- **Beat display:** a framed panel, as Bars, Ring or Pendulum (chosen in Settings). Bars are at most 56px wide. While it plays, the beats that are waiting print at 38% ink, so the one sounding leads. On a phone held upright, more than 8 beats take two rows or more. *Bars:* one column per beat, made of three stacked boxes with 4px gaps, filled up to the level (accent three, normal two, soft one, silent none and dashed), the empty ones outlined so the next level shows (an accent on any beat sounds at the downbeat pitch); a row of square orbs under each lights the subdivision sounding now. *Ring:* the bar as a circle of arcs, thickness showing the accent, ticks for subdivisions, poly voices as squares on dotted inner circles and a hand sweeping on the audio clock. *Pendulum:* a classic metronome drawn in line, its arm swinging once per beat, over a short accent row. Every beat mark is tappable to cycle its accent.
 - **Tempo panel:** the pink field. A large tempo face that scrubs when dragged sideways and turns into a number field when tapped, shrinking so four digits still fit between the keys, flanked by 72px minus and plus keys that repeat when held. Under it: the tempo strip, a ruler with one tick a BPM and a number every ten, scrolled under a fixed marker and settling on a whole tempo.
 - **Beat display on phones:** it shares the free height with the tempo panel. The ring and pendulum drop their height caps and fill the box; on short phones the pendulum drops its mini beat row (accents stay editable in Bars and Ring).
 - **Rhythm strip:** two framed cells (Meter, Subdivision / Polyrhythm), each a small label over its current value, opening the sheet of the same name. Ready-made polyrhythms are framed buttons, a name over its ratio, that play one bar when tapped.
 - **Transport:** Tap (shows the tap count, then the detected tempo), and a wide 64px midnight Play/Stop with a pink glyph, below a status line.
-- **Sheets and drop panels:** a cream page with a pink title band and a close key; groups inside open with a 2px rule and an uppercase title (the first group has none). Continuous settings are sliders with a live value at the right of their label. To keep panels calm, options appear only when they apply: flash and vibration settings stay hidden until switched on, swing and nested tuplets until there is a subdivision, a poly voice's stepper and pitch until it is on. Rarely used groups in the sheets (metric modulation, micro-timing, the mixer) fold into collapsible rows: an uppercase title, a short muted hint and a chevron.
+- **Sheets and drop panels:** a cream page with a pink title band and a close key; groups inside open with a 2px rule and an uppercase title (the first group has none). Continuous settings are sliders (a square ink marker on a 3px rule) with a live value at the right of their label. To keep panels calm, options appear only when they apply: flash and vibration settings stay hidden until switched on, swing and nested tuplets until there is a subdivision, a poly voice's stepper and pitch until it is on. Rarely used groups in the sheets (metric modulation, micro-timing, the mixer) fold into collapsible rows: an uppercase title, a short muted hint and a chevron.
 - **Mixer:** one compact row per channel that is sounding: name and a muted sound/pan summary, M and S keys, then a level slider with its percent. Tapping the name opens the sound, pan and pitch controls under it.
 - **Key bindings:** each action is a row with its key as a square chip; tap the chip and press a key (it reads "Press…" while waiting). With MIDI on, a second chip learns a note.
-- **Stage mode:** the Stage Edition, full screen: Lock and Exit keys, the beat display, a giant pink tempo with 96px nudges, a framed Tap and a pink Play. Lock lays a shield over everything; a 0.9s press-and-hold, which fills the key pink, releases it.
+- **Stage mode:** the Stage Edition, full screen: Lock and Exit keys, the beat display, a giant pink tempo with 96px nudges, the meter and tempo word under it, a framed Tap and Fill, and a pink Play. Lock lays a shield over everything; a 0.9s press-and-hold, which fills the key pink, releases it; everything else dims while it is locked.
 - **Screen flash:** the whole screen flashes pink on the downbeat and ink (cream on stage) on other beats, fading over 160ms. It never takes a touch.
-- **Settings (tuner and metronome):** a page dropping from the top with a sticky title band and one line per setting: the name at the left, the current value (or a 52px square switch) at the right, 48px tall, with no boxes. A 2px rule only separates groups. A line with a down chevron opens its choices under it as a segmented control, one line at a time; a right chevron goes somewhere else. Everything is folded each time Settings opens. Lines carry no explanation. The theme choices, the custom color wells, the feedback box, the Bluetooth delay tools and the key bindings open the same way.
-- **Record key:** a dot at the right end of the masthead. While recording it becomes a midnight square with a blinking pink stop glyph, and the time counts up in the empty part of the bar, so nothing moves.
-- **Playback bar:** replaces the pad after a recording: a 56px midnight play/pause key with a pink glyph, a scrubber with elapsed and total time, a framed Save (.wav) and a midnight Done. The readouts, interval panel and ribbons show the recording at the playhead. On the metronome it sits under the transport, and does not start by itself while the beat is going.
+- **Settings (tuner and metronome):** a page dropping from the top with a sticky title band and one line per setting: the name at the left, the current value (or a 52px square switch) at the right, 48px tall, with no boxes. A 2px rule only separates groups. A line with a down chevron opens its choices under it as a segmented control, one line at a time; a right chevron goes somewhere else. Everything is folded each time Settings opens. Lines carry no explanation. The theme choices, the custom color wells, the feedback box, the Bluetooth delay tools and the key bindings open the same way. Appearance, Theme and Feedback are the same lines in both Settings: they move to whichever is opened. When there is more to scroll to, the last lines fade under a small arrow.
+- **Record key:** a dot at the right end of the masthead. While recording it becomes a midnight square with a blinking pink stop glyph, and the time left counts down in the empty part of the bar, so nothing moves.
+- **Playback bar:** replaces the pad after a recording: a 56px midnight play/pause key with a pink glyph, a scrubber with elapsed and total time, a midnight Save (.wav) and a framed Discard, which reads Done once the take is saved. The readouts, interval panel and ribbons show the recording at the playhead. On the metronome it sits under the transport, and does not start by itself while the beat is going.
 
 ## Do's and Don'ts
 

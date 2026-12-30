@@ -15,8 +15,8 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 /* ---------- settings ---------- */
 const CH=['down','beat','sub','p1','p2','p3'];
 const CHN={down:'Downbeat',beat:'Beats',sub:'Subdivisions',p1:'Poly voice 2',p2:'Poly voice 3',p3:'Poly voice 4'};
-const LV=[0,.35,.92,1];                      /* silent, ghost, normal, accent */
-const LVN=['Silent','Ghost','Normal','Accent'];
+const LV=[0,.35,.92,1];                      /* silent, soft, normal, accent */
+const LVN=['Silent','Soft','Normal','Accent'];
 const mixDef=(snd,v)=>({v,p:0,m:false,s:false,snd});
 const DEF={
  bpm:100,num:4,den:4,groups:null,acc:null,
@@ -26,6 +26,7 @@ const DEF={
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
  awake:true,/* was wake, off unless chosen */
+ before:null,/* what a ready-made polyrhythm replaced */
  mod:{from:'triplet eighth',to:'quarter'},
  view:'bars',bar:'flash',barCol:true,
  sound:true,
@@ -223,7 +224,7 @@ async function loadUser(){try{const all=await req((await store('readonly')).getA
  for(const r of all){try{user.set(r.id,{name:r.name,buf:prep(await decode(r.data.slice(0)))})}catch(e){}}}catch(e){}}
 const sndMsg=t=>$('mSndMsg').textContent=t;/* by the boxes: the panel covers the usual message line */
 async function importFile(f){
- sndMsg('');await setupAudio();
+ sndMsg('');gone=null;await setupAudio();
  if(f.size>8e6){sndMsg('That file is too big. Use a sound under 8 MB.');return}
  const data=await f.arrayBuffer();let buf;
  try{buf=prep(await decode(data.slice(0)))}catch(e){sndMsg('That file could not be read as audio. Try a .wav or .mp3.');return}
@@ -231,9 +232,15 @@ async function importFile(f){
  user.set(id,{name,buf});M.snd=M.own=id;save();/* a new sound is the one you want to hear */
  try{await req((await store('readwrite')).put({id,name,data}))}catch(e){sndMsg('Imported for this visit only: this browser would not store it.')}
  buildSoundSelects();renderUserList();refresh();hear()}
+let gone=null;/* the sound just removed, until Undo, another change or a reload */
 async function removeUser(id){
- user.delete(id);for(const c of CH)if(M.mix[c].snd===id)M.mix[c].snd=DEF.mix[c].snd;if(M.snd===id)M.snd='wood';save();
- try{await req((await store('readwrite')).delete(id))}catch(e){}
+ const g={id,u:user.get(id),main:M.snd===id,ch:CH.filter(c=>M.mix[c].snd===id)};
+ user.delete(id);for(const c of g.ch)M.mix[c].snd=DEF.mix[c].snd;if(g.main)M.snd='wood';save();
+ try{g.rec=await req((await store('readonly')).get(id));await req((await store('readwrite')).delete(id))}catch(e){}
+ gone=g;buildSoundSelects();renderUserList();refresh()}
+async function undoRemove(){
+ const g=gone;if(!g)return;gone=null;user.set(g.id,g.u);if(g.main)M.snd=M.own=g.id;for(const c of g.ch)M.mix[c].snd=g.id;save();
+ if(g.rec)try{await req((await store('readwrite')).put(g.rec))}catch(e){}
  buildSoundSelects();renderUserList();refresh()}
 
 /* ---------- transport ---------- */
@@ -429,7 +436,7 @@ const ICON={
  sound:'<path d="M6 4v16M12 4v16M18 4v16"/><path d="M3.5 14h5M9.5 8h5M15.5 16h5" stroke-width="3"/>',
  settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
  lock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
- unlock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V8a4 4 0 0 1 7.6-1.7"/>',
+ unlock:'<rect x="5" y="11" width="14" height="9"/><path d="M8 11V6.5a3.8 3.8 0 0 1 7.6-.3"/>',
  close:'<path d="M6 6l12 12M18 6L6 18"/>'};
 const ico=(n,cls='')=>`<svg class="ico ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">${ICON[n]}</svg>`;
 const MINUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11h14v2.4H5z" fill="currentColor"/></svg>';
@@ -459,7 +466,7 @@ root.innerHTML=`
      <g id="pArm"><path class="prod" d="M0 150V6"/><rect class="pweight" id="pW" x="-15" y="54" width="30" height="22"/></g><circle class="ppivot" cx="0" cy="150" r="6"/></svg>
     <div class="mcells mini" id="mCellsP"></div></div>
   </div>
-  <button class="mbeat" id="mBar"><i class="bf" id="mBarF"></i><i class="bp" id="mBarP"></i></button>
+  <button class="mbeat" id="mBar"><i class="bf" id="mBarF"></i><i class="bp" id="mBarP"></i><span class="bn" id="mBarN" hidden></span></button>
  </section>
 
  <section class="mtempo" aria-label="Tempo">
@@ -478,7 +485,7 @@ root.innerHTML=`
 
  <div class="mquick" role="group" aria-label="Rhythm and sound">
   <button class="mq" data-open="meter"><span class="mk">Meter</span><b id="qMeter"></b></button>
-  <button class="mq" data-open="rhythm"><span class="mk">Subdivision<span class="mqx"> / Polyrhythm</span></span><b id="qSub"></b></button>
+  <button class="mq" data-open="rhythm"><span class="mk" id="qSubL">Subdivision</span><b id="qSub"></b></button>
   <button class="mq" data-open="sound"><span class="mk">Sound</span><b id="qSnd"></b></button>
  </div>
 
@@ -497,9 +504,9 @@ ${layer('meter','Meter & grouping','msheet',`
   <div class="msig"><div class="stp2"><button id="mNumDn" aria-label="Fewer beats">${MINUS}</button><input id="mNum" type="number" min="1" max="32" aria-label="Beats in the bar"><button id="mNumUp" aria-label="More beats">${PLUS}</button></div><span class="mslash">/</span>
   <select class="sel" id="mDen" aria-label="Beat value">${[1,2,4,8,16,32].map(d=>`<option>${d}</option>`).join('')}</select></div></div>
  <div class="mchips" id="mPresets">${['2/4','3/4','4/4','5/4','6/8','5/8','7/8','9/8','12/8','11/16','13/8'].map(s=>`<button data-sig="${s}">${s}</button>`).join('')}</div>
- <p class="mnote">Tap a beat on the main screen to change it: accent, off, ghost, normal.</p>
+ <p class="mnote">Tap a beat on the main screen to make it an accent, silent, soft or normal.</p>
  ${group('Grouping',`<div class="mchips" id="mGroups"></div>
-  <div class="msave"><label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off" aria-describedby="mGrpNote"></label><button class="mbtn ghost" id="mAccReset">Reset accents</button></div><p class="mnote" id="mGrpNote" role="status"></p>`)}
+  <label class="mtext"><span class="mk">Your own grouping</span><input id="mGrpIn" placeholder="e.g. 3+2+2" autocomplete="off" aria-describedby="mGrpNote"></label><p class="mnote" id="mGrpNote" role="status"></p><button class="mbtn ghost" id="mAccReset">Reset accents</button>`)}
  ${fold('Metric modulation','by note value',`<div class="mmod"><label><span class="mk">Old</span><select class="sel" id="modFrom">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label><span class="meq">=</span>
   <label><span class="mk">New</span><select class="sel" id="modTo">${NOTEVAL.map(([n])=>`<option>${n}</option>`).join('')}</select></label></div>
   <div class="mline"><span class="mk">New tempo <b id="modRes"></b></span><button class="mbtn" id="modApply">Apply</button></div>`)}`)}
@@ -511,7 +518,8 @@ ${layer('rhythm','Subdivision / Polyrhythm','msheet',`
   <p class="mnote" id="rSwingNote">Swing needs 2, 4, 6 or 8 per beat.</p>
   ${fold('Micro-timing','push or lay back, ms',`<div class="mfeel" id="mFeel"></div>`)}
  </div>
- ${group('Polyrhythm',`<div class="msnds" id="mPolyPre" role="group" aria-label="Polyrhythms to try"><button data-i="-1">Off</button>${POLYS.map(([n,b,...v],i)=>`<button data-i="${i}">${n}<small>${ratio([b,...v.map(x=>x[0])])}</small></button>`).join('')}</div><div id="mPolyEd"></div>`,'rPoly')}`)}
+ ${group('Polyrhythm',`<div class="msnds" id="mPolyPre" role="group" aria-label="Polyrhythms to try"><button data-i="-1">Off</button>${POLYS.map(([n,b,...v],i)=>`<button data-i="${i}">${n}<small>${ratio([b,...v.map(x=>x[0])])}</small></button>`).join('')}</div><div id="mPolyEd"></div>`,'rPoly')}
+ <button class="mbtn ghost" data-fill hidden>Play a fill</button>`)}
 ${layer('sound','Sound','msheet',`
  <div class="msnds" id="mSnds" role="group" aria-label="Main sound"></div><p class="mnote" id="mSndMsg" role="status"></p>
  <div class="mline" id="mCountRow"><span class="mk">Count numbers</span>${seg('mCount',[['bar','Through the bar'],['group','Per group']],M.count,'Counting')}</div>
@@ -530,8 +538,8 @@ ${layer('settings','Metronome settings','drop',`
    <label class="mchk"><input type="checkbox" id="hSubs"><span>Small buzz on subdivisions</span></label></div>
   <button class="li" data-open="sound"><span>Sound</span><b class="lv" id="oSnd"></b>${CHEV}</button></div>
  <div class="lg">
-  ${row('view','Beats',seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style'))}
-  ${row('barS','Long bar',seg('mBarS',[['flash','Flash'],['pend','Pendulum']],M.bar,'Long bar style'))}
+  ${row('view','Beat display',seg('mView',[['bars','Bars'],['ring','Ring'],['pend','Pendulum']],M.view,'Beat display style'))}
+  ${row('barS','Bar under the beats',seg('mBarS',[['flash','Flash'],['pend','Pendulum']],M.bar,'What the bar does'))}
   <label class="li"><span>Accent colors</span><input type="checkbox" class="sw" role="switch" id="mBarC"></label>
   <label class="li"><span>Keep screen on</span><input type="checkbox" class="sw" role="switch" id="mWake"></label></div>
  <div class="lg">
@@ -547,10 +555,10 @@ ${layer('settings','Metronome settings','drop',`
 
 <div class="mflash" id="mFlash" aria-hidden="true"></div>
 <section class="mstage" id="mStage" role="dialog" aria-modal="true" aria-label="Stage mode" hidden>
- <div class="sgtop"><button class="sglock" id="sgLock" aria-label="Lock the screen">${ico('lock')}<span>Lock</span></button><span class="sgsp"></span><button class="sgexit" id="sgExit" aria-label="Leave stage mode">${ico('close')}<span>Exit</span></button></div>
+ <div class="sgtop"><button class="sglock" id="sgLock" aria-label="Lock the screen">${ico('unlock')}<span>Lock</span></button><span class="sgsp"></span><button class="sgexit" id="sgExit" aria-label="Leave stage mode">${ico('close')}<span>Exit</span></button></div>
  <div class="sgvis" id="sgVis"></div>
  <div class="sgbpm"><button class="sgn" data-d="-1" aria-label="Slower by 1">${MINUS}</button><div><b id="sgBpm"></b><span class="mk" id="sgMark"></span></div><button class="sgn" data-d="1" aria-label="Faster by 1">${PLUS}</button></div>
- <div class="sgbot"><button class="sgtap" id="sgTap">Tap</button><button class="sgplay" id="sgPlay" aria-label="Start metronome">${PLAY}<span>Play</span></button></div>
+ <div class="sgbot"><button class="sgtap" id="sgTap">Tap</button><button class="sgfill" data-fill disabled>Fill</button><button class="sgplay" id="sgPlay" aria-label="Start metronome">${PLAY}<span>Play</span></button></div>
  <div class="sgshield" id="sgShield" hidden></div>
 </section>`;
 
@@ -565,12 +573,14 @@ let rq=0;const refreshSoon=()=>{cancelAnimationFrame(rq);rq=requestAnimationFram
 
 /* ---------- layers: quick sheets and drawers ---------- */
 const rows=TritoneRows($('L-settings'));
+root.querySelectorAll('.mlb').forEach(TritoneMore);
 let openL=null,lastFocus=null;
 function openLayer(n,go){
  if(stageOn)return;
  const from=openL?lastFocus:document.activeElement;/* from Settings into another sheet: closing goes back to the main screen */
  if(openL&&openL!==n)closeLayer(true);
  const el=$('L-'+n);if(!el)return;
+ if(n==='settings')TritoneShared(true);
  lastFocus=from;openL=n;
  el.hidden=false;$('mScrim').hidden=false;
  requestAnimationFrame(()=>{el.classList.add('open');$('mScrim').classList.add('open')});
@@ -617,7 +627,7 @@ function showTempo(){
  const txt=fmt(M.bpm);
  $('mBpmV').textContent=txt;$('mBpmV').style.setProperty('--d',Math.max(3,txt.length));$('mBpmV').setAttribute('aria-valuenow',txt);$('sgBpm').textContent=txt;$('sgBpm').style.setProperty('--d',Math.max(2,txt.length));
  syncStrip();
- $('mMark').textContent=$('sgMark').textContent=marking(M.bpm);
+ $('mMark').textContent=marking(M.bpm);$('sgMark').innerHTML=`<span>${M.num}/${M.den}</span><span>${marking(M.bpm)}</span>`;
  $('mUnitL').textContent=barNote||'BPM';
  $('qMetN').textContent=txt;
  updMod()}
@@ -666,15 +676,17 @@ function showView(){const v=M.view;$('mVis').dataset.view=v;$('vBars').hidden=v!
  const b=$('mBar'),p=M.bar==='pend';b.classList.toggle('pend',p);b.setAttribute('aria-label',`Beat bar: ${p?'pendulum':'flash'}. Tap to change.`)}
 segBind('mBarS',v=>{M.bar=v;save();showView()});
 $('mBarC').addEventListener('change',e=>{M.barCol=e.target.checked;save();showView()});
-$('mBar').onclick=()=>{M.bar=M.bar==='pend'?'flash':'pend';save();showView()};
+let barT=0;
+$('mBar').onclick=()=>{M.bar=M.bar==='pend'?'flash':'pend';save();showView();const n=$('mBarN');n.textContent=M.bar==='pend'?'Pendulum':'Flash';n.hidden=false;clearTimeout(barT);barT=setTimeout(()=>n.hidden=true,900)};
 function cellsHTML(withOrbs){
  const gs=new Set(groupStarts()),k=M.sub*M.subIn;
  return M.acc.map((a,i)=>`<button class="mcell${gs.has(i)&&i?' gs':''}" data-i="${i}" data-l="${a}" aria-label="Beat ${i+1}: ${LVN[a]}"><i><u></u><u></u><u></u></i>${withOrbs&&k>1?`<span class="orbs">${'<em></em>'.repeat(Math.min(k,16))}</span>`:''}<span class="cn">${i+1}</span></button>`).join('')}
 function buildCells(){
  $('mCells').innerHTML=cellsHTML(true);$('mCellsP').innerHTML=cellsHTML(false);
  const sig=M.num+'/'+M.den+(M.groups.length>1&&M.groups.length<M.num?' · '+M.groups.join('+'):'');
+ $('mCells').style.setProperty('--cols',Math.min(8,Math.ceil(M.num/2)));
  buildPolyRows();buildRing()}
-/* accent → silent → ghost → normal → accent */
+/* accent → silent → soft → normal → accent */
 function cycleAcc(i){M.acc[i]=({3:0,0:1,1:2,2:3})[M.acc[i]]??2;save();
  root.querySelectorAll(`.mcell[data-i="${i}"]`).forEach(b=>{b.dataset.l=M.acc[i];b.setAttribute('aria-label',`Beat ${i+1}: ${LVN[M.acc[i]]}`)});buildRing()}
 root.addEventListener('click',e=>{const b=e.target.closest('.mcell');if(b)cycleAcc(+b.dataset.i)});
@@ -716,10 +728,10 @@ $('mGrpIn').addEventListener('input',()=>readGroups(false));
 $('mGrpIn').addEventListener('change',()=>readGroups(true));
 $('mAccReset').onclick=()=>{M.acc=defAcc(M.num,M.groups);save();buildCells()};
 function updMod(){const f=nv($('modFrom').value),t=nv($('modTo').value),nb=M.bpm*t/f;
- $('modRes').textContent=nb>=BPM_MIN&&nb<=BPM_MAX?fmt(nb)+' BPM':'out of range';return nb}
+ $('modRes').textContent=nb>=BPM_MIN&&nb<=BPM_MAX?fmt(M.bpm)+' to '+fmt(nb)+' BPM':'out of range';return nb}
 $('modFrom').addEventListener('change',e=>{M.mod.from=e.target.value;save();updMod()});
 $('modTo').addEventListener('change',e=>{M.mod.to=e.target.value;save();updMod()});
-$('modApply').onclick=()=>{const nb=updMod();if(nb>=BPM_MIN&&nb<=BPM_MAX){setBpm(nb);status('Tempo is now '+fmt(nb)+' BPM.')}};
+$('modApply').onclick=()=>{const nb=updMod();if(nb>=BPM_MIN&&nb<=BPM_MAX){closeLayer();setBpm(nb);status('Tempo is now '+fmt(nb)+' BPM.')}};/* closes, so a second tap cannot change it again */
 
 /* ---------- rhythm ---------- */
 segBind('mSub',v=>{M.sub=+v;M.feel=[];fixMeter();save();refresh();buildCells()});
@@ -746,15 +758,15 @@ $('mPolyEd').addEventListener('click',e=>{const b=e.target.closest('button[data-
 function polyNow(){const on=M.poly.filter(v=>v.on).map(v=>v.n);if(!on.length)return-1;
  const i=M.sub*M.subIn>1?-1:POLYS.findIndex(([,b,...v])=>b===M.num&&v.map(x=>x[0]).join()===on.join());return i<0?-2:i}
 /* a preset changes the meter, the subdivision and the voices; Off gives back what was there before the first one */
-const PV=['p1','p2','p3'];let before=null;
+const PV=['p1','p2','p3'];
 $('mPolyPre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const i=+b.dataset.i,was=polyNow();
  if(i>=0){
-  if(was<0){const{num,den,groups,acc,sub,subIn,feel,poly}=M;before=structuredClone({M:{num,den,groups,acc,sub,subIn,feel,poly},mix:PV.map(c=>({snd:M.mix[c].snd,pitch:M.mix[c].pitch||0}))})}
+  if(was<0){const{num,den,groups,acc,sub,subIn,feel,poly}=M;M.before=structuredClone({M:{num,den,groups,acc,sub,subIn,feel,poly},mix:PV.map(c=>({snd:M.mix[c].snd,pitch:M.mix[c].pitch||0}))})}
   const[,n,...vs]=POLYS[i];Object.assign(M,{num:n,den:4,groups:null,acc:null,sub:1,subIn:1,feel:[]});
   M.poly.forEach((v,j)=>{const x=vs[j];v.on=!!x;if(x){v.n=x[0];v.pitch=x[2];Object.assign(M.mix[PV[j]],{snd:x[1],pitch:x[3]||0})}});
  }else{
-  if(was>=0&&before){Object.assign(M,before.M);PV.forEach((c,j)=>Object.assign(M.mix[c],before.mix[j]))}
-  before=null;for(const v of M.poly)v.on=false}
+  const b4=M.before;if(was>=0&&b4&&b4.M&&b4.mix){Object.assign(M,structuredClone(b4.M));PV.forEach((c,j)=>Object.assign(M.mix[c],b4.mix[j]))}
+  M.before=null;for(const v of M.poly)v.on=false}
  save();refresh();buildCells();buildPolyEd();buildMix();$('mGrpIn').value='';readGroups();
  if(T){if(!T.calib)start()}else i<0?hardStop():hearBar()});
 
@@ -811,8 +823,8 @@ $('mPit').addEventListener('change',hear);
 segBind('mCount',v=>{M.count=v;save()});
 sliderBind('mMaster',()=>M.master,v=>{M.master=v;applyMix()},v=>Math.round(v*100)+'%');
 $('mFile').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)importFile(f)});
-function renderUserList(){$('mUser').innerHTML=[...user].map(([id,u])=>`<li><button class="muse" data-use="${id}" aria-pressed="${id===M.snd}">${esc(u.name)}</button><button class="mbtn ghost" data-del="${id}" aria-label="Remove ${esc(u.name)}">Remove</button></li>`).join('')||'<li class="mnote">None yet.</li>'}
-$('mUser').addEventListener('click',e=>{const u=e.target.closest('[data-use]');if(u)return useSnd(u.dataset.use);const b=e.target.closest('[data-del]');if(b)removeUser(b.dataset.del)});
+function renderUserList(){$('mUser').innerHTML=[...user].map(([id,u])=>`<li><button class="muse" data-use="${id}" aria-pressed="${id===M.snd}">${esc(u.name)}</button><button class="mbtn ghost" data-del="${id}" aria-label="Remove ${esc(u.name)}">Remove</button></li>`).join('')+(gone?`<li><span>Removed ${esc(gone.u.name)}</span><button class="mbtn ghost" data-undo>Undo</button></li>`:'')||'<li class="mnote">None yet.</li>'}
+$('mUser').addEventListener('click',e=>{const u=e.target.closest('[data-use]');if(u)return useSnd(u.dataset.use);if(e.target.closest('[data-undo]'))return undoRemove();const b=e.target.closest('[data-del]');if(b)removeUser(b.dataset.del)});
 
 /* ---------- settings: latency, flash, vibration, screen, keys ---------- */
 function showLat(){$('mLat').value=M.lat;$('mLatV').textContent=$('latV').textContent=(M.lat>0?'+':'')+M.lat+' ms';$('mMicLatV').textContent=M.micLat==null?'not measured':M.micLat+' ms'}
@@ -879,7 +891,7 @@ function act(a,ts){
  if(a==='toggle')togglePlay();
  else if(a==='tap')tapTempo(ts);
  else if(a==='up1'||a==='down1'||a==='up5'||a==='down5')setBpm(M.bpm+({up1:1,down1:-1,up5:5,down5:-5})[a]);
- else if(a==='fill'){if(T&&!T.calib){T.fillReq=true;status('Fill on the next bar.')}}
+ else if(a==='fill'){if(T&&!T.calib){T.fillReq=true;status('Fill on the next bar.');showFill()}}
  else if(a==='stage')stageOn?stageExit():stageEnter()}
 addEventListener('keydown',e=>{
  if(learn&&learn.kind==='key'){e.preventDefault();e.stopPropagation();if(e.key!=='Escape'){for(const k in M.keys)if(M.keys[k]===e.code)M.keys[k]='';M.keys[learn.act]=e.code;save()}learn=null;renderKeys();return}
@@ -906,7 +918,7 @@ function stageExit(){
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
  if(!(T&&M.awake))wake(false);$('mStageBtn').focus();refresh()}
 function setLock(on){locked=on;$('sgShield').hidden=!on;$('mStage').classList.toggle('locked',on);
- $('sgLock').innerHTML=ico(on?'unlock':'lock')+`<span>${on?'Hold to unlock':'Lock'}</span>`;$('sgLock').setAttribute('aria-label',on?'Press and hold to unlock':'Lock the screen')}
+ $('sgLock').innerHTML=ico(on?'lock':'unlock')+`<span>${on?'Hold to unlock':'Lock'}</span>`;$('sgLock').setAttribute('aria-label',on?'Press and hold to unlock':'Lock the screen')}
 $('mStageBtn').onclick=stageEnter;$('sgExit').onclick=stageExit;
 $('sgLock').addEventListener('pointerdown',e=>{if(!locked){setLock(true);return}
  $('sgLock').classList.add('holding');holdT=setTimeout(()=>{$('sgLock').classList.remove('holding');setLock(false)},900)});
@@ -914,6 +926,9 @@ $('sgLock').addEventListener('pointerdown',e=>{if(!locked){setLock(true);return}
 $('sgLock').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setLock(!locked)}});
 $('sgShield').addEventListener('pointerdown',e=>{e.preventDefault();status('Locked. Press and hold the lock to unlock.')});
 $('sgPlay').onclick=()=>togglePlay();
+/* a fill: the next bar, once. The keys say it is coming, because the panel covers the usual message line */
+const fillKeys=root.querySelectorAll('[data-fill]');fillKeys.forEach(b=>{b.dataset.t=b.textContent;b.onclick=()=>{act('fill');showFill()}});
+const showFill=()=>fillKeys.forEach(b=>{const no=!T||!!T.calib;b.classList.contains('sgfill')?b.disabled=no:b.hidden=no;b.textContent=T&&T.fillReq?'Next bar':b.dataset.t});
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement&&stageOn&&!locked){/* left full screen with the system gesture: stay in stage, just not full screen */}});
 
 /* ---------- play ---------- */
@@ -921,6 +936,7 @@ function togglePlay(){if(T)stop();else{status('');start()}}
 const qN=$('qMetN');/* the small play button on the tuner tab */
 function setPlaying(on){
  for(const id of['mPlay','sgPlay']){const b=$(id);b.innerHTML=(on?STOP:PLAY)+`<span>${on?'Stop':'Play'}</span>`;b.setAttribute('aria-label',on?'Stop metronome':'Start metronome');b.classList.toggle('on',on)}
+ root.classList.toggle('going',on);showFill();
  if(!on){root.querySelectorAll('.now').forEach(c=>c.classList.remove('now'));barNote='';lastBeat=null;beatN=0;delete $('mBar').dataset.l;showTempo();pose()}
  const q=$('qMet');q.innerHTML=on?STOP:PLAY;q.append(qN);q.setAttribute('aria-pressed',on);q.classList.remove('now')}
 $('mPlay').onclick=togglePlay;$('qMet').onclick=togglePlay;
@@ -933,6 +949,7 @@ function refresh(){
  const opts=[Array(M.num).fill(1),...comps.slice(0,12)];
  const cur=M.groups.join('+');for(const x of[defGroups(M.num,M.den),M.groups])if(!opts.some(g=>g.join('+')===x.join('+')))opts.push(x);/* the usual grouping and the one in use are always offered */
  $('mGroups').innerHTML=opts.map(g=>{const k=g.join('+');return`<button data-g="${k}" aria-pressed="${k===cur}">${g.length===M.num?'Every beat':k}</button>`}).join('');
+ for(const b of $('mPresets').children)b.setAttribute('aria-pressed',b.dataset.sig===M.num+'/'+M.den);
  $('qMeter').textContent=M.num+'/'+M.den;/* the bars show the grouping */
  const k=M.sub*M.subIn;
  segSet('mSub',M.sub);segSet('mSubIn',M.subIn);
@@ -941,10 +958,12 @@ function refresh(){
  const on=M.poly.filter(v=>v.on).map(v=>v.n),pn=polyNow();
  for(const b of $('mPolyPre').children)b.setAttribute('aria-pressed',+b.dataset.i===pn);
  $('qSub').textContent=[k>1&&subName(M.sub)+(M.subIn>1?' ×'+M.subIn:''),on.length&&ratio([...on,M.num])].filter(Boolean).join(' · ')||'Off';
+ $('qSubL').textContent=on.length?'Polyrhythm':'Subdivision';root.classList.toggle('haspoly',on.length>0);
  $('qSub').classList.toggle('long',$('qSub').textContent.length>10);
  buildFeel();
  $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');$('mPitRow').hidden=['down','beat','sub'].every(c=>sndOf(c)==='voice');
  for(const id in SIG)$(id).setAttribute('aria-pressed',!!SIG[id][0]());
+ {const o=$('fOpts'),by=$(M.flash.on?'bScreen':'bLight');if(o.previousElementSibling!==by)by.after(o)}/* under the switch it belongs to */
  $('fOpts').hidden=!M.flash.on&&!M.torch;$('fAmt').closest('label').hidden=!M.flash.on;$('hOpts').hidden=!(M.hap.on&&canVib);
  $('hSubs').checked=M.hap.subs;$('mWake').checked=M.awake;$('midiOn').checked=!!midiAcc&&M.midi.on;
  $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;
@@ -997,7 +1016,8 @@ function show(v){
  if(!app.haptic)feel(v);
  const q=$('qMet');q.classList.add('now');setTimeout(()=>q.classList.remove('now'),90);
  const note=v.fill?'fill':'';
- if(note!==barNote){barNote=note;showTempo()}}
+ if(note!==barNote){barNote=note;showTempo()}
+ if(v.pulse===0)showFill()}
 function flash(down){
  const f=$('mFlash'),cs=getComputedStyle(stageOn?$('mStage'):document.documentElement);f.style.transition='none';f.style.background=cs.getPropertyValue(down?'--now':'--ink');f.style.opacity=M.flash.amt;
  void f.offsetWidth;f.style.transition='opacity .16s ease-out';f.style.opacity=0}
