@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-30 · mjayl0508 · de46e28
+**Changed:** Pendulum tick, Rimshot and Kick and snare are gone from the metronome's sounds; nine are left, plus Custom. The accent bell keeps its clock tick and tock. A saved choice moves to the nearest sound left: pendulum to the accent bell, rimshot to claves, kick and snare to the hi-hat. The second polyrhythm voice now starts on cowbell, and the ready-made polyrhythms that used the three have other sounds. The pendulum picture is still there. Code: `SOUNDS`, `POLYS`, the saved-choice table and `playBeat` in `metronome.js`; the bell's ticks moved into its own entry in `assets/sounds.js`, which is a quarter smaller; sound counts and lists on the website, README, App Store text and `assets/README.md`.
+**Why:** mjayl0508 asked for it.
+**Tested:** Headless Chromium: beat patterns, old saved choices, every ready-made polyrhythm, all settings, the sound page from 320 to 1000 wide. The remaining recordings are unchanged, byte for byte. In a pretend room the bell, woodblock and hi-hat gave no false or wrong notes. Not tried on a phone.
+**Open / watch out:** Nothing open.
+
 ## 2026-12-30 · mjayl0508 · fd2a271
 **Changed:** The feedback box's hint is now in normal case, like what a player types there. Everything else in the app is in capitals, including "or press Space" on the calibration pad, which was not. The note under the box (Google Forms, leave out your name) is gone. Code: two `text-transform` rules and the feedback form in `index.html`; one sentence in `privacy.html` that described the note; DESIGN.md.
 **Why:** mjayl0508 asked for it.
