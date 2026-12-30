@@ -22,7 +22,7 @@ const DEF={
  bpm:100,num:4,den:4,groups:null,acc:null,
  sub:1,subIn:1,swing:50,feel:[],
  snd:'wood',own:'',pitch:0,count:'bar',master:1,
- mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('clave',.85),p2:mixDef('rim',.85),p3:mixDef('shaker',.85)},
+ mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('clave',.85),p2:mixDef('cow',.85),p3:mixDef('shaker',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
  wake:false,
@@ -38,16 +38,16 @@ const DEF={
    Major chord and Barbershop are chords slowed down until they are rhythms (4:5:6 and 4:5:6:7) */
 const POLYS=[
  ['Hot cup of tea',2,[3,'clave',0]],
- ['Pass the butter',3,[4,'rim',1]],
+ ['Pass the butter',3,[4,'clave',1]],
  ['High five',4,[5,'cow',1]],
- ['Lucky seven',4,[7,'rim',0]],
- ['Major chord',4,[5,'clave',1],[6,'rim',0]],
- ['Barbershop',4,[5,'clave',1],[6,'rim',0],[7,'cow',1]],
- ['Fibonacci',2,[3,'drum',0],[5,'rim',1],[8,'shaker',2]],
- ['Clockwork',4,[12,'pendulum',2],[3,'cow',2]],
- ['Prime time',3,[5,'cow',2],[7,'rim',1],[11,'shaker',2]],
- ['Slow drift',8,[9,'rim',2]],
- ['Total chaos',7,[11,'shaker',2],[13,'rim',2],[16,'clave',1]]];
+ ['Lucky seven',4,[7,'clave',0]],
+ ['Major chord',4,[5,'clave',1],[6,'cow',0]],
+ ['Barbershop',4,[5,'clave',1],[6,'shaker',0],[7,'cow',1]],
+ ['Fibonacci',2,[3,'cow',0],[5,'clave',1],[8,'shaker',2]],
+ ['Clockwork',4,[12,'bell',2],[3,'cow',2]],
+ ['Prime time',3,[5,'cow',2],[7,'clave',1],[11,'shaker',2]],
+ ['Slow drift',8,[9,'clave',2]],
+ ['Total chaos',7,[11,'shaker',2],[13,'cow',2],[16,'clave',1]]];
 const ratio=a=>[...a].sort((x,y)=>x-y).join(':');
 const M=structuredClone(DEF);
 (function load(){try{const o=JSON.parse(localStorage.getItem('tritone-metro')||'{}');
@@ -60,8 +60,8 @@ const M=structuredClone(DEF);
  for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
  for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}
  /* sounds there used to be: the nearest one there is now. A polyrhythm voice left on its old usual sound takes the new one */
- const now=x=>({beep:'sine',marimba:'wood',click:'rim',brush:'shaker',knock:'pendulum',clap:'rim'})[x]||x;M.snd=now(M.snd);
- for(const c of CH)M.mix[c].snd=c==='p1'&&M.mix[c].snd==='knock'?DEF.mix.p1.snd:now(M.mix[c].snd);
+ const now=x=>({beep:'sine',marimba:'wood',click:'clave',brush:'shaker',knock:'wood',clap:'clave',rim:'clave',pendulum:'bell',drum:'hat'})[x]||x;M.snd=now(M.snd);
+ for(const c of CH){const s=M.mix[c].snd;M.mix[c].snd=c==='p1'&&s==='knock'||c==='p2'&&(s==='clap'||s==='rim')?DEF.mix[c].snd:now(s)}
  /* a volume still at the old, quieter default moves to the new one; one the player chose stays */
  if(M.master===.9)M.master=1;
  for(const[c,v]of[['down',.9],['beat',.75],['sub',.5],['p1',.7],['p2',.7],['p3',.7]])if(M.mix[c].v===v)M.mix[c].v=DEF.mix[c].v;
@@ -111,12 +111,12 @@ let ctx=null,played=null,master=null,chans={},ready=null;
 const bufs={};                /* bufs[sound] = [hi, mid, lo] */
 const voice={};               /* voice[word] = AudioBuffer */
 const user=new Map();         /* id -> {name, buf} */
-const SOUNDS=[['pendulum','Pendulum tick'],['wood','Woodblock'],['clave','Claves'],['rim','Rimshot'],['cow','Cowbell'],['shaker','Shaker'],['hat','Hi-hat'],['drum','Kick and snare'],['bell','Accent bell'],['sine','Sine click'],['square','Square chirp'],['voice','Voice count']];
+const SOUNDS=[['wood','Woodblock'],['clave','Claves'],['cow','Cowbell'],['shaker','Shaker'],['hat','Hi-hat'],['bell','Accent bell'],['sine','Sine click'],['square','Square chirp'],['voice','Voice count']];
 const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.get(id)||{}).name||'Sample'])[1];
 
 /* The struck and shaken sounds are real recordings (assets/sounds.js; assets/README.md says which). The sine, the square and
    'tick', which is only for measuring the delay (calibration), are worked out here. All at 44100, whatever the device runs at.
-   Each comes three times: 0 the accent, 1 a beat, 2 in between; for Kick and snare that is the kick, the snare and the hi-hat.
+   Each comes three times: 0 the accent, 1 a beat, 2 in between; for the bell that is the bell, a clock's tick and its tock.
    mjayl0508 chose them by ear from previews, levels included, so changing a number changes a sound that was chosen */
 const SR=44100,TAU=Math.PI*2,FADE=6.908;/* e to the minus this is 60 dB down */
 const REC=window.TRITONE_SOUNDS||{};
@@ -142,9 +142,7 @@ const DRAW={
  tick(v){const o=blank(.13),n=filt(filt(noise(.13,116),'hp',1500),'lp',10000).map(x=>Math.max(-1,Math.min(1,x*8))),s=blank(.13).map((_,i)=>Math.sin(TAU*[2600,2000,1600][v]*i/SR));
   add(o,env(s,.001,.017,.004),.15);add(o,env(s,.03,.02,.06),.9);return scale(add(o,env(n,.0003,.018,.025),.85),PEAK/peak(o))},
  sine:v=>wave([.05,.05,.035][v],[1500,1000,1000][v],[.596,.591,.685][v],[1]),
- square:v=>wave([.05,.05,.035][v],[1320,880,880][v],[.619,.647,.759][v],ODD),
- /* the bell for the accent, the pendulum's tick and tock for the rest */
- bell:REC.bell&&(v=>rec(v?'pendulum':'bell',v))
+ square:v=>wave([.05,.05,.035][v],[1320,880,880][v],[.619,.647,.759][v],ODD)
 };
 /* if the file did not load, a plain click is better than silence */
 for(const[id]of SOUNDS)if(id!=='voice')DRAW[id]=DRAW[id]||(REC[id]?v=>rec(id,v):DRAW.tick);
@@ -336,14 +334,11 @@ function schedulePulse(){
  if(++T.pulse>=num)T.pulse=0;
 }
 /* beat p of the bar in the main sound. An accent anywhere takes the first drawing, so it is heard as an accent and not just
-   a little louder. Kick and snare take turns, as on a kit, and so do tick and tock, with or without the bell. The turns are counted
-   through the bar, or through each group when the meter has groups; a snare that is accented gets the kick as well */
+   a little louder. Under the bell a tick and a tock take turns, counted through the bar, or through each group when the meter has groups */
 function playBeat(p,t,lvl){
- const gs=groupStarts(),g=gs.filter(s=>s<=p).length-1,inGroup=p-gs[g],whole=gs.length===M.num,i=whole?p:inGroup,n=whole?M.num:M.groups[g];
+ const gs=groupStarts(),g=gs.filter(s=>s<=p).length-1,inGroup=p-gs[g],i=gs.length===M.num?p:inGroup;
  const ch=p?'beat':'down',s=sndOf(ch),word=String(M.count==='group'?inGroup+1:p+1),high=!p||lvl===3;
- if(s!=='drum')return play(ch,high?0:(s==='pendulum'||s==='bell')&&i%2&&M.sub*M.subIn===1?2:1,t,LV[lvl],word);
- const kick=i%2===0&&(!i||i<n-1);
- if(kick||high)play(ch,0,t,LV[lvl]*(high?1:.8));if(!kick)play(ch,1,t,LV[lvl])}
+ play(ch,high?0:s==='bell'&&i%2&&M.sub*M.subIn===1?2:1,t,LV[lvl],word)}
 /* hit m of polyrhythm voice i. A bell rings for the first hit whatever its pitch, or it would never be heard */
 function playVoice(i,m,t){const c='p'+(i+1);play(c,!m&&sndOf(c)==='bell'?0:M.poly[i].pitch,t,m?.78:1,String(m+1))}
 /* clicks that come fast are cut shorter, down to 20 ms, so each one stays separate and the tuner can hear a string
