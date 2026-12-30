@@ -99,23 +99,18 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .nn sub{font-size:.36em;margin:0 0 .06em 3px;line-height:1;color:var(--ink);letter-spacing:0}
 .head:not(.on) .nn{color:var(--mute)}
 .head:not(.on) .nn .l{font-size:.6em;line-height:1.5}
-/* cents are the figure to read while playing: large, with its unit and the hertz small beside it. The figure keeps
-   the width of the longest reading, so nothing beside it moves */
-.nums{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr auto;gap:2px 7px;margin-top:4px;position:relative;align-self:flex-start;white-space:nowrap}
-.nums .c{display:contents}
-.nums .c b{grid-row:1/3;font-size:var(--c,30px);line-height:.85;min-width:2.95em;letter-spacing:-.03em}
-.nums .c span{align-self:end}
-.nums div:nth-child(2){display:flex;align-items:baseline;gap:3px}
+/* small, one line: the letter is what you read from the stand */
+.nums{display:flex;gap:12px;margin-top:3px;position:relative;align-self:flex-start;white-space:nowrap}
+.nums div{display:flex;align-items:baseline;gap:4px}
 /* the arrow never takes part in the layout, so nothing moves when it appears */
 .nums .ar{position:absolute;left:calc(100% + 12px);bottom:0;font:800 44px/1 Archivo,sans-serif;color:var(--col)}
-.nums b{font:800 12px/1 Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nums span{font-size:11px;line-height:1}
+.nums b{font:800 16px/1 Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums span{font-size:11px}
 .head.ok .nums .c b{color:var(--col)}
 /* two notes on a phone: the arrow sits beside the letter */
 @media (max-width:599px){.app:not(.single) .head{position:relative}.app:not(.single) .nums{position:static}.app:not(.single) .nums .ar{left:auto;right:12px;bottom:auto;top:12px}}
-@media (max-width:374px){.head{padding-left:12px;padding-right:8px}.nums{--c:24px;column-gap:5px}.nums b{font-size:11px}.nums span{font-size:10px}}
-@media (min-width:600px){.nums{--c:44px;column-gap:10px}.nums b{font-size:15px}.nums span{font-size:13px}}
-.single .nums{--c:44px}
+@media (max-width:374px){.nums{gap:6px}.nums div{gap:2px}.nums b{font-size:14px}.nums span{font-size:10px}}
+@media (min-width:600px){.nums b{font-size:20px}.nums span{font-size:13px}}
 .head:not(.on) .nums b{color:var(--mute)}
 
 /* graphs: halftone fields ruled in midnight */
@@ -176,9 +171,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .top{grid-column:1/-1;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
  .heads{grid-column:1;grid-row:2}
  .head{padding:6px 14px 2px;flex-direction:row;align-items:flex-end;gap:12px}
- .nn{font-size:62px}.nums,.single .nums{--c:30px;margin:0 0 4px;gap:5px 5px;grid-template-rows:auto auto;align-self:flex-end}.nums b{font-size:12px}.nums span{font-size:11px}
- /* no room beside the letter: hertz go under the figure */
- .app:not(.single) .nums .c b{grid-area:1/1/2/3}.app:not(.single) .nums .c span{grid-area:2/1}.app:not(.single) .nums div:nth-child(2){grid-area:2/2}
+ .nn{font-size:62px}.nums{margin:0 0 4px;gap:5px;flex-direction:column;align-self:flex-end}.nums b{font-size:16px}.nums span{font-size:11px}
  /* the arrow stands over the numbers; the row is always tall enough for it, with or without the interval panel */
  .app:not(.single) .head{min-height:84px}.app:not(.single) .nums{position:relative}.app:not(.single) .nums .ar{left:0;right:auto;top:auto;bottom:calc(100% + 2px);font-size:32px}
  .graphs{grid-column:1;grid-row:3;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -211,7 +204,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .noana #ival{display:none}
 @media (min-width:900px){.single .heads,.noana .heads{grid-column:1/-1}}
 @media (max-height:560px) and (min-width:500px){.single .heads,.noana .heads{grid-column:1}.single .pad,.single .rbar,.noana .pad,.noana .rbar{grid-row:2/4}}
-@media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .head{padding:6px 10px 2px;gap:6px}.app .nn{font-size:46px}.app .nums{flex:none;--c:26px;gap:4px}.app .nums div+div b{font-size:11px}.app .nums span{font-size:10px}}
+@media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .head{padding:6px 10px 2px;gap:6px}.app .nn{font-size:46px}.app .nums{flex:none}.app .nums b{font-size:14px}.app .nums span{font-size:10px}}
 @media (max-height:560px) and (min-width:500px) and (max-width:599px){.app{grid-template-columns:minmax(0,1fr) 240px}.gw .ax{left:4px;right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}}
 /* the metronome from the tuner tab: play or stop, with its tempo; it blinks on each beat */
 .qmet{height:44px;padding:0 10px;border:var(--rule);display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
@@ -514,16 +507,17 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 @media (max-height:560px) and (min-width:500px){
  .mview{grid-template-columns:minmax(0,1fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;padding-top:6px}
  .mvis{grid-column:1;grid-row:1;padding:6px 8px}
- .mtempo{grid-column:2;grid-row:1;padding:6px 10px 8px;gap:4px;align-self:start}
- .mnudge{height:52px}.mtrow{grid-template-columns:48px minmax(0,1fr) 48px}
- .mbpmv{font-size:min(60px,var(--fit))}
+ .mtempo{grid-column:2;grid-row:1;padding:6px 10px 8px;gap:4px;justify-content:space-evenly}/* fills the column down to Tap and Play */
+ .mnudge{height:clamp(52px,22dvh,104px)}.mtrow{grid-template-columns:52px minmax(0,1fr) 52px}
+ .mbpmv{font-size:min(34dvh - 28px,var(--fit))}
  .mquick{grid-column:1;grid-row:2;margin-bottom:calc(8px + env(safe-area-inset-bottom))}.mq{min-height:44px;padding:4px 8px}.mq b{font-size:15px}
  .mtrans{grid-column:2;grid-row:2;align-self:end;margin:0;padding:0 0 calc(8px + env(safe-area-inset-bottom));border:0;background:none}
  .mstat{min-height:0;margin:0}
  .mplay,.mtapb{height:50px}
  .vring{max-height:none}
 }
-@media (max-height:560px) and (min-width:500px) and (max-width:599px){.mview{grid-template-columns:repeat(2,minmax(0,1fr))}.mquick{grid-template-columns:52px minmax(0,1fr) minmax(0,1.25fr)}.mq{padding:4px 6px}}
+@media (max-height:560px) and (min-width:500px) and (max-width:599px){.mview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-height:560px) and (min-width:500px) and (max-width:760px){.mquick{grid-template-columns:52px minmax(0,1fr) minmax(0,1.25fr)}.mq{padding:4px 6px}}
 @media (max-height:360px) and (min-width:500px){.mbeat{height:28px;margin-top:6px}.vbars>.mcells{min-height:40px}.mpolys{margin-top:4px}}
 /* phones held upright: everything around the beat display gives up a little height so the bars, ring and pendulum get it */
 @media (max-width:499px),(max-width:599px) and (min-height:561px){
