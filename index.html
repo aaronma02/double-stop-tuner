@@ -74,7 +74,7 @@ button{font:inherit;color:inherit;background:none;border:0;border-radius:0;curso
 /* two voices: Archivo for what is read from a stand (notes, tempo, titles, large keys), Inter for all the smaller text */
 .key,.oct .v b,.iv,#iName,.mtap,.mtapb b,.mslash,.meq,.sgtap,.sgfill,.sgplay,.first button{font-family:Archivo,sans-serif}.mtap span,.mtapb span{font-family:Inter,Archivo,sans-serif}
 button:disabled{opacity:.35;cursor:default}
-button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .app{height:100dvh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr) auto auto;
  padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
 
@@ -208,8 +208,11 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .noana #ival{display:none}
 @media (min-width:900px){.single .heads,.noana .heads{grid-column:1/-1}}
 @media (max-height:560px) and (min-width:500px){.single .heads,.noana .heads{grid-column:1}.single .pad,.single .rbar,.noana .pad,.noana .rbar{grid-row:2/4}}
-/* no interval panel: the note keys grow into its place */
-@media (max-height:560px) and (min-width:500px){:is(.single,.noana) .keys{flex:1;grid-auto-rows:minmax(44px,1fr)}:is(.single,.noana) .key{height:auto}}
+/* a small phone held sideways: the interval's three figures share the narrow panel without touching */
+@media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .ival{grid-template-columns:auto auto auto;justify-content:space-between;column-gap:6px;padding:8px}.app .ival .v:not(#iName){font-size:16px}.app .ival .k{font-size:11px}.app .dot{margin-left:5px}}
+@media (max-height:560px) and (min-width:500px) and (max-width:599px){.app .ival .k{white-space:normal}}
+/* the note keys grow to fill their side */
+@media (max-height:560px) and (min-width:500px){.app .keys{flex:1;grid-auto-rows:minmax(44px,1fr)}.app .key{height:auto}}
 @media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .head{padding:6px 10px 2px;gap:6px}.app .nn{font-size:46px}.app .nums{flex:none}.app .nums b{font-size:14px}.app .nums span{font-size:10px}}
 @media (max-height:560px) and (min-width:500px) and (max-width:599px){.app{grid-template-columns:minmax(0,1fr) 240px}.gw .ax{left:4px;right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}}
 /* the metronome from the tuner tab: play or stop, with its tempo; it blinks on each beat */
@@ -290,6 +293,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* the beat sounding now: the panel colour, or the theme's blue where the panels are grey and would look switched off */
 :root,.mstage{--now:var(--pink)}
 .greyfield,.greyfield .mstage{--now:var(--lo)}
+/* a theme with grey panels has one white on stage: beats, tempo and Play */
+.greyfield .mstage{--cream:#f2f2f2;--pink:#f2f2f2}
 /* --bc: this beat's colour. With accent colours on, red is an accent, blue a normal beat, grey a soft one */
 .mcell,.rseg,.mbeat{--bc:var(--now)}
 .bcol [data-l="3"]{--bc:var(--hi)}.bcol [data-l="2"]{--bc:var(--lo)}.bcol [data-l="1"]{--bc:var(--mute)}
@@ -318,7 +323,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .rseg[data-l="2"] .rarc{stroke-width:9}
 .rseg[data-l="1"] .rarc{stroke-width:3}
 .rseg[data-l="0"] .rarc{stroke-width:3;stroke-dasharray:4 5}
-.rseg.now .rarc{stroke:var(--bc)}
+.going .rseg .rarc{stroke:color-mix(in srgb,var(--ink) 38%,var(--paper))}
+.rseg.now .rarc,.going .rseg.now .rarc{stroke:var(--bc)}
 .rseg:focus{outline:none}.rseg:focus-visible .rhit{stroke:var(--tint)}
 .rtick{stroke:var(--ink);stroke-width:2}
 .rtick.now{stroke:var(--now);stroke-width:5}
@@ -503,6 +509,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .mkeys{display:flex;flex-direction:column}
 .mkey{display:flex;align-items:center;gap:6px;min-height:48px;border-bottom:2px dotted var(--ink)}
 .mkey span{flex:1;font-weight:500;font-size:15px}
+.kchip svg,#kSum svg{width:20px;height:20px;vertical-align:-4px}
 .kchip{min-width:64px;height:44px;padding:0 10px;border:var(--rule);font:800 14px Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums}
 .kchip.wait{background:var(--ink);color:var(--paper)}
 @media (min-width:900px){
@@ -561,10 +568,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 }
 @media (max-height:600px) and (max-width:499px),(min-height:561px) and (max-height:600px) and (max-width:599px){.mview{grid-template-rows:minmax(110px,1fr) auto auto auto;gap:6px}.mnudge{height:44px}.mbeat{height:36px;margin-top:6px}.mtempo{padding:6px 10px 2px}.vbars>.mcells{min-height:44px}.mcells:has(:nth-child(13)) .orbs{display:none}.mview:has(.mprow:nth-child(3)){grid-template-rows:minmax(176px,1fr) auto auto auto}}
 /* stage: OLED black, oversized, lockable */
-.mstage{position:fixed;inset:0;z-index:20;--paper:#000;--ink:#f3efe6;--mute:#b9b6c9;--lo:#4fb0ff;--hi:#ff6b73;--rule:2px solid #f3efe6;--tint:rgba(255,72,176,.3);background:#000;color:#f3efe6;color-scheme:dark;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
-.dark.greyfield .mstage{--pink:#dcdcdc;--onf:#111111}
+.mstage{position:fixed;inset:0;z-index:20;--paper:#000;--cream:#f3efe6;--ink:var(--cream);--mute:#b9b6c9;--lo:#4fb0ff;--hi:#ff6b73;--rule:2px solid var(--cream);--tint:rgba(255,72,176,.3);background:#000;color:var(--cream);color-scheme:dark;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
+.dark.greyfield .mstage{--onf:#111111}
 .sgtop{display:flex;align-items:center;gap:10px}
-.sgtop button{height:52px;padding:0 14px;display:flex;align-items:center;gap:8px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#f3efe6;position:relative;overflow:hidden}
+.sgtop button{height:52px;padding:0 14px;display:flex;align-items:center;gap:8px;border:var(--rule);font-weight:800;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--cream);position:relative;overflow:hidden}
 .sgsp{flex:1}
 .sglock.holding::before{content:"";position:absolute;inset:0;background:var(--pink);transform-origin:left;animation:hold .9s linear forwards;z-index:-1}
 @keyframes hold{from{transform:scaleX(0)}to{transform:scaleX(1)}}
@@ -582,14 +589,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .sgbpm b{--big:clamp(96px,26vw,220px);display:block;font:800 min(var(--big),100cqw/(var(--d,3)*.6))/.85 Archivo,sans-serif;letter-spacing:-.04em;font-variant-numeric:tabular-nums;color:var(--pink)}
 .sgbpm .mk{display:flex;flex-wrap:wrap;justify-content:center;gap:0 14px;font-weight:800;font-size:16px;letter-spacing:.06em;margin-top:8px}.sgvis .mcell .cn{font-size:clamp(16px,5vh,28px);line-height:1.1}
 @media (max-width:480px){.sgbpm{grid-template-columns:64px minmax(0,1fr) 64px}}
-.sgn{height:96px;border:var(--rule);display:grid;place-items:center;color:#f3efe6;touch-action:manipulation}
+.sgn{height:96px;border:var(--rule);display:grid;place-items:center;color:var(--cream);touch-action:manipulation}
 .sgn svg{width:36px;height:36px}
 .sgbot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2fr);gap:12px}
 .sgtap,.sgfill,.sgplay{height:96px;font-weight:800;font-size:24px;letter-spacing:.08em;text-transform:uppercase;display:flex;align-items:center;justify-content:center;gap:12px;touch-action:manipulation}
-.sgtap,.sgfill{border:var(--rule);color:#f3efe6}@media (max-width:480px),(max-height:560px){.sgbot{gap:8px}.sgtap,.sgfill,.sgplay{font-size:18px;letter-spacing:.04em;gap:8px}}
+.sgtap,.sgfill{border:var(--rule);color:var(--cream)}@media (max-width:480px),(max-height:560px){.sgbot{gap:8px}.sgtap,.sgfill,.sgplay{font-size:18px;letter-spacing:.04em;gap:8px}}
 .sgplay{background:var(--pink);color:var(--onf)}
 .sgplay svg{width:30px;height:30px}
-.sgn:active,.sgtap:active,.sgfill:active{background:#f3efe6;color:#000}
+.sgn:active,.sgtap:active,.sgfill:active{background:var(--cream);color:#000}
 .sgshield{position:fixed;inset:0;z-index:21;touch-action:none}
 @media (max-height:560px){.mstage{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}.sgtop{grid-column:1/-1}.sgvis{grid-row:2/4}.sgbpm b{--big:clamp(72px,38vh,220px)}.sgn{height:min(34vh,150px)}.sgtap,.sgfill,.sgplay{height:72px}.sgbpm{grid-template-columns:64px minmax(0,1fr) 64px}}
 .stage-on body{background:#000}
@@ -710,6 +717,8 @@ input[type=range]::-moz-range-thumb{width:14px;height:26px;background:var(--ink)
 .lay-overlay:not(.single) .gw+.gw{display:none}
 .lay-overlay:not(.single) .graphs{grid-template-columns:minmax(0,1fr)}
 .lay-slider:not(.single) .graphs{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}
+/* two needles on a phone held upright: one above the other, as wide as the screen (drawN has the same rule) */
+@media (max-width:499px) and (min-height:640px){.lay-needle:not(.single) .graphs{grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(2,minmax(0,1fr))}}
 .lay-needle .ax>span:not(.tn),.lay-slider .ax{visibility:hidden}
 .lay-needle .gw,.lay-slider .gw{background:var(--paper)}
 /* small print: the same heavy Archivo voice as the rest of the app, never a thin default */
@@ -1395,11 +1404,14 @@ function drawG(s,now,H=hist[s],both){
  for(const[k]of list)if(cur[k])tri(X(cur[k].c),top-9,true,inks(k).v);
 }
 /* needle: a printed gauge, ±50 cents, the in-tune wedge in the note's ink */
-const nd=[0,0],SPAN=55*Math.PI/180;
+const nd=[0,0],SPAN=55*Math.PI/180,tall=matchMedia('(max-width:499px) and (min-height:640px)');
 function drawN(s){
  const[x,w,h]=ctxOf(s),C=inks(s),cu=cur[s];
  nd[s]+=((cu?Math.max(-50,Math.min(50,cu.c)):0)-nd[s])*Math.min(1,frameDt*14);
- const R=Math.max(40,Math.min((w-44)/(2*Math.sin(SPAN)),(h-84)/1.5,260)),cx=w/2,top=(h-34-R*1.5)/2,cy=top+R+16;
+ /* stacked: the pivot sits at the foot, and the note's name and the reading go in the corners the needle leaves free */
+ const stack=tall.matches&&S.mode!=='single';
+ const half=m=>(w-m)/(2*Math.sin(SPAN)),side=half(44)<110?half(44):Math.max(109,half(64));/* from 110 up the ends are labelled, and need room */
+ const R=Math.max(40,stack?Math.min(half(64),h-60):Math.min(side,(h-84)/1.5,260)),cx=w/2,cy=stack?(h-60-R)/2+R+24:(h-34-R*1.5)/2+R+16;
  const P=(c,r)=>{const a=c/50*SPAN;return[cx+Math.sin(a)*r,cy-Math.cos(a)*r]};
  const wedge=(c0,c1,r0,r1)=>{const a0=-Math.PI/2+c0/50*SPAN,a1=-Math.PI/2+c1/50*SPAN;x.beginPath();x.arc(cx,cy,r1,a0,a1);x.arc(cx,cy,r0,a1,a0,true);x.closePath();x.fill()};
  const ok=cu&&isOk(cu.c);
@@ -1416,7 +1428,8 @@ function drawN(s){
  x.strokeStyle=cu?C.v:C.mute;x.lineWidth=4;x.beginPath();x.moveTo(bx,by);x.lineTo(ex,ey);x.stroke();
  x.fillStyle=C.ink;x.fillRect(cx-7,cy-7,14,14);
  x.textBaseline='alphabetic';x.font=`800 ${Math.round(Math.max(22,R*.34))}px Archivo,sans-serif`;x.fillStyle=cu?(ok?C.v:C.ink):C.mute;
- x.fillText(cu?fmtC(cu.c):'–',cx,cy+R*.42+4);x.textAlign='left';x.lineCap='butt'
+ if(stack){x.font='800 28px Archivo,sans-serif';x.textAlign='right';x.fillText(cu?fmtC(cu.c):'–',w-12,h-13);if(cu){x.textAlign='left';x.fillStyle=C.v;x.fillText(nm(cu.m),12,h-13)}}
+ else x.fillText(cu?fmtC(cu.c):'–',cx,cy+R*.42+4);x.textAlign='left';x.lineCap='butt'
 }
 /* slider: one track, one marker. Flat sits left, sharp sits right, centred is in tune.
    The scale is stretched near the centre (square root) so a cent or two still moves the marker visibly. */
@@ -1424,9 +1437,9 @@ const sl=[0,0];
 function drawS(s){
  const[x,w,h]=ctxOf(s),C=inks(s),cu=cur[s],ok=cu&&isOk(cu.c);
  sl[s]+=((cu?Math.max(-50,Math.min(50,cu.c)):0)-sl[s])*Math.min(1,frameDt*14);
- const l=16,r=w-16,mid=w/2,X=c=>mid+Math.sign(c)*Math.sqrt(Math.min(50,Math.abs(c))/50)*(r-l)/2;
- const big=Math.round(Math.max(22,Math.min(64,h*.16,w*.14))),th=Math.max(36,Math.min(84,h*.22));
- const block=22+th+18+big,ty=Math.max(22,(h-block)/2+22);
+ const names=S.mode!=='single',big=Math.round(Math.max(22,Math.min(64,h*.16,w*.14))),th=Math.max(36,Math.min(84,h*.22)),
+  block=22+th+18+big,ty=Math.max(22,(h-block)/2+22),tight=names&&ty<44;/* no room for the note's name above the scale: it stands left of the track */
+ const l=tight?46:16,r=w-16,mid=(l+r)/2,X=c=>mid+Math.sign(c)*Math.sqrt(Math.min(50,Math.abs(c))/50)*(r-l)/2;
  /* scale labels */
  x.font='800 12px Inter,Archivo,sans-serif';x.textAlign='center';x.textBaseline='bottom';x.fillStyle=C.ink;
  for(const c of w<260?[-10,0,10]:[-50,-10,0,10,50])x.fillText(c>0?'+'+c:c<0?'−'+-c:'0',Math.max(l+10,Math.min(r-10,X(c))),ty-6);
@@ -1441,11 +1454,11 @@ function drawS(s){
  if(cu){x.globalCompositeOperation=window.TritoneTheme&&TritoneTheme.dark?'screen':'multiply';x.fillStyle=C.v2;x.fillRect(mx-mw/2+2,ty-8+1.5,mw,th+16);x.globalCompositeOperation='source-over'}
  x.fillStyle=cu?(ok?C.ink:C.v):C.mute;x.fillRect(mx-mw/2,ty-8,mw,th+16);
  /* under the track: flat / sharp, and the reading or IN TUNE */
- x.textBaseline='top';x.font='800 11px Inter,Archivo,sans-serif';x.fillStyle=C.mute;
+ x.textBaseline='top';x.font='800 12px Inter,Archivo,sans-serif';x.fillStyle=C.mute;
  x.textAlign='left';x.fillText('◀ FLAT',l,ty+th+12);x.textAlign='right';x.fillText('SHARP ▶',r,ty+th+12);
  x.textAlign='center';x.font=`800 ${big}px Archivo,sans-serif`;x.fillStyle=cu?(ok?C.v:C.ink):C.mute;
  x.fillText(cu?(ok?'IN TUNE':fmtC(cu.c)):'–',mid,ty+th+12);
- if(S.mode!=='single'&&cu){x.textBaseline='bottom';x.textAlign='left';x.font='800 13px Inter,Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),l,Math.max(16,ty-22))}
+ if(names&&cu){x.textBaseline=tight?'middle':'bottom';x.textAlign='left';x.font='800 13px Inter,Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),tight?10:l,tight?ty+th/2:ty-22)}
  x.textAlign='left';x.textBaseline='alphabetic'
 }
 const lay=()=>S.mode==='single'?S.lay1:S.lay2;
@@ -1815,6 +1828,6 @@ requestAnimationFrame(loop);
 <!-- the numbers change with the files, so a browser never runs an old saved copy with a new page: run tools/stamp.sh after editing metronome.js or assets/sounds.js -->
 <script src="assets/voice.js"></script>
 <script src="assets/sounds.js?v=96c7b465"></script>
-<script src="metronome.js?v=22e70792"></script>
+<script src="metronome.js?v=21b6130c"></script>
 </body>
 </html>

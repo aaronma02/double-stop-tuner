@@ -453,7 +453,10 @@ const sw=(id,name)=>`<button class="li" id="${id}"><span>${name}</span><i class=
 /* a line in Settings: its choices open under it (TritoneRows in index.html) */
 const row=(id,title,body,val='')=>`<div class="lf"><button class="li" id="r-${id}" aria-expanded="false" aria-controls="p-${id}"><span>${title}</span><b class="lv"${val?` id="${val}"`:''}></b>${CHEV}</button><div class="lp" id="p-${id}" hidden>${body}</div></div>`;
 const ACTIONS=[['toggle','Start / stop'],['tap','Tap tempo'],['up1','Tempo +1'],['down1','Tempo −1'],['up5','Tempo +5'],['down5','Tempo −5'],['fill','Play a fill'],['stage','Stage mode']];
-const keyName=c=>!c?'none':c==='Space'?'Space':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowRight:'→',ArrowLeft:'←',ArrowUp:'↑',ArrowDown:'↓',PageDown:'Page Down',PageUp:'Page Up',Enter:'Enter'})[c]||c;
+const keyName=c=>!c?'none':c==='Space'?'Space':c.startsWith('Key')?c.slice(3):c.startsWith('Digit')?c.slice(5):({ArrowRight:'Right arrow',ArrowLeft:'Left arrow',ArrowUp:'Up arrow',ArrowDown:'Down arrow',PageDown:'Page Down',PageUp:'Page Up',Enter:'Enter'})[c]||c;
+/* the arrow keys are drawn, all four alike */
+const TURN={ArrowUp:0,ArrowRight:90,ArrowDown:180,ArrowLeft:270};
+const keyShow=c=>c in TURN?`<svg viewBox="0 0 24 24" role="img" aria-label="${keyName(c)}"><path transform="rotate(${TURN[c]} 12 12)" d="M12 20V5M5.5 11.5L12 5l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.8"/></svg>`:esc(keyName(c));
 
 root.innerHTML=`
 <div class="mview">
@@ -870,8 +873,8 @@ $('mWake').addEventListener('change',e=>{M.awake=e.target.checked;save();if(T)wa
 let learn=null; /* {act, kind:'key'|'midi'} */
 function renderKeys(){
  $('mKeys').innerHTML=ACTIONS.map(([a,n])=>{const lk=learn&&learn.act===a,kw=lk&&learn.kind==='key',mw=lk&&learn.kind==='midi';
-  return`<div class="mkey"><span>${n}</span><button class="kchip${kw?' wait':''}" data-learn="${a}" aria-label="${n}: ${esc(keyName(M.keys[a]))}. Change">${kw?'Press…':esc(keyName(M.keys[a]))}</button>${M.midi.on?`<button class="kchip${mw?' wait':''}" data-midi="${a}" aria-label="MIDI control for ${n}">${mw?'Play…':M.midi.map[a]?esc(M.midi.map[a]):'MIDI'}</button>`:''}</div>`}).join('');
- $('kSum').textContent=['toggle','tap','fill','stage'].map(a=>keyName(M.keys[a])).join(' · ')}
+  return`<div class="mkey"><span>${n}</span><button class="kchip${kw?' wait':''}" data-learn="${a}" aria-label="${n}: ${esc(keyName(M.keys[a]))}. Change">${kw?'Press…':keyShow(M.keys[a])}</button>${M.midi.on?`<button class="kchip${mw?' wait':''}" data-midi="${a}" aria-label="MIDI control for ${n}">${mw?'Play…':M.midi.map[a]?esc(M.midi.map[a]):'MIDI'}</button>`:''}</div>`}).join('');
+ $('kSum').innerHTML=['toggle','tap','fill','stage'].map(a=>keyShow(M.keys[a])).join(' · ')}
 $('mKeys').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  learn={act:b.dataset.learn||b.dataset.midi,kind:b.dataset.learn?'key':'midi'};renderKeys()});
 let midiAcc=null;
