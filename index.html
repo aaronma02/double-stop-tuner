@@ -69,7 +69,7 @@ html,body{height:100%}
 body{margin:0;background:var(--grain),var(--paper);color:var(--ink);font:500 16px/1.4 Inter,Archivo,system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 ::selection{background:var(--pink);color:var(--ink)}
 /* every word in the app is in capitals. Form controls do not inherit that by themselves; the feedback box keeps what you type */
-body{text-transform:uppercase}button,input,select,option,::placeholder{text-transform:inherit}textarea{text-transform:none}textarea::placeholder{text-transform:uppercase}
+body{text-transform:uppercase}button,input,select,option,::placeholder{text-transform:inherit}textarea,textarea::placeholder{text-transform:none}
 button{font:inherit;color:inherit;background:none;border:0;border-radius:0;cursor:pointer;padding:0}
 /* two voices: Archivo for what is read from a stand (notes, tempo, titles, large keys), Inter for all the smaller text */
 .key,.oct .v b,.iv,#iName,.mtap,.mtapb b,.mslash,.meq,.sgtap,.sgplay,.first button{font-family:Archivo,sans-serif}.mtap span,.mtapb span{font-family:Inter,Archivo,sans-serif}
@@ -446,7 +446,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 #mSndMsg:empty{display:none}#mSndMsg{color:var(--ink);font-weight:700}
 .muse{flex:1;min-width:0;min-height:44px;padding:4px 10px;border:var(--rule);text-align:left;font-weight:800;overflow-wrap:anywhere}.muse[aria-pressed=true]{background:var(--ink);color:var(--paper)}
 .mtap{min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;border:var(--rule);font-weight:800;font-size:20px;letter-spacing:.06em;text-transform:uppercase;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-.mtap span{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--mute)}
+.mtap span{font-size:12px;font-weight:500;letter-spacing:0;color:var(--mute)}
 .mtap:active{background:var(--ink);color:var(--paper)}
 .mtap:active span{color:inherit}
 .mmod{display:flex;align-items:flex-end;gap:8px}
@@ -768,7 +768,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
   <button class="li" id="trShow"><span>Tutorial</span><svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
   <div class="lf" id="fbRow" hidden><button class="li" id="fbOpen" aria-expanded="false" aria-controls="fb"><span>Feedback</span><svg class="lc" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button>
   <form class="lp fb" id="fb" hidden><textarea id="fbT" rows="5" maxlength="2000" aria-label="Your feedback" placeholder="What would make Terzo better?"></textarea>
-  <div class="sub">Sent through Google Forms. Please leave out your name and contact details.</div>
   <div class="fbf"><span class="sub" id="fbS" role="status"></span><button class="tbtn" id="fbGo">Send</button></div></form></div>
  </div>
 </div>

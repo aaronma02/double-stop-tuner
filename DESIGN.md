@@ -121,7 +121,7 @@ Two families, both variable and self-hosted in `assets/fonts` (no network at run
 - **Readouts:** the note letter leads (58–108px on a phone or tablet); cents and Hz sit under it on one line at 16px/800 (20px from 600px wide) with tabular numerals, so digits don't jitter. The off-pitch arrow takes no space, so nothing moves when it appears.
 - **Interval name:** uppercase 22px/800 (30px on desktop).
 - **Labels:** 11px uppercase at 800, letter-spaced 0.1em.
-- **Case:** every word in the app is in capitals, set once on `body` with `text-transform`, so write strings in the code in normal case. The one exception is what a player types in the feedback box.
+- **Case:** every word in the app is in capitals, set once on `body` with `text-transform`, so write strings in the code in normal case. The one exception is inside the feedback box: its hint and what a player types.
 - **Small print:** 12–13px capitals at 650 in the muted ink, tracked 0.01em. Use it sparingly: no instructions for the obvious (playing a note, opening a row, tapping a chip). Notes stay only where a feature is not self-evident (accents, latency, the microphone check) or where a control is unavailable and needs a reason.
 - **Tempo face:** the metronome BPM at 72–120px/800 on phones, up to 168px on desktop, and 96–220px in pink on stage, tracked -0.04em with tabular numerals.
 - **Steps between:** 10px for the smallest labels in the rhythm strip, 17px for control values, 24px for stage key labels, 26px for the time-signature slash and the modulation equals sign, 44–64px for the note name and tempo face on short screens.
