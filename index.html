@@ -99,18 +99,23 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .nn sub{font-size:.36em;margin:0 0 .06em 3px;line-height:1;color:var(--ink);letter-spacing:0}
 .head:not(.on) .nn{color:var(--mute)}
 .head:not(.on) .nn .l{font-size:.6em;line-height:1.5}
-/* small, one line: the letter is what you read from the stand */
-.nums{display:flex;gap:12px;margin-top:3px;position:relative;align-self:flex-start;white-space:nowrap}
-.nums div{display:flex;align-items:baseline;gap:4px}
+/* cents are the figure to read while playing: large, with its unit and the hertz small beside it. The figure keeps
+   the width of the longest reading, so nothing beside it moves */
+.nums{display:grid;grid-template-columns:auto auto;grid-template-rows:1fr auto;gap:2px 7px;margin-top:4px;position:relative;align-self:flex-start;white-space:nowrap}
+.nums .c{display:contents}
+.nums .c b{grid-row:1/3;font-size:var(--c,30px);line-height:.85;min-width:2.95em;letter-spacing:-.03em}
+.nums .c span{align-self:end}
+.nums div:nth-child(2){display:flex;align-items:baseline;gap:3px}
 /* the arrow never takes part in the layout, so nothing moves when it appears */
 .nums .ar{position:absolute;left:calc(100% + 12px);bottom:0;font:800 44px/1 Archivo,sans-serif;color:var(--col)}
-.nums b{font:800 16px/1 Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
-.nums span{font-size:11px}
+.nums b{font:800 12px/1 Inter,Archivo,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums span{font-size:11px;line-height:1}
 .head.ok .nums .c b{color:var(--col)}
 /* two notes on a phone: the arrow sits beside the letter */
 @media (max-width:599px){.app:not(.single) .head{position:relative}.app:not(.single) .nums{position:static}.app:not(.single) .nums .ar{left:auto;right:12px;bottom:auto;top:12px}}
-@media (max-width:374px){.nums{gap:6px}.nums div{gap:2px}.nums b{font-size:14px}.nums span{font-size:10px}}
-@media (min-width:600px){.nums b{font-size:20px}.nums span{font-size:13px}}
+@media (max-width:374px){.head{padding-left:12px;padding-right:8px}.nums{--c:24px;column-gap:5px}.nums b{font-size:11px}.nums span{font-size:10px}}
+@media (min-width:600px){.nums{--c:44px;column-gap:10px}.nums b{font-size:15px}.nums span{font-size:13px}}
+.single .nums{--c:44px}
 .head:not(.on) .nums b{color:var(--mute)}
 
 /* graphs: halftone fields ruled in midnight */
@@ -171,7 +176,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .top{grid-column:1/-1;padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:4px}
  .heads{grid-column:1;grid-row:2}
  .head{padding:6px 14px 2px;flex-direction:row;align-items:flex-end;gap:12px}
- .nn{font-size:62px}.nums{margin:0 0 4px;gap:5px;flex-direction:column;align-self:flex-end}.nums b{font-size:16px}.nums span{font-size:11px}
+ .nn{font-size:62px}.nums,.single .nums{--c:30px;margin:0 0 4px;gap:5px 5px;grid-template-rows:auto auto;align-self:flex-end}.nums b{font-size:12px}.nums span{font-size:11px}
+ /* no room beside the letter: hertz go under the figure */
+ .app:not(.single) .nums .c b{grid-area:1/1/2/3}.app:not(.single) .nums .c span{grid-area:2/1}.app:not(.single) .nums div:nth-child(2){grid-area:2/2}
  /* the arrow stands over the numbers; the row is always tall enough for it, with or without the interval panel */
  .app:not(.single) .head{min-height:84px}.app:not(.single) .nums{position:relative}.app:not(.single) .nums .ar{left:0;right:auto;top:auto;bottom:calc(100% + 2px);font-size:32px}
  .graphs{grid-column:1;grid-row:3;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
@@ -204,7 +211,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .noana #ival{display:none}
 @media (min-width:900px){.single .heads,.noana .heads{grid-column:1/-1}}
 @media (max-height:560px) and (min-width:500px){.single .heads,.noana .heads{grid-column:1}.single .pad,.single .rbar,.noana .pad,.noana .rbar{grid-row:2/4}}
-@media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .head{padding:6px 10px 2px;gap:6px}.app .nn{font-size:46px}.app .nums{flex:none}.app .nums b{font-size:14px}.app .nums span{font-size:10px}}
+@media (max-height:560px) and (min-width:500px) and (max-width:760px){.app .head{padding:6px 10px 2px;gap:6px}.app .nn{font-size:46px}.app .nums{flex:none;--c:26px;gap:4px}.app .nums div+div b{font-size:11px}.app .nums span{font-size:10px}}
 @media (max-height:560px) and (min-width:500px) and (max-width:599px){.app{grid-template-columns:minmax(0,1fr) 240px}.gw .ax{left:4px;right:4px;font-size:11px;gap:2px;letter-spacing:-.02em}}
 /* the metronome from the tuner tab: play or stop, with its tempo; it blinks on each beat */
 .qmet{height:44px;padding:0 10px;border:var(--rule);display:flex;align-items:center;gap:6px;font-weight:800;font-size:15px;font-variant-numeric:tabular-nums}
@@ -229,7 +236,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 .tab-metro .rbar .rplay{width:44px;height:44px}.tab-metro .rbar .rbtn{flex:none;height:44px;padding:0 10px}
 /* short screens: the strip and the rhythm cells make room for it until Done */
 @media (max-height:700px){.tab-metro.replay .mstw,.tab-metro.replay .mquick{display:none}}
-@media (max-height:560px) and (min-width:600px){.tab-metro.replay .mvis{grid-row:1/3}}
+@media (max-height:560px) and (min-width:500px){.tab-metro.replay .mvis{grid-row:1/3}}
 @media (max-width:839px){.mode .ml{display:none}}
 /* phones: pictures for the words, so the whole bar fits on one line */
 @media (max-width:699px){.top{gap:4px;padding-left:8px;padding-right:8px}.tab{width:40px;padding:0;justify-content:center}.tab svg{display:block}.tab span{display:none}
@@ -502,9 +509,9 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .mcell{max-width:80px}
  .vring{max-height:520px}.vpend svg{max-height:440px}
 }
-@media (max-width:359px),(max-height:560px) and (min-width:600px) and (max-width:760px){.mq .mk{font-size:9.5px;letter-spacing:.01em}.mq b{font-size:12.5px}}
+@media (max-width:359px),(max-height:560px) and (min-width:500px) and (max-width:760px){.mq .mk{font-size:9.5px;letter-spacing:.01em}.mq b{font-size:12.5px}}
 /* phone held sideways: two columns, no scrolling */
-@media (max-height:560px) and (min-width:600px){
+@media (max-height:560px) and (min-width:500px){
  .mview{grid-template-columns:minmax(0,1fr) minmax(320px,1fr);grid-template-rows:minmax(0,1fr) auto;column-gap:12px;row-gap:6px;padding-top:6px}
  .mvis{grid-column:1;grid-row:1;padding:6px 8px}
  .mtempo{grid-column:2;grid-row:1;padding:6px 10px 8px;gap:4px;align-self:start}
@@ -516,8 +523,10 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .mplay,.mtapb{height:50px}
  .vring{max-height:none}
 }
-/* phones: everything around the beat display gives up a little height so the bars, ring and pendulum get it */
-@media (max-width:599px){
+@media (max-height:560px) and (min-width:500px) and (max-width:599px){.mview{grid-template-columns:repeat(2,minmax(0,1fr))}.mquick{grid-template-columns:52px minmax(0,1fr) minmax(0,1.25fr)}.mq{padding:4px 6px}}
+@media (max-height:360px) and (min-width:500px){.mbeat{height:28px;margin-top:6px}.vbars>.mcells{min-height:40px}.mpolys{margin-top:4px}}
+/* phones held upright: everything around the beat display gives up a little height so the bars, ring and pendulum get it */
+@media (max-width:499px),(max-width:599px) and (min-height:561px){
  .mview{gap:8px}
  .mvis{padding:6px 8px}
  .mvbody{padding-top:6px}
@@ -531,14 +540,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
  .mplay,.mtapb{height:56px}
 }
 /* short phones: the pendulum drops its mini row (accents stay editable in Bars) */
-@media (max-height:760px) and (max-width:599px){.vpend .mcells.mini{display:none}}
-@media (max-height:700px) and (max-width:599px){
+@media (max-height:760px) and (max-width:499px),(min-height:561px) and (max-height:760px) and (max-width:599px){.vpend .mcells.mini{display:none}}
+@media (max-height:700px) and (max-width:499px),(min-height:561px) and (max-height:700px) and (max-width:599px){
  .mnudge{height:54px}
  .mtempo{padding:8px 10px;gap:4px}
  .mq{min-height:40px}.mstat{min-height:0;margin-bottom:4px}.mstat:empty{display:none}.mtrans{padding-top:8px}
  .mplay,.mtapb{height:56px}.mpolys{margin-top:6px}.vbars>.mcells{min-height:52px}
 }
-@media (max-height:600px) and (max-width:599px){.mview{grid-template-rows:minmax(110px,1fr) auto auto auto;gap:6px}.mnudge{height:44px}.mbeat{height:30px;margin-top:6px}.mtempo{padding:6px 10px 2px}.vbars>.mcells{min-height:44px}.mcells:has(:nth-child(13)) .orbs{display:none}.mview:has(.mprow:nth-child(3)){grid-template-rows:minmax(176px,1fr) auto auto auto}}
+@media (max-height:600px) and (max-width:499px),(min-height:561px) and (max-height:600px) and (max-width:599px){.mview{grid-template-rows:minmax(110px,1fr) auto auto auto;gap:6px}.mnudge{height:44px}.mbeat{height:30px;margin-top:6px}.mtempo{padding:6px 10px 2px}.vbars>.mcells{min-height:44px}.mcells:has(:nth-child(13)) .orbs{display:none}.mview:has(.mprow:nth-child(3)){grid-template-rows:minmax(176px,1fr) auto auto auto}}
 /* stage: OLED black, oversized, lockable */
 .mstage{position:fixed;inset:0;z-index:20;--paper:#000;--ink:#f3efe6;--mute:#b9b6c9;--lo:#4fb0ff;--hi:#ff6b73;--rule:2px solid #f3efe6;--tint:rgba(255,72,176,.3);background:#000;color:#f3efe6;color-scheme:dark;display:grid;grid-template-rows:auto minmax(0,1fr) auto auto;gap:12px;padding:calc(10px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left))}
 .dark.greyfield .mstage{--pink:#dcdcdc;--onf:#111111}
@@ -579,8 +588,8 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid 
 /* settings sheet: a loose page on the same stock */
 .scrim{position:fixed;inset:0;background:var(--scrim);display:none;z-index:9}
 .scrim.open{display:block}
-.sheet{position:fixed;left:0;right:0;top:0;max-width:640px;margin:0 auto;background:var(--grain),var(--paper);border-bottom:var(--rule);padding:0 18px 14px;z-index:10;transform:translateY(-105%);transition:transform .22s cubic-bezier(.2,.8,.2,1);max-height:88dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 30px rgba(0,0,0,.2)}
-.sheet.open{transform:none}
+.sheet{position:fixed;left:0;right:0;top:0;max-width:640px;margin:0 auto;background:var(--grain),var(--paper);border-bottom:var(--rule);padding:0 18px 14px;z-index:10;transform:translateY(-105%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s;max-height:88dvh;overflow:auto;overscroll-behavior:contain;box-shadow:0 10px 30px rgba(0,0,0,.2)}
+.sheet.open{transform:none;visibility:visible;transition-delay:0s}
 .sheet h2{font:800 20px/1.2 Archivo,sans-serif;text-transform:uppercase;letter-spacing:.02em;margin:0 -18px 4px;padding:calc(8px + env(safe-area-inset-top)) 8px 8px 18px;background:var(--grain),var(--pink);display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:1}
 /* one line per setting */
 #sigN:empty{display:none}
@@ -1125,7 +1134,8 @@ function readPair(p,C,t){
  /* a pair must last a moment before it counts as context, so a misread between two chords does not */
  if(t-C.since>=SETTLE){C.by[pc(L.m)]={m:L.m,d:C.d[0],t};C.by[pc(H.m)]={m:H.m,d:C.d[1],t}}
  const e=1200*Math.log2(p[hi].f/p[lo].f)-pure;
- if(C.a){H.c-=C.d[1];L.c=-e}else{L.c-=C.d[0];H.c=e}
+ /* vs: the note this one was measured from */
+ if(C.a){H.c-=C.d[1];L.c=-e;L.vs=H.m}else{L.c-=C.d[0];H.c=e;H.vs=L.m}
  return R}
 let live=newCtx(),liveRd=[null,null];/* the tuner's own memory and its latest reading */
 const readLive=t=>liveRd=readPair(slots,live,t);
@@ -1263,7 +1273,17 @@ function assign(vis){
 /* ---------- readouts ---------- */
 const fmtC=c=>(c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(1);
 let beat=0,beatPh=0,cur=[null,null];
+/* what the centre line of each graph stands for. In a pure double stop one note is measured from the other, not from A */
+const nameOf=m=>NN[pc(m)];
+function captions(sl,rd){
+ const own=[pyth()?'Pythagorean':'Equal','A = '+S.aref],C=[$('tnL'),$('tnR')],put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
+ if(!sl){C.forEach((e,s)=>put(e,own[s]));return}
+ if(!sl[0]&&!sl[1])return;/* the graphs stand still in silence, and so do their captions */
+ const j=[0,1].find(s=>sl[s]&&rd[s]&&rd[s].vs!=null),to=j==null?'':'Pure to '+nameOf(rd[j].vs);
+ if(lay()==='overlay')put(C[0],to?nameOf(rd[j].m)+' pure to '+nameOf(rd[j].vs):own[0]);
+ else for(let s=0;s<2;s++)if(sl[s])put(C[s],s===j?to:own[s])}
 function render(sl=slots,HH=hist,rd=liveRd){
+ captions(sl,rd);
  for(let s=0;s<2;s++){
   const t=sl[s],h=$('h'+s),nn=h.querySelector('.nn'),[cb,fb]=h.querySelectorAll('.nums b');
   if(t){const{m,c}=rd[s];cur[s]={m,c,merged:t.merged};
@@ -1446,18 +1466,20 @@ window.TritoneRows=root=>{
  return{fold:()=>foldAll(root)}};
 const rows=TritoneRows($('sheet'));
 const openSheet=()=>{rows.fold();$('sheet').scrollTop=0;$('sheet').classList.add('open');$('scrim').classList.add('open');$('aref').value=S.aref;$('shX').focus()};
-const closeSheet=()=>{$('sheet').classList.remove('open');$('scrim').classList.remove('open')};
+const closeSheet=()=>{if(!$('sheet').classList.contains('open'))return;$('sheet').classList.remove('open');$('scrim').classList.remove('open');$('gear').focus({preventScroll:true})};
+/* keep Tab inside while it is open */
+$('sheet').addEventListener('keydown',e=>{if(e.key!=='Tab')return;const f=[...$('sheet').querySelectorAll('button,input,textarea')].filter(x=>!x.disabled&&x.offsetParent!==null),a=f[0],z=f[f.length-1];
+ if(document.activeElement===(e.shiftKey?a:z)){e.preventDefault();(e.shiftKey?z:a).focus()}});
 $('gear').onclick=()=>S.tab==='metro'?TritoneMetro.settings():openSheet();$('shX').onclick=closeSheet;$('scrim').onclick=closeSheet;
 addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
-const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();$('arefV').textContent=S.aref+' Hz';$('tnR').textContent='A = '+S.aref;
+const setA=v=>{v=Math.min(480,Math.max(400,+v||440));S.aref=Math.round(v*2)/2;$('aref').value=S.aref;save();$('arefV').textContent=S.aref+' Hz';captions();
  retune()};
 function retune(){for(const[m,t]of tones)t.o.frequency.value=tgtF(m)}
 function showTun(){
  for(const k of['tun1','tun'])if(!['eq','pyth'].includes(S[k]))S[k]='eq';if(!Object.keys(OPEN).includes(S.inst))S.inst='violin';
  $('tEq').setAttribute('aria-pressed',!pyth());$('tPy').setAttribute('aria-pressed',pyth());
  $('instRow').hidden=!pyth();$('inst').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.inst));
- $('tnL').textContent=pyth()?'Pythagorean':'Equal';
- $('tnR').textContent='A = '+S.aref;$('arefV').textContent=S.aref+' Hz';
+ captions();$('arefV').textContent=S.aref+' Hz';
  retune();live=newCtx();if(take){buildRHist();take.last=-2}else{readLive(performance.now());render()}}
 $('tEq').onclick=()=>{S[tunK()]='eq';save();showTun()};
 $('tPy').onclick=()=>{S[tunK()]='pyth';save();showTun()};
@@ -1470,12 +1492,13 @@ $('aref').onchange=e=>setA(e.target.value);$('aDn').onclick=()=>setA(S.aref-1);$
    replays in step with the sound. */
 const fmtT=t=>{t=Math.max(0,t);return Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')};
 const REC_I='<circle cx="12" cy="12" r="6.5"/>',REC_STOP='<rect x="6.5" y="6.5" width="11" height="11"/>';
-let rec=null,take=null,recMod=false;
+let rec=null,take=null,kept=null,recMod=false;/* kept: the take a new recording will replace, once there is one */
+const giveBack=()=>{if(!kept)return;take=kept;kept=null;stopAll();enterReplay(false)};
 const rp={src:null,at:0,base:0,playing:false,drag:false};
 function setRec(on){$('rec').setAttribute('aria-pressed',on);$('rec').setAttribute('aria-label',on?'Stop recording':'Record');$('recI').innerHTML=on?REC_STOP:REC_I;$('recT').textContent=fmtT(0);document.querySelector('.app').classList.toggle('recording',on)}
 async function recStart(){
- if(take)exitReplay();
- if(!running){metroRec=S.tab==='metro';if(!(await startListen())){metroRec=false;return}}
+ if(take){const old=take;exitReplay();kept=old}
+ if(!running){metroRec=S.tab==='metro';if(!(await startListen())){metroRec=false;const why=msgT;giveBack();if(why)blip(why);return}}
  /* a worklet where the page may load one; otherwise (a local file, older browsers) a script processor */
  let node=null;
  try{
@@ -1483,13 +1506,13 @@ async function recStart(){
    const u=URL.createObjectURL(new Blob([code],{type:'application/javascript'}));await ac.audioWorklet.addModule(u);URL.revokeObjectURL(u);recMod=true}
   if(recMod===true)node=new AudioWorkletNode(ac,'tritone-rec',{numberOfInputs:1,numberOfOutputs:1,channelCount:1,channelCountMode:'explicit'});
  }catch(e){recMod='no'}
- if(!micSrc)return;
+ if(!micSrc){giveBack();return}
  const chunk=(t,d)=>{if(!rec||rec.node!==node)return;if(rec.t0===null)rec.t0=t;rec.chunks.push(d);rec.n+=d.length;if(rec.n>=rec.need)recStop()};
  if(node)node.port.onmessage=e=>chunk(e.data.t,e.data.d);
  else if(ac.createScriptProcessor){const B=4096;node=ac.createScriptProcessor(B,1,1);
   /* the input block was captured two blocks before the output block it is paired with */
   node.onaudioprocess=e=>chunk(e.playbackTime-SP_LAG*B/ac.sampleRate,e.inputBuffer.getChannelData(0).slice(0))}
- else{msg('This browser cannot record.',1);return}
+ else{giveBack();msg('This browser cannot record.',1);return}
  micSrc.connect(node);node.connect(zero);
  rec={node,chunks:[],t0:null,n:0,need:Math.round(S.recLen*ac.sampleRate),frames:[]};
  setRec(true)}
@@ -1498,22 +1521,22 @@ function recStop(){
  if(!rec)return;const r=rec;rec=null;setRec(false);
  try{if(r.node.port)r.node.port.onmessage=null;r.node.onaudioprocess=null;r.node.disconnect();if(micSrc)micSrc.disconnect(r.node)}catch(e){}
  const sr=ac.sampleRate,n=Math.min(r.n,r.need);
- if(r.t0===null||n<sr){if(metroRec)closeListen();blip('Too short to keep');return}
+ if(r.t0===null||n<sr){if(metroRec)closeListen();giveBack();blip('Too short to keep');return}
  const b=ac.createBuffer(1,n,sr),d=b.getChannelData(0);let o=0;
  for(const c of r.chunks){if(o>=n)break;d.set(c.subarray(0,Math.min(c.length,n-o)),o);o+=c.length}
  /* raise quiet takes so they can be heard back, without clipping */
  let pk=0;for(let i=0;i<n;i++){const a=Math.abs(d[i]);if(a>pk)pk=a}
  const g=pk>0?Math.min(10,.9/pk):1;if(g>1.05)for(let i=0;i<n;i++)d[i]*=g;
  if(metroRec)closeListen();else stopAll();
- take={buf:b,dur:n/sr,frames:r.frames.map(f=>({t:f.t-r.t0,n:f.n})).filter(f=>f.t>=-.25&&f.t<=n/sr),last:-2};
+ kept=null;take={buf:b,dur:n/sr,frames:r.frames.map(f=>({t:f.t-r.t0,n:f.n})).filter(f=>f.t>=-.25&&f.t<=n/sr),last:-2};
  enterReplay()}
 function buildRHist(){take.rh=[[],[]];const prev=[null,null],C=newCtx();
  for(const f of take.frames){f.rd=readPair(f.n,C,f.t*1000);for(let s=0;s<2;s++){const nn=f.n[s],t=f.t*1000;
   if(nn){const{m,c}=f.rd[s];if(!prev[s])take.rh[s].push({t,gap:true});take.rh[s].push({t,c,m})}else take.rh[s].push({t,gap:true});prev[s]=nn}}}
-function enterReplay(){
+function enterReplay(play=true){
  document.querySelector('.app').classList.add('replay');
  $('rPos').max=take.dur.toFixed(2);$('rDur').textContent=fmtT(take.dur);
- buildRHist();rp.at=0;rp.playing=false;rpShow();$('rPos').value=0;$('rCur').textContent=fmtT(0);if(!TritoneMetro.running)rpPlay();msg('')}
+ buildRHist();rp.at=0;rp.playing=false;rpShow();$('rPos').value=0;$('rCur').textContent=fmtT(0);if(play&&!TritoneMetro.running)rpPlay();msg('')}
 function exitReplay(){if(!take)return;rpPause();take=null;document.querySelector('.app').classList.remove('replay');render();msg('');if(S.tab==='tuner')startListen()}
 function rpPos(){if(!take)return 0;if(!rp.playing)return rp.at;return Math.max(0,Math.min(take.dur,ac.currentTime-rp.base-(ac.outputLatency||0)))}
 function rpShow(){$('rPlayI').innerHTML=rp.playing?'<path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/>':'<path d="M7 4.5v15l12.5-7.5z"/>';$('rPlay').setAttribute('aria-label',rp.playing?'Pause':'Play the recording')}
@@ -1550,7 +1573,7 @@ function showLay(){
  for(const k in LAYS)$(k).querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S[k]));
  const a=document.querySelector('.app');for(const L of['graph','needle','slider','overlay'])a.classList.toggle('lay-'+L,lay()===L)}
 $('tol').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tol=+b.dataset.v;save();showLay();render()};
-for(const k in LAYS)$(k).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.dataset.v;save();showLay();render()};
+for(const k in LAYS)$(k).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.dataset.v;save();showLay();captions();render()};
 /* the interval panel (in Settings) makes room for the graphs when it is off */
 function showParts(){document.querySelector('.app').classList.toggle('noana',!S.ival);$('anaSw').setAttribute('aria-checked',!!S.ival)}
 $('anaSw').onclick=()=>{S.ival=!S.ival;save();showParts()};
@@ -1635,8 +1658,18 @@ function deVoice(b,sr){
  for(let i=0;i<m;i++){const a=g[i],z=g[Math.min(m-1,i+1)],o=b.length-(m-i)*n;for(let j=0;j<n;j++)b[o+j]*=a+(z-a)*j/n}
  return true}
 let last=0,prevT=0,clearAt=0;
+/* the screen stays on while the tuner is in use: a note, a tap or a replay in the last three minutes. After that the phone
+   may sleep as usual, so a tuner left open does not run the battery down */
+let awake=null,asking=false,usedAt=performance.now();
+addEventListener('pointerdown',()=>usedAt=performance.now(),true);
+async function stayOn(on){asking=true;
+ try{if(on){const l=awake=await navigator.wakeLock.request('screen');l.addEventListener('release',()=>{if(awake===l)awake=null})}else{const l=awake;awake=null;await l.release()}}
+ catch(e){await new Promise(r=>setTimeout(r,10000))}/* refused, on low battery for one: ask again later */
+ asking=false}
 function loop(now){
  requestAnimationFrame(loop);
+ if((running&&heard)||rp.playing)usedAt=now;
+ if(navigator.wakeLock&&!asking&&!document.hidden){const on=S.tab==='tuner'&&(running||!!take)&&now-usedAt<180000;if(on!==!!awake)stayOn(on)}
  const dt=(now-prevT)/1000;prevT=now;frameDt=Math.min(Math.max(dt,0),.1);
  if(running&&heard){const ms=Math.min(dt,0.25)*1000;vt+=ms;if(slots[1])rt+=ms}
  if(beat>0&&beat<=12){beatPh+=dt*beat;$('dot').style.opacity=0.2+0.8*(0.5+0.5*Math.cos(2*Math.PI*beatPh))}
@@ -1691,6 +1724,7 @@ const TOURS={
   {q:'.mode',h:'One note or two',p:'Choose 1 for single notes, or 2 for double stops.'},
   {q:'.graphs',h:'Follow the center line',p:'The center line is in tune. Left of it is flat, right is sharp. The newest sound is at the top.'},
   {q:'#ival',h:'Check the interval',p:'Play two notes to see which interval they make and how far it is from pure. You can turn this off in Settings.'},
+  {q:'#gear',off:true,h:'Check the interval',p:'Turn on Interval analysis in Settings to see which interval two notes make and how far it is from pure.'},
   {q:'.pad',h:'Hear a note',p:'Tap a key to hear it, or turn on Sustain to keep it going while you tune.'},
   {q:'#rec',h:'Record yourself',p:'Record a few seconds, then play it back with the graphs.'}],
  metro:[
@@ -1714,7 +1748,7 @@ function trStep(i){trI=i;const t=trL[i],last=i===trL.length-1;
 const shut=on=>{touring=on;document.querySelector('.app').inert=$('scrim').inert=on};
 function trOpen(which){closeSheet();shut(true);$('tour').hidden=false;
  /* leave out what is not on screen, such as the interval in one-note mode */
- trL=TOURS[which].filter(t=>document.querySelector(t.q).getBoundingClientRect().height>0);trStep(0)}
+ trL=TOURS[which].filter(t=>!(t.off&&S.ival)&&document.querySelector(t.q).getBoundingClientRect().height>0);trStep(0)}
 window.TritoneTour=trOpen;
 function trClose(){shut(false);$('tour').hidden=true;$('gear').focus({preventScroll:true});if(!running&&!take&&S.tab==='tuner')startListen()}
 /* the first time, one question: the instrument, because its open strings decide how double stops are measured.
@@ -1748,6 +1782,6 @@ requestAnimationFrame(loop);
 <!-- the numbers change with the files, so a browser never runs an old saved copy with a new page: run tools/stamp.sh after editing metronome.js or assets/sounds.js -->
 <script src="assets/voice.js"></script>
 <script src="assets/sounds.js?v=96c7b465"></script>
-<script src="metronome.js?v=b78de114"></script>
+<script src="metronome.js?v=423eefc0"></script>
 </body>
 </html>

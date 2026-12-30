@@ -25,7 +25,7 @@ const DEF={
  mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('clave',.85),p2:mixDef('cow',.85),p3:mixDef('shaker',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
- wake:false,
+ awake:true,/* was wake, off unless chosen */
  mod:{from:'triplet eighth',to:'quarter'},
  view:'bars',bar:'flash',barCol:true,
  sound:true,
@@ -371,7 +371,7 @@ function lockPlayer(state){
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!T)lockPlayer('none')});
 let lock=null;
 async function wake(on){
- try{if(on&&(M.wake||stageOn)&&navigator.wakeLock&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}
+ try{if(on&&(M.awake||stageOn)&&navigator.wakeLock&&!lock&&document.visibilityState==='visible'){lock=await navigator.wakeLock.request('screen');lock.addEventListener('release',()=>{lock=null})}
   if(!on&&lock){await lock.release();lock=null}}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(T){tick();if(document.visibilityState==='visible')wake(true)}});
 
@@ -591,7 +591,7 @@ root.addEventListener('click',e=>{
 $('mScrim').addEventListener('click',()=>closeLayer());
 /* keep Tab inside an open layer */
 root.addEventListener('keydown',e=>{if(e.key!=='Tab'||!openL)return;const el=$('L-'+openL);
- const f=[...el.querySelectorAll('button,input,select,[tabindex="0"],summary')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
+ const f=[...el.querySelectorAll('button,input,select,[tabindex="0"],summary')].filter(x=>!x.disabled&&x.offsetParent!==null&&(x.matches('summary')||!x.closest('details:not([open])')));if(!f.length)return;
  if(e.shiftKey&&document.activeElement===f[0]){e.preventDefault();f[f.length-1].focus()}
  else if(!e.shiftKey&&document.activeElement===f[f.length-1]){e.preventDefault();f[0].focus()}});
 
@@ -854,7 +854,7 @@ $('bLight').hidden=!canLight;$('bVib').hidden=!canVib;
 /* never more than three flashes a second: above 180 beats a minute only the downbeat flashes */
 let flashAt=-1e9;
 function mayFlash(v){const now=performance.now();if(v.pulse!==0&&(M.flash.which!=='all'||v.pd<1/3)||now-flashAt<330)return false;flashAt=now;return true}
-$('mWake').addEventListener('change',e=>{M.wake=e.target.checked;save();if(T)wake(M.wake);if(!M.wake&&!stageOn)wake(false)});
+$('mWake').addEventListener('change',e=>{M.awake=e.target.checked;save();if(T)wake(M.awake);if(!M.awake&&!stageOn)wake(false)});
 
 let learn=null; /* {act, kind:'key'|'midi'} */
 function renderKeys(){
@@ -904,7 +904,7 @@ function stageExit(){
  stageOn=false;setLock(false);$('mStage').hidden=true;$('mVis').append($('mVisBody'),$('mBar'));
  document.documentElement.classList.remove('stage-on');
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
- if(!(T&&M.wake))wake(false);$('mStageBtn').focus();refresh()}
+ if(!(T&&M.awake))wake(false);$('mStageBtn').focus();refresh()}
 function setLock(on){locked=on;$('sgShield').hidden=!on;$('mStage').classList.toggle('locked',on);
  $('sgLock').innerHTML=ico(on?'unlock':'lock')+`<span>${on?'Hold to unlock':'Lock'}</span>`;$('sgLock').setAttribute('aria-label',on?'Press and hold to unlock':'Lock the screen')}
 $('mStageBtn').onclick=stageEnter;$('sgExit').onclick=stageExit;
@@ -946,7 +946,7 @@ function refresh(){
  $('mCountRow').hidden=!CH.some(c=>sndOf(c)==='voice');$('mPitRow').hidden=['down','beat','sub'].every(c=>sndOf(c)==='voice');
  for(const id in SIG)$(id).setAttribute('aria-pressed',!!SIG[id][0]());
  $('fOpts').hidden=!M.flash.on&&!M.torch;$('fAmt').closest('label').hidden=!M.flash.on;$('hOpts').hidden=!(M.hap.on&&canVib);
- $('hSubs').checked=M.hap.subs;$('mWake').checked=M.wake;$('midiOn').checked=!!midiAcc&&M.midi.on;
+ $('hSubs').checked=M.hap.subs;$('mWake').checked=M.awake;$('midiOn').checked=!!midiAcc&&M.midi.on;
  $('modFrom').value=M.mod.from;$('modTo').value=M.mod.to;
  /* the main screen names what is on out of sight, so nothing changes the beat unseen; a tap opens the place to change it */
  const swing=k%2===0&&M.swing!==50&&'Swing '+fmt(M.swing)+'%',mute=M.sound&&CH.some(c=>M.mix[c].m||M.mix[c].s)&&'Some sounds muted';
