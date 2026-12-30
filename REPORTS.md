@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-30 · mjayl0508 · 4114ffa, 1d89c64
+**Changed:** (1) Metronome on a phone held sideways: the tempo panel fills its side, and phones 500 to 599 wide get the two-column layout, so Play is on screen. (2) In a pure double stop, the graph of the note that is measured from the other says so ("Pure to D") instead of "Pythagorean" or "A = 441". The readings and arrows are the same as before. (3) The screen stays on while the tuner is in use, until three minutes without a note or tap; the metronome's Keep screen on now starts on, for everyone. (4) Record during a replay no longer loses the old take if the new one is too short or the microphone fails. (5) A tutorial card says Interval analysis is in Settings, when it is off. (6) Tab stays inside open settings and sheets, and closed settings are out of the Tab order. Code: `captions`, `readPair` (`vs`), `stayOn`, `kept`/`giveBack`, `closeSheet`, `TOURS` and the short landscape rules in `index.html`; `M.awake` (was `wake`) and the Tab handler in `metronome.js`.
+**Why:** The major problems from a design critique mjayl0508 asked for. They previewed the visible changes, and chose to keep the two arrows and the cents size as they were.
+**Tested:** Headless Chromium with made-up notes, phone to laptop sizes: captions, takes, screen lock (simulated), Tab order, tutorial, settings, and sideways views with bars, ring, polyrhythm, replay and typing. Not tried on a phone or a real violin.
+**Open / watch out:** Please check on a phone that the screen really stays on. When neither note is an open string, a centre can still sit a little off its usual place to match the last chord, and the caption does not say so.
+
 ## 2026-12-30 · mjayl0508 · de46e28
 **Changed:** Pendulum tick, Rimshot and Kick and snare are gone from the metronome's sounds; nine are left, plus Custom. The accent bell keeps its clock tick and tock. A saved choice moves to the nearest sound left: pendulum to the accent bell, rimshot to claves, kick and snare to the hi-hat. The second polyrhythm voice now starts on cowbell, and the ready-made polyrhythms that used the three have other sounds. The pendulum picture is still there. Code: `SOUNDS`, `POLYS`, the saved-choice table and `playBeat` in `metronome.js`; the bell's ticks moved into its own entry in `assets/sounds.js`, which is a quarter smaller; sound counts and lists on the website, README, App Store text and `assets/README.md`.
 **Why:** mjayl0508 asked for it.
