@@ -114,86 +114,45 @@ const user=new Map();         /* id -> {name, buf} */
 const SOUNDS=[['pendulum','Pendulum tick'],['wood','Woodblock'],['clave','Claves'],['rim','Rimshot'],['cow','Cowbell'],['shaker','Shaker'],['hat','Hi-hat'],['drum','Kick and snare'],['bell','Accent bell'],['sine','Sine click'],['square','Square chirp'],['voice','Voice count']];
 const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.get(id)||{}).name||'Sample'])[1];
 
-/* Every sound is worked out here from numbers, the same each time: no recordings. Always at 44100, whatever the device
-   runs at, because the noise in them is part of how they sound. Each is drawn three times: 0 the accent, 1 a beat, 2 in
-   between; for Kick and snare that is the kick, the snare and the hi-hat. mjayl0508 chose them by ear from samples, so
-   changing a number changes a sound that was chosen. 'tick' is only for measuring the delay (calibration) */
+/* The struck and shaken sounds are real recordings (assets/sounds.js; assets/README.md says which). The sine, the square and
+   'tick', which is only for measuring the delay (calibration), are worked out here. All at 44100, whatever the device runs at.
+   Each comes three times: 0 the accent, 1 a beat, 2 in between; for Kick and snare that is the kick, the snare and the hi-hat.
+   mjayl0508 chose them by ear from previews, levels included, so changing a number changes a sound that was chosen */
 const SR=44100,TAU=Math.PI*2,FADE=6.908;/* e to the minus this is 60 dB down */
-const blank=sec=>new Float32Array(Math.ceil(sec*SR));
+const REC=window.TRITONE_SOUNDS||{};
+const blank=sec=>new Float32Array(Math.round(sec*SR));
 const rng=s=>()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/2147483648-1};
 const noise=(sec,seed)=>{const r=rng(seed),d=blank(sec);for(let i=0;i<d.length;i++)d[i]=r();return d};
 const peak=d=>{let m=1e-9;for(const x of d)m=Math.max(m,Math.abs(x));return m};
 const scale=(d,k)=>{for(let i=0;i<d.length;i++)d[i]*=k;return d};
-const unit=d=>scale(d,1/peak(d));
-const add=(o,d,g=1,at=0)=>{const k=Math.round(at*SR),n=Math.min(d.length,o.length-k);for(let i=0;i<n;i++)o[i+k]+=d[i]*g;return o};
-const filt=(d,type,f,q=.7)=>{const w=TAU*f/SR,c=Math.cos(w),a=Math.sin(w)/2/q,k=1/(1+a),lp=type==='lp',bp=type==='bp';
- const b0=(bp?a:lp?(1-c)/2:(1+c)/2)*k,b1=(bp?0:lp?1-c:-1-c)*k,b2=bp?-b0:b0,a1=-2*c*k,a2=(1-a)*k,o=new Float32Array(d.length);
- let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<d.length;i++){const x=d[i],y=b0*x+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;o[i]=y}return o};
+const add=(o,d,g)=>{for(let i=0;i<o.length;i++)o[i]+=d[i]*g;return o};
+const filt=(d,type,f,q=.7)=>{const w=TAU*f/SR,c=Math.cos(w),a=Math.sin(w)/2/q,k=1/(1+a),lp=type==='lp';
+ const b0=(lp?1-c:1+c)/2*k,b1=(lp?1-c:-1-c)*k,a1=-2*c*k,a2=(1-a)*k,o=new Float32Array(d.length);
+ let x1=0,x2=0,y1=0,y2=0;for(let i=0;i<d.length;i++){const x=d[i],y=b0*x+b1*x1+b0*x2-a1*y1-a2*y2;x2=x1;x1=x;y2=y1;y1=y;o[i]=y}return o};
 /* up in a seconds, held, then 60 dB down in fade */
 const env=(d,a,hold,fade)=>{const o=new Float32Array(d.length);for(let i=0;i<d.length;i++){const t=i/SR;o[i]=d[i]*(t<a?t/a:t<a+hold?1:Math.exp(-FADE/fade*(t-a-hold)))}return o};
-/* a struck body: every [Hz, level, seconds to fade 60 dB] rings by itself. A tone that rings long enough to be taken for part
-   of a note is noted for the tuner */
-let noted=[];const tones={};
-const body=(sec,parts,seed)=>{const o=blank(sec),r=rng(seed);for(const[f,g,fade]of parts){if(f*fade>30)noted.push(f);
- const p=r()*.5,w=TAU*f/SR,q=Math.exp(-FADE/fade/SR),c=2*q*Math.cos(w),n=Math.min(o.length,Math.ceil(fade*SR*2));
- let y=g*Math.sin(p),z=g/q*Math.sin(p-w);for(let i=0;i<n;i++){o[i]+=y*Math.min(1,i/SR/.0004);const x=c*y-q*q*z;z=y;y=x}}return o};
-/* the touch of the stick: noise between two frequencies, gone in a moment */
-const touchOf=(sec,seed,lo,hi,fade,hold=.0008)=>env(filt(filt(noise(sec,seed),'hp',lo),'lp',hi),.0002,hold,fade);
-const sine=(sec,f)=>{const o=blank(sec);for(let i=0;i<o.length;i++)o[i]=Math.sin(TAU*f*i/SR);return o};
-/* a tone falling from one pitch to another, tc seconds for most of the way */
-const fall=(sec,from,to,tc)=>{const o=blank(sec);let p=0;for(let i=0;i<o.length;i++){p+=TAU*(to+(from-to)*Math.exp(-i/SR/tc))/SR;o[i]=Math.sin(p)}return o};
-/* six square waves that clash: the metal in a hi-hat */
-const metal=(sec,f)=>{const o=blank(sec);[2,3,4.16,5.43,6.79,8.21].forEach((m,j)=>{for(let i=0;i<o.length;i++)o[i]+=Math.sin(TAU*(f*m)*i/SR+j)>0?.17:-.17});return o};
-/* a click has to carry over a violin from a phone speaker. The first spike is held down by dB, so everything after it can
-   be louder; that gain moves over milliseconds, so the wave keeps its shape. Then press rounds the peaks off, which is
-   louder still but bends the wave: fine for noise, wood and metal, while a clean tone would get overtones */
-const press=(d,k)=>{unit(d);for(let i=0;i<d.length;i++)d[i]=Math.tanh(d[i]*k);return unit(d)};
-function full(d,dB,k){
- const n=d.length,w=Math.round(.002*SR),max=peak(d)*10**(-dB/20),low=new Float32Array(n).fill(1),o=new Float32Array(n);
- for(let i=0;i<n;i++){const g=max/Math.abs(d[i]);if(g<1)for(let j=Math.max(0,i-2*w);j<=Math.min(n-1,i+2*w);j++)if(low[j]>g)low[j]=g}
- let s=0,c=0;for(let i=-w;i<n;i++){if(i+w<n){s+=low[i+w];c++}if(i>w){s-=low[i-w-1];c--}if(i>=0)o[i]=d[i]*s/c}
- return k?press(o,k):o}
-/* the ringing part of the bell; the tuner takes these out of what it hears (deBell in index.html) */
-const BELL=[[784,.12,1.1],[1568,1,1.7],[1572.704,.5,1.5],[3136,.35,.9],[4327.68,.55,.8],[6381.76,.2,.4],[8467.2,.28,.3],[12857.6,.12,.12]];
+/* a plain wave at one level from start to end, its edges just round enough not to snap; partials: which ones, each 1/n as strong */
+const wave=(sec,f,top,partials)=>{const o=blank(sec),n=o.length;for(let i=0;i<n;i++){for(const h of partials)if(h*f<20000)o[i]+=Math.sin(TAU*h*f*i/SR)/h;
+ const u=i/SR/.0015,e=(n-i)/SR/.004;if(u<1)o[i]*=.5-.5*Math.cos(Math.PI*u);if(e<1)o[i]*=.5-.5*Math.cos(Math.PI*e)}return scale(o,top/peak(o))};
+const ODD=Array.from({length:12},(_,i)=>2*i+1);
+/* a recorded hit: one byte a sample, in steps that get finer where it is quiet, then how high its peak is */
+const STEP=Float32Array.from({length:256},(_,i)=>{const c=(i<<24>>24)/127;return Math.sign(c)*(256**Math.abs(c)-1)/255});
+const rec=(id,v)=>{const[s,top]=REC[id].hits[v],b=atob(s),d=new Float32Array(b.length);for(let i=0;i<d.length;i++)d[i]=STEP[b.charCodeAt(i)]*top;return d};
 const DRAW={
- tick(v){const o=blank(.13),n=filt(filt(noise(.13,116),'hp',1500),'lp',10000).map(x=>Math.max(-1,Math.min(1,x*8))),s=sine(.13,[2600,2000,1600][v]);
-  add(o,env(s,.001,.017,.004),.15);add(o,env(s,.03,.02,.06),.9);return add(o,env(n,.0003,.018,.025),.85)},
- /* the tock of a wind-up metronome: a small wooden case, and the second touch of its catch */
- pendulum(v){const k=[1.07,1,.84][v],o=blank(.22);
-  add(o,body(.22,[[372*k,.5,.075],[655*k,.95,.065],[1010*k,.75,.05],[1490*k,.6,.034],[2240*k,.5,.02],[3350*k,.34,.012]],7+v),.8);
-  add(o,touchOf(.05,31+v,1800,7000,.007),1.1);add(o,touchOf(.05,41+v,900,3800,.009),.35,.0065);return full(filt(o,'hp',180),9,6)},
- wood(v){const f=[1290,960,800][v],o=blank(.25);
-  add(o,body(.25,[[f,1,.105],[f*1.47,.34,.055],[f*2.58,.42,.032],[f*4.1,.2,.016]],3+v));
-  add(o,touchOf(.04,11+v,1200,8000,.008),.8);add(o,env(filt(noise(.1,17+v),'bp',f*1.2,2),.0005,.004,.035),1.1);return full(o,9,2.5)},
- clave(v){const f=[2710,2430,2240][v],o=blank(.25);
-  add(o,body(.25,[[f,1,.13],[f*1.012,.25,.09],[f*2.76,.22,.03],[f*.42,.18,.03]],5+v));add(o,touchOf(.03,21+v,2500,11000,.005),.7);return full(o,9,1)},
- rim(v){const k=[1.06,1,.92][v],o=blank(.2);
-  add(o,body(.2,[[455*k,.6,.05],[815*k,.7,.045],[1665*k,1,.05],[2480*k,.6,.035],[3720*k,.35,.02]],9+v));add(o,touchOf(.1,51+v,1500,9500,.022,.003),1.5);
-  if(!v)add(o,env(filt(noise(.2,57),'bp',2600,.5),.0005,.004,.09),.6);return full(o,12,12)},
- cow(v){const g=[1,.85,.6][v],l=[1,.75,.35][v],o=blank(.45),n=noise(.45,107);
-  add(o,body(.45,[[563,.9,.26*l],[847,1,.24*l],[1391,.4,.13*l],[2064,.5,.12*l],[2788,.42,.09*l],[3640,.35,.07*l],[4790,.25,.05*l],[6210,.18,.035*l]],8));
-  for(const[f,a]of[[563,.8],[847,1],[2064,.8],[3640,.6]])add(o,env(filt(n,'bp',f,7),.0004,.006,.09*l),a*3.2);
-  add(o,touchOf(.03,109+v,1800,9000,.008),1.1*g);return full(o,6,2.2)},
- /* seeds: many tiny hits that bunch up, then scatter */
- shaker(v){const sec=.2,o=blank(sec),r=rng(113+v),n=filt(filt(noise(sec,115+v),'hp',[4200,4800,5400][v]),'lp',13000),up=[.026,.03,.034][v],down=[.095,.07,.05][v];let e=0;
-  for(let i=0;i<o.length;i++){const t=i/SR,s=t<up?(t/up)**1.8:Math.exp(-6.9*(t-up)/down);if((r()+1)/2<.055*s+.002)e=Math.max(e,.4+.6*Math.abs(r()));e*=.9955;o[i]=n[i]*(.35*s+e*s)}return full(o,9,12)},
- /* open for an accent, closed for the rest. Nothing under 5 kHz, where the tuner looks for notes */
- hat(v){const sec=v?.16:.62,n=add(env(noise(sec,81+v),.0004,0,9),metal(sec,v?270:262),1.5),o=filt(filt(n,'hp',6800,.8),'hp',5200);
-  add(o,filt(filt(n,'bp',9200,1.2),'hp',5000),.5);const e=env(o,.0004,v?.004:.05,[.62,.075,.055][v]);return press(filt(v?full(e,9,6):full(e,0,2),'hp',5200),v?6:2)},
- /* a phone speaker plays nothing as low as a drum: the beater carries the kick there. A closed hi-hat goes along with both */
- drum(v){if(v===2)return DRAW.hat(2);const o=blank(v?.32:.42);
-  if(v){add(o,body(.32,[[186,1,.13],[331,.7,.09],[520,.3,.05]],6));add(o,env(filt(filt(noise(.32,103),'hp',1300),'lp',9500),.0006,.006,.2),.95);add(o,touchOf(.03,105,2000,9000,.008))}
-  else{add(o,env(fall(.42,210,52,.028),.004,.03,.34));add(o,env(fall(.42,800,140,.012),.0004,.008,.06),.9);add(o,unit(touchOf(.09,101,900,4500,.03,.006)),1.6)}
-  add(unit(o),unit(DRAW.hat(1)),.45);return v?env(full(o,9,10),0,.04,.12):full(o,9,7)},
- sine(v){return env(sine(.09,[1500,1000,1000][v]),.0015,.012,v===2?.03:.05)},
- square(v){const f=[1320,880,880][v],o=blank(.09);let p=0;for(let i=0;i<o.length;i++){const g=f*(1+.9*Math.exp(-i/SR/.004));p+=TAU*g/SR;for(let n=1;n<10&&n*g<16000;n+=2)o[i]+=Math.sin(n*p)/n}return env(o,.001,.014,v===2?.02:.035)},
- /* a bell for the accent, a soft tick for the rest */
- bell(v){if(v)return full(add(body(.12,[[1180,.7,.04],[1890,.6,.028],[3100,.3,.014]],4),touchOf(.04,71,1500,7000,.008),.8),6,4);
-  return add(body(1.9,BELL,13),touchOf(.03,61,3000,12000,.006),.5)}
+ tick(v){const o=blank(.13),n=filt(filt(noise(.13,116),'hp',1500),'lp',10000).map(x=>Math.max(-1,Math.min(1,x*8))),s=blank(.13).map((_,i)=>Math.sin(TAU*[2600,2000,1600][v]*i/SR));
+  add(o,env(s,.001,.017,.004),.15);add(o,env(s,.03,.02,.06),.9);return scale(add(o,env(n,.0003,.018,.025),.85),PEAK/peak(o))},
+ sine:v=>wave([.05,.05,.035][v],[1500,1000,1000][v],[.596,.591,.685][v],[1]),
+ square:v=>wave([.05,.05,.035][v],[1320,880,880][v],[.619,.647,.759][v],ODD),
+ /* the bell for the accent, the pendulum's tick and tock for the rest */
+ bell:REC.bell&&(v=>rec(v?'pendulum':'bell',v))
 };
+/* if the file did not load, a plain click is better than silence */
+for(const[id]of SOUNDS)if(id!=='voice')DRAW[id]=DRAW[id]||(REC[id]?v=>rec(id,v):DRAW.tick);
+/* for the tuner: the tones in a sound that ring long enough to be taken for part of a note, in Hz, and what rings on in the bell */
+const RING=(REC.bell||{}).ring||[];
+const tonesOf=id=>id==='square'?[1320,880].flatMap(f=>[f,3*f,5*f,7*f]):(REC[id]||{}).tones||[];
 /* the three buffers of a sound, made when first needed */
-const bufOf=id=>bufs[id]||(noted=tones[id]=[],bufs[id]=[0,1,2].map(v=>{const d=DRAW[id](v),n=d.length;scale(d,PEAK/peak(d));for(let i=0;i<200;i++)d[n-1-i]*=i/200;
- const b=ctx.createBuffer(1,n,SR);b.getChannelData(0).set(d);return b}));
+const bufOf=id=>bufs[id]||(bufs[id]=[0,1,2].map(v=>{const d=DRAW[id](v),b=ctx.createBuffer(1,d.length,SR);b.getChannelData(0).set(d);return b}));
 /* the spoken words and imported sounds: their peak is already at the top, so raise the quieter part after it by pow. The
    gain follows the loudness slowly (over 25 ms), never the wave itself, which would put overtones on it */
 function lift(b,pow=.7){
@@ -377,12 +336,12 @@ function schedulePulse(){
  if(++T.pulse>=num)T.pulse=0;
 }
 /* beat p of the bar in the main sound. An accent anywhere takes the first drawing, so it is heard as an accent and not just
-   a little louder. Kick and snare take turns, as on a kit, and so do a pendulum's tick and tock. The turns are counted
+   a little louder. Kick and snare take turns, as on a kit, and so do tick and tock, with or without the bell. The turns are counted
    through the bar, or through each group when the meter has groups; a snare that is accented gets the kick as well */
 function playBeat(p,t,lvl){
  const gs=groupStarts(),g=gs.filter(s=>s<=p).length-1,inGroup=p-gs[g],whole=gs.length===M.num,i=whole?p:inGroup,n=whole?M.num:M.groups[g];
  const ch=p?'beat':'down',s=sndOf(ch),word=String(M.count==='group'?inGroup+1:p+1),high=!p||lvl===3;
- if(s!=='drum')return play(ch,high?0:s==='pendulum'&&i%2&&M.sub*M.subIn===1?2:1,t,LV[lvl],word);
+ if(s!=='drum')return play(ch,high?0:(s==='pendulum'||s==='bell')&&i%2&&M.sub*M.subIn===1?2:1,t,LV[lvl],word);
  const kick=i%2===0&&(!i||i<n-1);
  if(kick||high)play(ch,0,t,LV[lvl]*(high?1:.8));if(!kick)play(ch,1,t,LV[lvl])}
 /* hit m of polyrhythm voice i. A bell rings for the first hit whatever its pitch, or it would never be heard */
@@ -401,7 +360,7 @@ function play(ch,v,t,gain,word){
  /* the bell rings on, and an open hi-hat until the next one shuts it */
  const rings=!v&&(id==='bell'||id==='hat'),cut=id&&!own&&!rings?cutAt():0;if(cut){g.gain.setValueAtTime(gain,at+cut-.01);g.gain.linearRampToValueAtTime(0,at+cut)}
  if(id==='hat'){if(openHat&&at>openHat.at+.03&&at<openHat.at+.7)openHat.g.gain.setTargetAtTime(0,at,.006);if(rings)openHat={g,at}}
- else if(rings)bells.set(rate,at+1.9/rate+.4);
+ else if(rings)bells.set(rate,at+b.duration/rate+.4);
  s.connect(g);g.connect(ch?chans[ch].g:master);
  s.start(at);srcs.set(s,{g,at});heardTo=Math.max(heardTo,at+b.duration/rate);if(window.TritoneMetro&&TritoneMetro.log)TritoneMetro.log.push({ch,v,t,gain,word,id});s.onended=()=>{srcs.delete(s);g.disconnect()}}
 
@@ -588,7 +547,8 @@ ${layer('settings','Metronome settings','drop',`
    <div class="mline"><span class="mk">Microphone delay</span><b class="mval" id="mMicLatV"></b></div></div>`,'latV')}
   ${row('keys','Keys, pedals, MIDI',`<div class="mdb"><div class="mkeys" id="mKeys"></div>
    <label class="mchk"><input type="checkbox" id="midiOn"><span>Listen to MIDI controllers <span class="mk" id="midiN"></span></span></label></div>`,'kSum')}
-  <button class="li" id="mTour"><span>Tutorial</span>${CHEV}</button></div>`)}
+  <button class="li" id="mTour"><span>Tutorial</span>${CHEV}</button>
+  ${row('cred','Sound credits',`<div class="mdb"><p class="mnote">Woodblock, claves and bell: FluidR3, © <span style="white-space:nowrap">2000–2002</span>, 2008 Frank Wen, MIT License.</p><p class="mnote">The other recordings are free for anyone to use: Versilian Studios, Karoryfer Samples, and Adam_N by way of Karol J. Piczak’s ESC-50.</p></div>`)}</div>`)}
 
 <div class="mflash" id="mFlash" aria-hidden="true"></div>
 <section class="mstage" id="mStage" role="dialog" aria-modal="true" aria-label="Stage mode" hidden>
@@ -1059,7 +1019,7 @@ window.TritoneMetro={say:status,stop:()=>{if(T)stop()},settings(){rows.fold();op
  /* sounding, or a moment ago: the room still echoes */
  get near(){return!!T||!!ctx&&ctx.currentTime<heardTo+1},
  /* the tones in the sounds that are on, in Hz */
- get tones(){const o=[];for(const c of CH)if(used(()=>true,c))for(const f of tones[sndOf(c)]||[])o.push(f*2**((M.pitch+(M.mix[c].pitch||0))/12));return o},
+ get tones(){const o=[];for(const c of CH)if(used(()=>true,c))for(const f of tonesOf(sndOf(c)))o.push(f*2**((M.pitch+(M.mix[c].pitch||0))/12));return o},
  /* what rings on in a bell that is sounding: [Hz, seconds to fade 60 dB] */
- get bell(){const o=[];for(const[r,end]of bells)if(ctx&&ctx.currentTime<end)for(const[f,,fade]of BELL)o.push([f*r,fade/r]);else if(!ctx||ctx.currentTime>=end)bells.delete(r);return o},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
+ get bell(){const o=[];for(const[r,end]of bells)if(ctx&&ctx.currentTime<end)for(const[f,fade]of RING)o.push([f*r,fade/r]);else if(!ctx||ctx.currentTime>=end)bells.delete(r);return o},log:null,_M:M,_start:start,_stop:stop,_T:()=>T,_act:act,_tapTempo:tapTempo};
 })();

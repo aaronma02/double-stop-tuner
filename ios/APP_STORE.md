@@ -97,6 +97,7 @@ violin,viola,cello,intonation,strings,chromatic,pitch,pythagorean,pure,equal,tun
 - Price: free
 - Privacy questions: data collected, because of the feedback box. Customer Support only (what someone types in Settings > Feedback), used for App Functionality, not linked to the user, not used for tracking
 - Encryption: already answered in the app (none beyond Apple's own)
+- Content rights: yes, it contains third-party content, and we have the rights. The recorded metronome sounds are public domain, CC BY or MIT, credited under Sound credits in the metronome's settings; the fonts are under the Open Font License. Sources are in `assets/README.md`
 
 ## Notes for App Review
 

@@ -870,6 +870,17 @@ const Eng=(()=>{
       the lower note owns are smeared too, it's vibrato, and the octave check below decides */
    if(bps-best.s>=need*best.s&&!harm)notes=bp.slice().sort((a,b)=>a.f-b.f);
   }
+  /* o.metro: the metronome's own tones, in Hz. In an echoing room they ring on like a note's partials, so a partial on one
+     of them says nothing either way */
+  const mine=f=>!!o.metro&&o.metro.some(x=>Math.abs(f-x)<3+x*.012);
+  /* what is left of a click can pass for the odd partials of a note an octave below the played one (square chirp and A6), or
+     for the ones in between of a note a twelfth below. It is far weaker than the played note, where in recordings of real
+     violins and violas the odd partials above 400 Hz were never less than half as strong as the even ones */
+  const lift=(n,two)=>{for(const R of[2,3]){const t=n.f*R;if(n.f<400||t>o.fmax||two&&Math.abs(cents(t,two.f))<60)continue;
+    const low=n.m.filter(x=>x.h<3*R&&x.h%R),up=n.m.filter(x=>x.h<=3*R&&x.h%R===0),sum=a=>a.reduce((v,x)=>v+pk[x.j].a,0);
+    if(low.every(x=>mine(pk[x.j].f))&&up.some(x=>!mine(pk[x.j].f))&&sum(low)<sum(up)*.3)return{...match(t),s:n.s}}
+   return n};
+  if(o.metro&&o.metro.length)notes=notes.map((n,i)=>lift(n,notes[1-i]));
   /* refine each f0 from its own partials, skipping any that sit close enough to the
      other note's partials to be smeared together (shared, or within the window's main lobe) */
   const clear=(f,o)=>{if(!o)return true;const k=Math.max(1,Math.round(f/o.f));return Math.min(Math.abs(f-k*o.f),Math.abs(f-(k+1)*o.f),Math.abs(f-(k-1||1)*o.f))>6*df};
@@ -892,9 +903,7 @@ const Eng=(()=>{
      note had 3 or more (a double stop's notes, 2+ of their own); noise had 0, and sub-harmonic ghosts,
      which borrow the real note's partials, had 0 or 1 of their own. */
   const localMed=f=>{const k=Math.round(f/df),w=Math.max(12,Math.round(k*0.12)),a=[];for(let q=Math.max(1,k-w);q<=Math.min(kTop,k+w);q++)if(Math.abs(q-k)>3)a.push(mag[q]);a.sort((x,y)=>x-y);return a[a.length>>1]||1e-12};
-  /* o.metro: the metronome's own tones, in Hz. In an echoing room they ring on like a note's partials, so a partial on one
-     of them says nothing either way. It is left out, and a high note, which has few partials, then needs fewer */
-  const mine=f=>!!o.metro&&o.metro.some(x=>Math.abs(f-x)<3+x*.012);
+  /* a partial on one of the metronome's tones is left out, and a high note, which has few partials, then needs fewer */
   const need=f=>{let left=0,own=0;for(let h=1;h<=16&&h*f<fTop;h++)mine(h*f)?own++:left++;return own?Math.max(1,Math.min(3,left)):3};
   const sharp=(n,other)=>{const sh=new Set(other?other.m.map(x=>x.j):[]);let c=0,cu=0;for(const x of n.m){if(!mine(pk[x.j].f)&&pk[x.j].a>10*localMed(pk[x.j].f)){c++;if(!sh.has(x.j))cu++}}return[c,cu]};
   out.notes=notes.map((n,i)=>{const[lt,ltu]=sharp(n,notes.length===2?notes[1-i]:null);return{f:n.f,fr:n.fr,score:n.s,h:n.m.map(x=>x.h),lt,ltu,need:need(n.f)}});
@@ -1586,15 +1595,18 @@ themeUI();
 
 /* ---------- main loop ---------- */
 /* the metronome's own click reaches the microphone, often far louder than the string. Its level jumps for a moment and
-   drops back, where a played note stays, so pull any short burst (up to 130 ms) down to the level around it.
-   busy: clicks come so fast that they fill much of the window, so the level is taken from its quieter moments
-   and the clicks go down further. */
+   drops back, where a played note stays, so any short burst (up to 200 ms) is turned down, well below the level around it.
+   The 50 ms after it too: there the room's echo of the click is about as loud as the note.
+   busy: clicks come so fast that they fill much of the window, so the level is taken from its quieter moments,
+   the clicks go down further and what follows them only to that level. */
 function deClick(b,sr,busy){
  const n=Math.round(sr*.004),m=Math.floor(b.length/n),e=new Float32Array(m);
  for(let i=0;i<m;i++){let s=0;for(let j=i*n;j<(i+1)*n;j++)s+=b[j]*b[j];e[i]=Math.sqrt(s/n)}
- const mid=[...e].sort((x,y)=>x-y)[busy?m>>2:m>>1],top=mid*1.6+1e-5,most=Math.round(.13/.004),g=new Float32Array(m).fill(1);
+ const mid=[...e].sort((x,y)=>x-y)[Math.floor(m*(busy?.25:.45))],top=mid*1.6+1e-5,most=Math.round(.2/.004),g=new Float32Array(m).fill(1);
  for(let i=0;i<m;i++){if(e[i]<=top)continue;let j=i,q=0;for(let k=i;k<m&&q<4;k++)if(e[k]>top){j=k;q=0}else q++;/* a burst ends after 4 quiet blocks */
-  if(j-i<most)for(let k=i;k<=j;k++)if(e[k]>top)g[k]=busy?(mid/e[k])**2:mid/e[k];i=j}
+  if(j-i<most){for(let k=i;k<=j;k++)if(e[k]>top)g[k]=.15*(busy?(mid/e[k])**2:mid/e[k]);
+   for(let k=j+1;k<Math.min(m,j+13);k++)g[k]=Math.min(1,mid/(e[k]+1e-9))*(busy?1:.15)}
+  i=j}
  for(let i=0;i<m;i++){const a=g[i],z=g[Math.min(m-1,i+1)];for(let j=0;j<n;j++)b[i*n+j]*=a+(z-a)*j/n}
  return b}
 /* the accent bell rings through the whole bar, so it cannot be turned down like a click. But the app knows its tones to the
@@ -1734,8 +1746,9 @@ document.fonts?.ready.then(trPlace);
 requestAnimationFrame(loop);
 }
 </script>
-<!-- the number changes with the file, so a browser never runs an old saved copy with a new page: run tools/stamp.sh after editing metronome.js -->
+<!-- the numbers change with the files, so a browser never runs an old saved copy with a new page: run tools/stamp.sh after editing metronome.js or assets/sounds.js -->
 <script src="assets/voice.js"></script>
-<script src="metronome.js?v=e0e8b3a8"></script>
+<script src="assets/sounds.js?v=4d34103b"></script>
+<script src="metronome.js?v=8c1697dd"></script>
 </body>
 </html>
