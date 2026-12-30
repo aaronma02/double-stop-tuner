@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-30 · mjayl0508 · fd2a271
+**Changed:** The feedback box's hint is now in normal case, like what a player types there. Everything else in the app is in capitals, including "or press Space" on the calibration pad, which was not. The note under the box (Google Forms, leave out your name) is gone. Code: two `text-transform` rules and the feedback form in `index.html`; one sentence in `privacy.html` that described the note; DESIGN.md.
+**Why:** mjayl0508 asked for it.
+**Tested:** Headless Chromium at 390 wide: a scan of all text in the tuner and metronome found nothing else in lower case; looked at the box empty and filled. Nothing was sent. Not tried on a phone.
+**Open / watch out:** The app no longer says where feedback goes; the privacy page still does.
+
 ## 2026-12-30 · mjayl0508 · 08cd54b
 **Changed:** The metronome's sounds are now recordings of the real thing: a clock, woodblock, claves, rimshot, cowbell, shaker, hi-hat, kick and snare, and a metronome bell. The sine and the square are plain exact waves. The bell now has the clock's tick and tock under it. Most sounds are a little softer than before, the woodblock most (about 4 to 6 dB on a phone speaker). New last line in the metronome's settings: Sound credits. Code: new `assets/sounds.js`; `DRAW`, `rec`, `wave`, `tonesOf` in `metronome.js` (the old drawing helpers are gone); `deClick` and the new `lift` in `Eng.analyze` in `index.html`; `tools/stamp.sh` now stamps both files; README, `assets/README.md`, `support.html`, `ios/APP_STORE.md`.
 **Why:** mjayl0508 wanted the sounds more accurate and picked these by ear from a page of previews.
