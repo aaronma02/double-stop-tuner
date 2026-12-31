@@ -59,7 +59,7 @@ METRONOME
 • Any meter up to 32 beats, including odd meters with groups such as 2+2+3
 • 2 to 8 subdivisions per beat, triplets and swing
 • Polyrhythms with up to three extra voices, each with its own sound
-• Nine sounds, including woodblock, hi-hat, cowbell and spoken counting, or import your own
+• Eight sounds, including woodblock, hi-hat, cowbell and spoken counting, or import your own
 • Bars, a ring or a pendulum
 • Screen flash, camera light and vibration, where your device has them
 • Stage mode, with a touch lock and a tempo you can read from far away

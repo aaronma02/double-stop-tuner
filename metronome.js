@@ -22,7 +22,7 @@ const DEF={
  bpm:100,num:4,den:4,groups:null,acc:null,
  sub:1,subIn:1,swing:50,feel:[],
  snd:'wood',own:'',pitch:0,count:'bar',master:1,
- mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('clave',.85),p2:mixDef('cow',.85),p3:mixDef('shaker',.85)},
+ mix:{down:mixDef('pack',1),beat:mixDef('pack',1),sub:mixDef('pack',.75),p1:mixDef('clave',.85),p2:mixDef('cow',.85),p3:mixDef('hat',.85)},
  poly:[{on:false,n:3,pitch:1},{on:false,n:5,pitch:1},{on:false,n:7,pitch:1}],
  lat:0,micLat:null,
  awake:true,/* was wake, off unless chosen */
@@ -43,12 +43,12 @@ const POLYS=[
  ['High five',4,[5,'cow',1]],
  ['Lucky seven',4,[7,'clave',0]],
  ['Major chord',4,[5,'clave',1],[6,'cow',0]],
- ['Barbershop',4,[5,'clave',1],[6,'shaker',0],[7,'cow',1]],
- ['Fibonacci',2,[3,'cow',0],[5,'clave',1],[8,'shaker',2]],
+ ['Barbershop',4,[5,'clave',1],[6,'hat',0],[7,'cow',1]],
+ ['Fibonacci',2,[3,'cow',0],[5,'clave',1],[8,'hat',2]],
  ['Clockwork',4,[12,'bell',2],[3,'cow',2]],
- ['Prime time',3,[5,'cow',2],[7,'clave',1],[11,'shaker',2]],
+ ['Prime time',3,[5,'cow',2],[7,'clave',1],[11,'hat',2]],
  ['Slow drift',8,[9,'clave',2]],
- ['Total chaos',7,[11,'shaker',2],[13,'cow',2],[16,'clave',1]]];
+ ['Total chaos',7,[11,'hat',2],[13,'cow',2],[16,'clave',1]]];
 const ratio=a=>[...a].sort((x,y)=>x-y).join(':');
 const M=structuredClone(DEF);
 (function load(){try{const o=JSON.parse(localStorage.getItem('tritone-metro')||'{}');
@@ -61,7 +61,7 @@ const M=structuredClone(DEF);
  for(const a in M.keys)if(!(a in DEF.keys))delete M.keys[a];
  for(const a in M.midi.map)if(!(a in DEF.keys))delete M.midi.map[a]}catch(e){}
  /* sounds there used to be: the nearest one there is now. A polyrhythm voice left on its old usual sound takes the new one */
- const now=x=>({beep:'sine',marimba:'wood',click:'clave',brush:'shaker',knock:'wood',clap:'clave',rim:'clave',pendulum:'bell',drum:'hat'})[x]||x;M.snd=now(M.snd);
+ const now=x=>({beep:'sine',marimba:'wood',click:'clave',brush:'hat',shaker:'hat',knock:'wood',clap:'clave',rim:'clave',pendulum:'bell',drum:'hat'})[x]||x;M.snd=now(M.snd);
  for(const c of CH){const s=M.mix[c].snd;M.mix[c].snd=c==='p1'&&s==='knock'||c==='p2'&&(s==='clap'||s==='rim')?DEF.mix[c].snd:now(s)}
  /* a volume still at the old, quieter default moves to the new one; one the player chose stays */
  if(M.master===.9)M.master=1;
@@ -112,7 +112,7 @@ let ctx=null,played=null,master=null,chans={},ready=null;
 const bufs={};                /* bufs[sound] = [hi, mid, lo] */
 const voice={};               /* voice[word] = AudioBuffer */
 const user=new Map();         /* id -> {name, buf} */
-const SOUNDS=[['wood','Woodblock'],['clave','Claves'],['cow','Cowbell'],['shaker','Shaker'],['hat','Hi-hat'],['bell','Accent bell'],['sine','Sine click'],['square','Square chirp'],['voice','Voice count']];
+const SOUNDS=[['wood','Woodblock'],['clave','Claves'],['cow','Cowbell'],['hat','Hi-hat'],['bell','Accent bell'],['sine','Sine click'],['square','Square chirp'],['voice','Voice count']];
 const sndName=id=>id==='pack'?'Main sound':(SOUNDS.find(s=>s[0]===id)||[0,(user.get(id)||{}).name||'Sample'])[1];
 
 /* The struck and shaken sounds are real recordings (assets/sounds.js; assets/README.md says which). The sine, the square and

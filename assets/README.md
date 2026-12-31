@@ -6,5 +6,5 @@
 - `sounds.js`: the metronome's recorded sounds, 44.1 kHz mono, one byte a sample, base64-encoded in a script so they load even from a local file. Each hit was cut out of its recording, shortened, and adjusted in pitch, tone and level. They come from:
   - the tick and tock under the accent bell: "Ticking_clock.wav" by Adam_N on Freesound, CC0 (public domain), taken from the ESC-10 part of ESC-50 by Karol J. Piczak, CC BY 3.0.
   - woodblock, claves and the accent bell: FluidR3 GM, copyright 2000-2002, 2008 Frank Wen, MIT License. The licence asks for its notice in every copy, so it is at the top of the file, and Sound credits in the metronome's settings names it.
-  - cowbell and shaker: Versilian Community Sample Library (VCSL) by Versilian Studios, CC0.
+  - cowbell: Versilian Community Sample Library (VCSL) by Versilian Studios, CC0.
   - hi-hat: Virtuosity Drums by Versilian Studios and Karoryfer Samples, CC0.
