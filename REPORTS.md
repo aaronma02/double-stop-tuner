@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-31 · mjayl0508 · 9513863
+**Changed:** The sentences in both tutorials (tuner and metronome) are in normal letters instead of all capitals, and bigger (18px, smaller on small screens). The cards are up to 366px wide, so on an upright phone they line up with the graphs. Titles and buttons stay in capitals. Only `.trc` in `index.html`, plus the case rule in `DESIGN.md`.
+**Why:** mjayl0508 found the tutorial hard to read, compared versions and picked this one.
+**Tested:** Headless Chromium, every card at eight sizes from 320 to 1280 wide: nothing cut off. Tuner, settings and recording checks pass. Not tried on a phone.
+**Open / watch out:** The tutorial's sentences are now a second exception to all capitals, next to the feedback box, so please don't set them back. The iPhone app needs a new build.
+
 ## 2026-12-31 · mjayl0508 · 744b08d
 **Changed:** (1) All six website pictures (`site/*.jpg`) retaken from the current app; the "Night theme" caption says "in dark mode", and `support.html` says "tap Tutorial". (2) Needle layout with two notes: on an upright phone at least 640 tall the gauges stack, about twice as wide (`drawN`, `.lay-needle`). (3) Sideways tuner with Interval analysis on: the note keys fill the gap. (4) Ring view: waiting beats turn gray while it plays. (5) Stage mode in gray themes: beats, tempo and Play are one white (`--cream`). (6) Key settings: the arrow keys are drawn, all the same size (`keyShow`). (7) The feedback box has the square focus outline. (8) Sliders sideways: the note name is clear of "−50". Also the ends of the single needle are no longer cut off, and the interval numbers fit on small phones held sideways.
 **Why:** mjayl0508 asked for a check of the UI, then for all of its findings to be fixed, and previewed them.
