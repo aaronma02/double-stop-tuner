@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-31 · mjayl0508 · ccfd84c
+**Changed:** The Shaker sound is gone. Anyone who had it, or an old sound that had become it, gets Hi-hat; so do the third polyrhythm voice and four ready-made polyrhythms (Barbershop, Fibonacci, Prime time, Total chaos). Custom now sits in the ninth box instead of on its own row. The website pages and `ios/APP_STORE.md` say eight sounds, and `support.html` no longer suggests Shaker. Code: `SOUNDS`, `POLYS` and the old-sound list in `metronome.js`, `assets/sounds.js`, one `#mSnds` rule in `index.html`.
+**Why:** mjayl0508 asked for it.
+**Tested:** Headless Chromium: beat patterns, every ready-made polyrhythm, saved settings with Shaker, the sound sheet at four sizes, settings. The other recordings are unchanged. Not listened to on a phone.
+**Open / watch out:** The App Store text in `ios/APP_STORE.md` changed, so the listing itself needs "Eight sounds" once a build with this change is out. The iPhone app needs a new build.
+
 ## 2026-12-31 · mjayl0508 · 9513863
 **Changed:** The sentences in both tutorials (tuner and metronome) are in normal letters instead of all capitals, and bigger (18px, smaller on small screens). The cards are up to 366px wide, so on an upright phone they line up with the graphs. Titles and buttons stay in capitals. Only `.trc` in `index.html`, plus the case rule in `DESIGN.md`.
 **Why:** mjayl0508 found the tutorial hard to read, compared versions and picked this one.
