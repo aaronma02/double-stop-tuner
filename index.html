@@ -1137,7 +1137,7 @@ function pickName(x,C,t){const A=altC(pc(x.m));if(!A)return;let q=C.alone[pc(x.m
    a note that should have stayed), or over 10 if the pair is not spelled as the interval it sounds: B+D sharp
    comes out as B+E flat in LINE, so after G+E flat the D sharp is a new note, lower than the E flat was.
    Nor is it used once it is two commas from its usual target, so a long chain cannot drift away. A note that rings on alone, or into a second, seventh or tritone, keeps its
-   centre; otherwise those are not tuned pure and use the usual targets.
+   centre while it is played there (stays); otherwise those are not tuned pure and use the usual targets.
    OPEN depends on the chosen instrument: a cello's open A3 is a stopped note on violin and viola.
    p: two notes or nulls in either order. C: the memory, from newCtx(). t: ms. Returns {m,c} in p's order. */
 const OPEN={violin:[55,62,69,76],viola:[48,55,62,69],cello:[36,43,50,57]},CONS=[0,3,4,5,7,8,9],HOLD=1000,RING=250,SETTLE=100;
@@ -1145,18 +1145,23 @@ const OPEN={violin:[55,62,69,76],viola:[48,55,62,69],cello:[36,43,50,57]},CONS=[
 const pureShift=(l,h)=>{const n=h-l,[a,b]=JUST[n%12];return 1200*(Math.log2(a/b)+Math.floor(n/12))-(100*n+offC(pc(h))-offC(pc(l)))};
 /* the centres a note can have, as shifts from its usual target; under 30 keeps them within about a comma */
 const rings=m=>[0,altC(pc(m)),...OPEN[S.inst].filter(o=>CONS.includes(Math.abs(m-o)%12)).map(o=>m>=o?pureShift(o,m):-pureShift(m,o)).filter(d=>Math.abs(d)<30)];
+/* a note with an open string's name sits only where it is pure with one of the open strings: an E matches the open A or the open G,
+   never 21.5 cents above the A because a C sharp was still ringing */
+const sits=(m,d)=>!OPEN[S.inst].some(o=>(o-m)%12===0)||rings(m).some(x=>Math.abs(x-d)<1);
 /* the lower note's best shift for the pair as played; the one in use stays until another is clearly closer */
-function freeD(L,H,D,now){const cost=d=>Math.abs(L.c-d)+Math.abs(H.c-d-D);let best=now==null?0:now,lim=now==null?0:8;
+function freeD(L,H,D,now){const cost=d=>Math.abs(L.c-d)+Math.abs(H.c-d-D)+(sits(L.m,d)&&sits(H.m,d+D)?0:99);let best=now==null?0:now,lim=now==null?0:8;
  for(const d of[...rings(L.m),...rings(H.m).map(x=>x-D)])
   if(Math.abs(d)<30&&Math.abs(d+D)<30&&cost(d)<cost(best)-lim-.01){best=d;lim=0}
  return best}
+/* a note alone or in a seventh keeps its centre k.d until its average pitch (300 ms) is clearly closer to the usual target */
+function stays(k,c,t){k.e??=k.d;k.e+=(c-k.e)*Math.min(1,(t-k.t)/300);k.t=Math.abs(k.e-k.d)<=Math.abs(k.e)+8?t:-1e9;return k.t===t}
 const newCtx=()=>({by:{},alone:{},key:'',d:[0,0],a:0,free:false,hold:null,avg:[0,0],since:0,t:-1e9});
 function readPair(p,C,t){
  const R=p.map(x=>x?noteOf(x.f):null);
  if(!pyth())return R;
  const lo=R[0]&&R[1]&&p[0].f>p[1].f?1:0,hi=1-lo,L=R[lo],H=R[hi],n=L&&H?H.m-L.m:0;
  if(n<=0||!CONS.includes(n%12)){
-  for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING){k.t=t;x.c-=k.d}else if(x)pickName(x,C,t)}
+  for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING&&stays(k,x.c,t))x.c-=k.d;else if(x)pickName(x,C,t)}
   return R}
  const D=pureShift(L.m,H.m);
  const key=L.m+' '+H.m,O=OPEN[S.inst],oL=O.includes(L.m),oH=O.includes(H.m);
