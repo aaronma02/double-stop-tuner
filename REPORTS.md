@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-31 · aaronma02 · f67106a
+**Changed:** Pythagorean double stops, for two stopped notes too now. (1) Each note is measured from its own right place, never from how the other one sounds: a C sharp 10 flat under a good F sharp used to show −10 / +10, now −10 / 0. (2) A note with an open string's name in another octave (G4 on a violin) is trusted first if neither note is an open string. (3) The one-second memory and (2) are only a first guess: if what is played clearly fits another right place, that one is used. (4) The place is chosen on a 300 ms average, so vibrato no longer flips a reading by 21.5 cents. The interval panel is the same. Code: `readPair` and the comment above it in `index.html` (`C.avg` is new), and the tuning line in `README.md`.
+**Why:** aaronma02 played the Sibelius cadenza (E, F sharp, B, then F sharp + C sharp). The fifth was in tune, but the F sharp showed 21.5 sharp, because the memory held it at its low place. Trusting other octaves of the open strings was aaronma02's idea.
+**Tested:** `readPair` on 90,882 pairs for violin, viola and cello (the two readings always add up to the interval shown), six chord changes, and about 7,000 vibrato runs (none flips; 1,079 did before). The Sibelius bar, a recording and about 20 double stops with made-up notes through the whole app in headless Chromium. Not tried with a real instrument.
+**Open / watch out:** When a low F sharp still rings into the new chord, the old reading can show for up to about a second. Two notes far from any right place can still be matched to the wrong one, since B, E, F sharp and others have two, 21.5 cents apart. Build 5 is still waiting for a sign-in in Xcode.
+
 ## 2026-12-31 · aaronma02 · dedb154, 954ad21
 **Changed:** In a Pythagorean double stop, a note at an open string's pitch is measured from its own correct pitch, and the other note from that correct pitch too, not from how the string sounds. Before, an open G 10 cents flat made a correct D show 10 sharp; now only the G shows out. Two open strings no longer say "Pure to G". The interval panel is the same. Code: the end of `readPair` in `index.html`, and the tuning line in `README.md`. The iPhone project's build number is now 5.
 **Why:** aaronma02 noticed it while thinking about tuning a viola: one string that is out should not make a good string look out, in a piece or while tuning.
