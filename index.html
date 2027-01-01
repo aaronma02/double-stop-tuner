@@ -1081,7 +1081,7 @@ const Eng=(()=>{
 window.__tuner=Eng;
 
 /* ---------- music helpers ---------- */
-/* black keys go by their more common name, the same ones Tunable uses; the note keys show the other one small */
+/* a black key's more common name, as Tunable shows it, and its other one (ALT): which is on screen is up to readPair in Pythagorean */
 const NN=['C','C♯','D','E♭','E','F','F♯','G','A♭','A','B♭','B'],ALT={1:'D♭',3:'D♯',6:'G♭',8:'G♯',10:'A♯'},BK=[1,3,6,8,10];
 const pc=m=>((m%12)+12)%12,oct=m=>Math.floor(m/12)-1;
 const IV=['Unison','Minor second','Major second','Minor third','Major third','Perfect fourth','Tritone','Perfect fifth','Minor sixth','Major sixth','Minor seventh','Major seventh','Octave'];
@@ -1101,7 +1101,7 @@ const toMidi=f=>69+12*Math.log2(f/S.aref);
    Pythagorean: every note is a chain of pure 3:2 fifths from A (A4 fixed). On the line of fifths
    (F=-1 C=0 G=1 D=2 A=3 ...) a note at position x sits (x-3) x 1.955 cents from equal temperament.
    A black key is two notes, C sharp and D flat, 23.5 cents apart, and there is no key setting to say which one is
-   meant: the tuner shows the common name (NN) and measures from whichever is closer (altC, noteOf, readPair). LINE is the
+   meant: the tuner measures from whichever is closer (altC, noteOf, readPair) and shows that one's name (up). LINE is the
    usual place, the spellings nearest D (C♯ E♭ F♯ G♯ B♭), and the pitch the note keys play. */
 const PF=1200*Math.log2(1.5)-700;
 const LINE=[0,7,2,-3,4,-1,6,1,8,3,-2,5];
@@ -1110,7 +1110,12 @@ const offC=p=>pyth()?(LINE[p]-3)*PF:0;
 /* where a black key's other name sits, in cents from its usual place; 0 for a white key */
 const altC=p=>pyth()&&BK.includes(p)?(LINE[p]>5?-12:12)*PF:0;
 const tgtF=m=>etF(m)*2**(offC(pc(m))/1200);
-const nm=m=>NN[pc(m)]+oct(m);
+/* x: {m, up}. up is true for a black key's sharp name, false for its flat one, unset for the common one (equal temperament) */
+const nameOf=x=>{const p=pc(x.m);return ALT[p]&&x.up!=null&&NN[p].includes('♯')!==x.up?ALT[p]:NN[p]},nm=x=>nameOf(x)+oct(x.m);
+/* above 0: a black key d cents from its usual place is nearer its sharp name's place, the higher of the two */
+const lean=(m,d)=>d-altC(pc(m))/2;
+/* does a black key b go by its sharp name beside the white key w? The name closer on the line of fifths spells the interval */
+const sharpBy=(b,w)=>LINE[pc(w)]>(LINE[pc(b)]+12)%12-6;
 /* nearest target note in the current tuning, and the cents from its usual place */
 function noteOf(f){const mf=toMidi(f),m0=Math.round(mf);let b=null;
  for(const m of[m0-1,m0,m0+1]){const c=(mf-m)*100-offC(pc(m)),e=Math.min(Math.abs(c),Math.abs(c-altC(pc(m))));if(!b||e<b.e)b={m,c,e}}return b}
@@ -1120,7 +1125,7 @@ function pickName(x,C,t){const A=altC(pc(x.m));if(!A)return;let q=C.alone[pc(x.m
  if(!q||q.m!==x.m||t-q.t>RING)q=C.alone[pc(x.m)]={m:x.m,e:x.c,t,t0:t,d:Math.abs(x.c-A)<Math.abs(x.c)?A:0};
  const dt=t-q.t;if(dt>0)q.e+=(x.c-q.e)*dt/Math.min(300,t-q.t0+dt);q.t=t;
  if(Math.abs(q.e-q.d)-Math.abs(q.e-(A-q.d))>6)q.d=A-q.d;
- x.c-=q.d}
+ x.c-=q.d;x.up=lean(x.m,q.d)>0}
 /* a double stop in Pythagorean tuning: the two notes' centres are a pure interval apart, and each note is measured
    from its own centre, so a note that is out never makes the other one look out. A centre is not always the usual
    target: an E over an open G sits 21.5 cents low, and in G+E then E+B the E stays low and so the B is low too.
@@ -1141,7 +1146,7 @@ function pickName(x,C,t){const A=altC(pc(x.m));if(!A)return;let q=C.alone[pc(x.m
    Nor is it used once it is two commas from its usual target, so a long chain cannot drift away. A note that rings on alone, or into a second, major seventh or tritone, keeps its
    centre while it is played there (stays); otherwise those are not tuned pure and use the usual targets.
    OPEN depends on the chosen instrument: a cello's open A3 is a stopped note on violin and viola.
-   p: two notes or nulls in either order. C: the memory, from newCtx(). t: ms. Returns {m,c} in p's order. */
+   p: two notes or nulls in either order. C: the memory, from newCtx(). t: ms. Returns {m,c,up} in p's order, up as in nameOf. */
 const OPEN={violin:[55,62,69,76],viola:[48,55,62,69],cello:[36,43,50,57]},CONS=[0,3,4,5,7,8,9],HOLD=1000,RING=250,SETTLE=100;
 /* how far the upper note's centre moves from its usual target when the lower one stays on its own */
 const pureShift=(l,h)=>{const n=h-l,[a,b]=JUST[n%12];return 1200*(Math.log2(a/b)+Math.floor(n/12))-(100*n+offC(pc(h))-offC(pc(l)))};
@@ -1165,26 +1170,32 @@ function readPair(p,C,t){
  const O=OPEN[S.inst],oL=!!L&&O.includes(L.m),oH=!!H&&O.includes(H.m),D=n>0?pureShift(L.m,H.m):0;
  /* a minor seventh is tuned 9:5 if that leaves both notes in tune with an open string */
  if(n<=0||!CONS.includes(n%12)&&!(n%12===10&&(!oH&&sits(H.m,D)||!oL&&sits(L.m,-D)))){
-  for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING&&stays(k,x.c,t))x.c-=k.d;else if(x)pickName(x,C,t)}
+  for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING&&stays(k,x.c,t)){x.c-=k.d;x.up=k.up}else if(x)pickName(x,C,t)}
   return R}
  const key=L.m+' '+H.m;
  if(C.key!==key||t-C.t>HOLD){
   const held=x=>{const k=C.by[pc(x.m)];return k&&t-k.t<=HOLD&&Math.abs(k.d)<30?k:null};
-  C.key=key;C.since=C.t=t;C.avg=[L.c,H.c];C.a=0;C.d=[0,D];C.free=false;C.hold=null;
+  C.key=key;C.since=C.t=t;C.avg=[L.c,H.c];C.a=0;C.d=[0,D];C.free=false;C.hold=C.up=null;
   if(oH&&!oL){C.a=1;C.d=[-D,0]}
   else if(!oL){let s=2;while(s&&(O[s]>L.m||O[s+1]>H.m))s--;/* the lower note's string, in the lowest position that reaches both notes */
    const kL=held(L),kH=held(H),k=(m,s)=>Math.min(...[s-1,s+1].map(i=>{const q=[0,7,5].indexOf(Math.abs(m-O[i])%12);return q<0?99:q*9+i})),a=k(L.m,s),b=k(H.m,s+1);
    C.kin=b<a?1:a<99?0:null;
-   if(kL&&(!kH||kL.t>=kH.t))C.hold=[kL.d,0];
-   else if(kH)C.hold=[kH.d-D,1];
+   if(kL&&(!kH||kL.t>=kH.t)){C.hold=[kL.d,0];C.up=kL.up}
+   else if(kH){C.hold=[kH.d-D,1];C.up=kH.up}
    else if(C.kin!=null)C.hold=C.kin?[-D,1]:[0,0];
    C.free=true;C.d[0]=null}}
  /* the place is chosen on the average pitch (300 ms, as in pickName), so vibrato does not flip it */
  if(C.free){const dt=t-C.t;if(dt>0)[L,H].forEach((x,i)=>C.avg[i]+=(x.c-C.avg[i])*dt/Math.min(300,t-C.since+dt));
   const l={m:L.m,c:C.avg[0]},u={m:H.m,c:C.avg[1]},h=C.hold,odd=[0,5,7].includes(n%12)===Math.abs(D)>10,keep=h&&Math.abs(h[1]?u.c-h[0]-D:l.c-h[0])<=(odd?10:32),d=freeD(l,u,D,C.d[0]??(keep?h[0]:null));C.a=C.kin??(keep?h[1]:0);C.d=[d,d+D]}
  C.t=t;
+ /* black keys' names. Beside a white key the interval decides: C sharp + E is a third wherever the C sharp is. Two black keys
+    share sharps or flats: the names a carried note had, or else the sharps if they are played at the higher place and the flats
+    at the lower; a third or sixth whose notes lean opposite ways goes by the lower note's common name */
+ const bL=BK.includes(pc(L.m)),bH=BK.includes(pc(H.m)),u=lean(L.m,C.d[0])+lean(H.m,C.d[1]);
+ if(bL&&bH)L.up=H.up=C.up!=null&&Math.abs(C.d[0]-C.hold[0])<1?C.up:Math.abs(u)<5?LINE[pc(L.m)]>5:u>0;
+ else if(bL)L.up=sharpBy(L.m,H.m);else if(bH)H.up=sharpBy(H.m,L.m);
  /* a pair must last a moment before it counts as context, so a misread between two chords does not */
- if(t-C.since>=SETTLE){C.by[pc(L.m)]={m:L.m,d:C.d[0],t};C.by[pc(H.m)]={m:H.m,d:C.d[1],t}}
+ if(t-C.since>=SETTLE){C.by[pc(L.m)]={m:L.m,d:C.d[0],t,up:L.up};C.by[pc(H.m)]={m:H.m,d:C.d[1],t,up:H.up}}
  /* vs: the note this one was measured from, or for two stopped notes the closer kin to an open string */
  L.c-=C.d[0];H.c-=C.d[1];if(!(oL&&oH))C.a?L.vs=H.m:H.vs=L.m;
  return R}
@@ -1326,20 +1337,19 @@ function assign(vis){
 const fmtC=c=>(c>0?'+':c<0?'−':'')+Math.abs(c).toFixed(1);
 let beat=0,beatPh=0,cur=[null,null];
 /* what the centre line of each graph stands for. In a pure double stop one note is measured from the other, not from A */
-const nameOf=m=>NN[pc(m)];
 function captions(sl,rd){
  const own=[pyth()?'Pythagorean':'Equal','A = '+S.aref],C=[$('tnL'),$('tnR')],put=(e,t)=>{if(e.textContent!==t)e.textContent=t};
  if(!sl){C.forEach((e,s)=>put(e,own[s]));return}
  if(!sl[0]&&!sl[1])return;/* the graphs stand still in silence, and so do their captions */
- const j=[0,1].find(s=>sl[s]&&rd[s]&&rd[s].vs!=null),to=j==null?'':'Pure to '+nameOf(rd[j].vs);
- if(lay()==='overlay')put(C[0],to?nameOf(rd[j].m)+' pure to '+nameOf(rd[j].vs):own[0]);
+ const j=[0,1].find(s=>sl[s]&&rd[s]&&rd[s].vs!=null),to=j==null?'':'Pure to '+nameOf(rd[1-j]);
+ if(lay()==='overlay')put(C[0],to?nameOf(rd[j])+' pure to '+nameOf(rd[1-j]):own[0]);
  else for(let s=0;s<2;s++)if(sl[s])put(C[s],s===j?to:own[s])}
 function render(sl=slots,HH=hist,rd=liveRd){
  captions(sl,rd);
  for(let s=0;s<2;s++){
   const t=sl[s],h=$('h'+s),nn=h.querySelector('.nn'),[cb,fb]=h.querySelectorAll('.nums b');
-  if(t){const{m,c}=rd[s];cur[s]={m,c,merged:t.merged};
-   const[L,A]=NN[pc(m)];
+  if(t){const{m,c,up}=rd[s];cur[s]={m,c,up,merged:t.merged};
+   const[L,A]=nameOf(rd[s]);
    nn.innerHTML=`<span class="l">${L}</span>${A?`<span class="ac">${A}</span>`:''}<sub>${oct(m)}</sub>`;
    cb.textContent=fmtC(c);fb.textContent=t.f.toFixed(1);h.querySelector('.ar').textContent=isOk(c)?'':c<0?'▲':'▼';
    h.classList.add('on');h.classList.toggle('ok',isOk(c))}
@@ -1446,7 +1456,7 @@ function drawN(s){
  x.strokeStyle=cu?C.v:C.mute;x.lineWidth=4;x.beginPath();x.moveTo(bx,by);x.lineTo(ex,ey);x.stroke();
  x.fillStyle=C.ink;x.fillRect(cx-7,cy-7,14,14);
  x.textBaseline='alphabetic';x.font=`800 ${Math.round(Math.max(22,R*.34))}px Archivo,sans-serif`;x.fillStyle=cu?(ok?C.v:C.ink):C.mute;
- if(stack){x.font='800 28px Archivo,sans-serif';x.textAlign='right';x.fillText(cu?fmtC(cu.c):'–',w-12,h-13);if(cu){x.textAlign='left';x.fillStyle=C.v;x.fillText(nm(cu.m),12,h-13)}}
+ if(stack){x.font='800 28px Archivo,sans-serif';x.textAlign='right';x.fillText(cu?fmtC(cu.c):'–',w-12,h-13);if(cu){x.textAlign='left';x.fillStyle=C.v;x.fillText(nm(cu),12,h-13)}}
  else x.fillText(cu?fmtC(cu.c):'–',cx,cy+R*.42+4);x.textAlign='left';x.lineCap='butt'
 }
 /* slider: one track, one marker. Flat sits left, sharp sits right, centred is in tune.
@@ -1476,7 +1486,7 @@ function drawS(s){
  x.textAlign='left';x.fillText('◀ FLAT',l,ty+th+12);x.textAlign='right';x.fillText('SHARP ▶',r,ty+th+12);
  x.textAlign='center';x.font=`800 ${big}px Archivo,sans-serif`;x.fillStyle=cu?(ok?C.v:C.ink):C.mute;
  x.fillText(cu?(ok?'IN TUNE':fmtC(cu.c)):'–',mid,ty+th+12);
- if(names&&cu){x.textBaseline=tight?'middle':'bottom';x.textAlign='left';x.font='800 13px Inter,Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu.m),tight?10:l,tight?ty+th/2:ty-22)}
+ if(names&&cu){x.textBaseline=tight?'middle':'bottom';x.textAlign='left';x.font='800 13px Inter,Archivo,sans-serif';x.fillStyle=C.v;x.fillText(nm(cu),tight?10:l,tight?ty+th/2:ty-22)}
  x.textAlign='left';x.textBaseline='alphabetic'
 }
 const lay=()=>S.mode==='single'?S.lay1:S.lay2;
