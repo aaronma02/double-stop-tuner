@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-31 · aaronma02 · dedb154, 954ad21
+**Changed:** In a Pythagorean double stop, a note at an open string's pitch is measured from its own correct pitch, and the other note from that correct pitch too, not from how the string sounds. Before, an open G 10 cents flat made a correct D show 10 sharp; now only the G shows out. Two open strings no longer say "Pure to G". The interval panel is the same. Code: the end of `readPair` in `index.html`, and the tuning line in `README.md`. The iPhone project's build number is now 5.
+**Why:** aaronma02 noticed it while thinking about tuning a viola: one string that is out should not make a good string look out, in a piece or while tuning.
+**Tested:** `readPair` on 1,008 pairs with an open string (violin, viola, cello): both notes centred still always means a pure interval. Seven double stops with made-up notes through the whole app in headless Chromium, before and after. Not tried with a real instrument.
+**Open / watch out:** A finger matched to an open string that has gone flat now shows flat too, on purpose; Interval analysis still shows the interval as pure. Two stopped notes work as before: the upper one is measured from the lower one as it sounds. Build 5 is not in TestFlight yet; it waits for a sign-in in Xcode.
+
 ## 2026-12-31 · mjayl0508 · ccfd84c
 **Changed:** The Shaker sound is gone. Anyone who had it, or an old sound that had become it, gets Hi-hat; so do the third polyrhythm voice and four ready-made polyrhythms (Barbershop, Fibonacci, Prime time, Total chaos). Custom now sits in the ninth box instead of on its own row. The website pages and `ios/APP_STORE.md` say eight sounds, and `support.html` no longer suggests Shaker. Code: `SOUNDS`, `POLYS` and the old-sound list in `metronome.js`, `assets/sounds.js`, one `#mSnds` rule in `index.html`.
 **Why:** mjayl0508 asked for it.
