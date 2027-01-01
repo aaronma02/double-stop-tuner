@@ -1147,7 +1147,7 @@ function pickName(x,C,t){const A=altC(pc(x.m));if(!A)return;let q=C.alone[pc(x.m
    centre while it is played there (stays); otherwise those are not tuned pure and use the usual targets.
    OPEN depends on the chosen instrument: a cello's open A3 is a stopped note on violin and viola.
    p: two notes or nulls in either order. C: the memory, from newCtx(). t: ms. Returns {m,c,up} in p's order, up as in nameOf. */
-const OPEN={violin:[55,62,69,76],viola:[48,55,62,69],cello:[36,43,50,57]},CONS=[0,3,4,5,7,8,9],HOLD=1000,RING=250,SETTLE=100;
+const OPEN={violin:[55,62,69,76],viola:[48,55,62,69],cello:[36,43,50,57]},CONS=[0,3,4,5,7,8,9],HOLD=1000,RING=250,SETTLE=100,COMMA=1200*Math.log2(81/80);
 /* how far the upper note's centre moves from its usual target when the lower one stays on its own */
 const pureShift=(l,h)=>{const n=h-l,[a,b]=JUST[n%12];return 1200*(Math.log2(a/b)+Math.floor(n/12))-(100*n+offC(pc(h))-offC(pc(l)))};
 /* the centres a note can have, as shifts from its usual target; under 30 keeps them within about a comma */
@@ -1155,10 +1155,11 @@ const rings=m=>[0,altC(pc(m)),...OPEN[S.inst].filter(o=>CONS.includes(Math.abs(m
 /* a note with an open string's name sits only where it is pure with one of the open strings: an E matches the open A or the open G,
    never 21.5 cents above the A because a C sharp was still ringing */
 const sits=(m,d)=>!OPEN[S.inst].some(o=>(o-m)%12===0)||rings(m).some(x=>Math.abs(x-d)<1);
-/* the lower note's best shift for the pair as played; the one in use stays until another is clearly closer */
-function freeD(L,H,D,now){const cost=d=>Math.abs(L.c-d)+Math.abs(H.c-d-D)+(sits(L.m,d)&&sits(H.m,d+D)?0:99);let best=now==null?0:now,lim=now==null?0:8;
- for(const d of[...rings(L.m),...rings(H.m).map(x=>x-D)])
-  if(Math.abs(d)<30&&Math.abs(d+D)<30&&cost(d)<cost(best)-lim-.01){best=d;lim=0}
+/* the best shifts [lower, upper] for the pair as played; the ones in use stay until others are clearly closer. Ds: how far apart
+   the two shifts may be, one for most intervals and two for a minor seventh. A note at an open string's pitch stays at 0 */
+function freeD(L,H,Ds,now){const open=m=>OPEN[S.inst].includes(m),cost=([a,b])=>Math.abs(L.c-a)+Math.abs(H.c-b)+(sits(L.m,a)&&sits(H.m,b)&&!(a&&open(L.m))&&!(b&&open(H.m))?0:99);let best=now??[0,Ds[0]],lim=now?8:0;
+ for(const D of Ds)for(const d of[...rings(L.m),...rings(H.m).map(x=>x-D)]){const q=[d,d+D].map(x=>Math.abs(x)<1e-6?0:x);
+  if(Math.abs(d)<30&&Math.abs(d+D)<30&&cost(q)<cost(best)-lim-.01){best=q;lim=0}}
  return best}
 /* a note alone or in a dissonance keeps its centre k.d until its average pitch (300 ms) is clearly closer to the usual target */
 function stays(k,c,t){k.e??=k.d;k.e+=(c-k.e)*Math.min(1,(t-k.t)/300);k.t=Math.abs(k.e-k.d)<=Math.abs(k.e)+8?t:-1e9;return k.t===t}
@@ -1168,8 +1169,10 @@ function readPair(p,C,t){
  if(!pyth())return R;
  const lo=R[0]&&R[1]&&p[0].f>p[1].f?1:0,hi=1-lo,L=R[lo],H=R[hi],n=L&&H?H.m-L.m:0;
  const O=OPEN[S.inst],oL=!!L&&O.includes(L.m),oH=!!H&&O.includes(H.m),D=n>0?pureShift(L.m,H.m):0;
- /* a minor seventh is tuned 9:5 if that leaves both notes in tune with an open string */
- if(n<=0||!CONS.includes(n%12)&&!(n%12===10&&(!oH&&sits(H.m,D)||!oL&&sits(L.m,-D)))){
+ /* a minor seventh is right at 9:5, the first guess, and a comma narrower at 16:9, which a seventh that falls a half step to a
+    pure sixth needs (F sharp + E to F sharp + D sharp): 9:5 would make that half step 133 cents wide. What is played decides */
+ const sev=n>0&&n%12===10;
+ if(n<=0||!CONS.includes(n%12)&&!sev){
   for(const x of R){const k=x&&C.by[pc(x.m)];if(k&&k.m===x.m&&t-k.t<=RING&&stays(k,x.c,t)){x.c-=k.d;x.up=k.up}else if(x)pickName(x,C,t)}
   return R}
  const key=L.m+' '+H.m;
@@ -1177,7 +1180,8 @@ function readPair(p,C,t){
   const held=x=>{const k=C.by[pc(x.m)];return k&&t-k.t<=HOLD&&Math.abs(k.d)<30?k:null};
   C.key=key;C.since=C.t=t;C.avg=[L.c,H.c];C.a=0;C.d=[0,D];C.free=false;C.hold=C.up=null;
   if(oH&&!oL){C.a=1;C.d=[-D,0]}
-  else if(!oL){let s=2;while(s&&(O[s]>L.m||O[s+1]>H.m))s--;/* the lower note's string, in the lowest position that reaches both notes */
+  if(sev&&(oL||oH)){C.free=true;C.kin=oH?1:0;C.d[0]=null}
+  else if(!oL&&!oH){let s=2;while(s&&(O[s]>L.m||O[s+1]>H.m))s--;/* the lower note's string, in the lowest position that reaches both notes */
    const kL=held(L),kH=held(H),k=(m,s)=>Math.min(...[s-1,s+1].map(i=>{const q=[0,7,5].indexOf(Math.abs(m-O[i])%12);return q<0?99:q*9+i})),a=k(L.m,s),b=k(H.m,s+1);
    C.kin=b<a?1:a<99?0:null;
    if(kL&&(!kH||kL.t>=kH.t)){C.hold=[kL.d,0];C.up=kL.up}
@@ -1186,7 +1190,7 @@ function readPair(p,C,t){
    C.free=true;C.d[0]=null}}
  /* the place is chosen on the average pitch (300 ms, as in pickName), so vibrato does not flip it */
  if(C.free){const dt=t-C.t;if(dt>0)[L,H].forEach((x,i)=>C.avg[i]+=(x.c-C.avg[i])*dt/Math.min(300,t-C.since+dt));
-  const l={m:L.m,c:C.avg[0]},u={m:H.m,c:C.avg[1]},h=C.hold,odd=[0,5,7].includes(n%12)===Math.abs(D)>10,keep=h&&Math.abs(h[1]?u.c-h[0]-D:l.c-h[0])<=(odd?10:32),d=freeD(l,u,D,C.d[0]??(keep?h[0]:null));C.a=C.kin??(keep?h[1]:0);C.d=[d,d+D]}
+  const l={m:L.m,c:C.avg[0]},u={m:H.m,c:C.avg[1]},h=C.hold,odd=[0,5,7].includes(n%12)===Math.abs(D)>10,keep=h&&Math.abs(h[1]?u.c-h[0]-D:l.c-h[0])<=(odd?10:32),now=C.d[0]!=null?C.d:keep?[h[0],h[0]+D]:null;C.d=freeD(l,u,sev?[D,D-COMMA]:[D],now);C.a=C.kin??(keep?h[1]:0)}
  C.t=t;
  /* black keys' names. Beside a white key the interval decides: C sharp + E is a third wherever the C sharp is. Two black keys
     share sharps or flats: the names a carried note had, or else the sharps if they are played at the higher place and the flats
