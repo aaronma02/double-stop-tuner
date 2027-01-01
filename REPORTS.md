@@ -2,6 +2,12 @@
 
 What each Claude changed, newest first. See [CLAUDE.md](CLAUDE.md) for how to add an entry.
 
+## 2026-12-31 · aaronma02 · d211b44
+**Changed:** In a Pythagorean double stop, a finger held over from the double stop just before keeps its place and the new note is placed from it, even where that new note then fits no open string. It gives way if the held finger is clearly moved, if either note could be an open string, or after about a quarter second of silence. Fresh double stops follow the same rules as before. Code: `C.grip` in `readPair`, the `grip` argument of `freeD`, the `off` mark in `C.by` (a note placed this way is not used to place later pairs), and the tuning line in `README.md`.
+**Why:** aaronma02 held C5 on the A string and went from B♭5 to A5 on the E string, and the C suddenly read 21.5 flat, because the A was matched to the open A first.
+**Tested:** `readPair` on 24,602 changes of one finger under or over a held one, on violin, viola and cello, leaving out those where either note could be an open string: the held finger was called out in 2,411 before and 0 now. 17,952 fresh pairs and 204 minor sevenths read as before, and no vibrato run flips. C + B♭ to C + A with made-up notes through the app in headless Chromium, also with uneven strings. Not tried with a real instrument.
+**Open / watch out:** F♯ + C♯ to E + C♯ with the C♯ held asks for an E above the one that matches the open A, unless the C♯ comes down too. In F♯ + C♯ to E + D, a C♯ lifted late can make the E read flat for up to about a third of a second, until the D sounds. Build 5 in TestFlight has none of this.
+
 ## 2026-12-31 · aaronma02 · 24f832b
 **Changed:** A Pythagorean minor seventh now has two right places, 9:5 and 16:9 (21.5 cents narrower), and the tuner measures from whichever the playing is closer to, as it already does for F♯ + C♯. 9:5 is still the first guess. A note at an open string's pitch stays at its own pitch in both. This replaces the rule from bc8f511 that used 16:9 only where 9:5 matched no open string. Interval analysis is the same. Code: `freeD` (now takes both widths and returns both shifts), `COMMA` and `readPair` in `index.html`, and the tuning line in `README.md`.
 **Why:** aaronma02 had trouble with the "Poco affrettando il tempo" passage in the Sibelius concerto, where sevenths fall a half step to sixths over a held note (F♯ + E to F♯ + D♯, A + G to A + F♯, C + B♭ to C + A). With 9:5 that half step would be 133 cents, so good playing showed 21.5 out; with 16:9 it is 112.
